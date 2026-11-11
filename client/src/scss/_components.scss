@@ -3087,3 +3087,19 @@ a.qty__btn, a.silvershop-cart__qty-btn { text-decoration: none; }
 .state-demo__grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-5); align-items: start; }
 @media (min-width: 900px) { .state-demo__grid { grid-template-columns: repeat(auto-fit, minmax(22rem, 1fr)); } }
 .state-demo__grid .auth-panel { background: var(--color-surface); }
+
+/* Colour-variation swatch picker — the "Colour" variation <select> enhanced into
+   clickable swatches by shop.js (silvershop-suite/colors). Mirrors .product-colors. */
+.swatch-picker { display: flex; flex-wrap: wrap; gap: .6rem; }
+.swatch-picker__native { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.swatch-picker__item {
+  --swatch: var(--color-surface-3);
+  position: relative; display: block; width: 2.25rem; height: 2.25rem; padding: 0; border: 0; border-radius: 50%;
+  background: var(--swatch); cursor: pointer; box-shadow: inset 0 0 0 1px rgb(0 0 0 / .14);
+  transition: box-shadow var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease);
+}
+.swatch-picker__item:hover { box-shadow: inset 0 0 0 1px rgb(0 0 0 / .14), 0 0 0 2px var(--color-bg), 0 0 0 3px var(--color-ink-3); }
+.swatch-picker__item:focus-visible { outline: 0; box-shadow: inset 0 0 0 1px rgb(0 0 0 / .14), 0 0 0 2px var(--color-bg), 0 0 0 3px var(--color-accent); }
+.swatch-picker__item.is-active { box-shadow: inset 0 0 0 1px rgb(0 0 0 / .14), 0 0 0 2px var(--color-bg), 0 0 0 4px var(--color-ink); }
+.swatch-picker__item--label { width: auto; height: auto; min-width: 2.25rem; border-radius: var(--radius); padding: .4rem .8rem; background: var(--color-surface-2); color: var(--color-ink); font-size: var(--text-sm); box-shadow: inset 0 0 0 1px var(--color-line); }
+.swatch-picker__item--label.is-active { box-shadow: 0 0 0 2px var(--color-ink); }

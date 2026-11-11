@@ -13,6 +13,12 @@
         <% loop $Fields %>
             <% if $Name != 'Quantity' %>$FieldHolder<% end_if %>
         <% end_loop %>
+        <%-- Colour-variation swatch map (silvershop-suite/colors): AttributeValue id => hex. shop.js reads it
+             and enhances the matching Colour <select> into clickable swatches (progressive enhancement; the
+             <select> stays as the no-JS / screen-reader control). Absent on products without colour swatches. --%>
+        <% if $ModuleExists('silvershop-suite/colors') && $Controller.ColorSwatchJSON %>
+            <template class="js-colour-swatches" data-colour-swatches="$Controller.ColorSwatchJSON.ATT"></template>
+        <% end_if %>
     </div>
 
     <div class="pdp__actions">
