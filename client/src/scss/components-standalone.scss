@@ -1,0 +1,24 @@
+// ===========================================================================
+// silvershop-suite/storefront-components — standalone baseline bundle
+//
+// The shell-less, framework-neutral component layer for the whole suite's shop
+// pages (PLP, PDP, product card, price, cart, checkout, account, compare, …).
+// It reads design tokens (CSS custom properties) only — no Bootstrap, no shell.
+//
+//   _tokens-default   → default (Neutral) token values on :root, so components
+//                       render styled WITHOUT the premium theme's skins.
+//   _components + …   → the skin-agnostic component structure (reads tokens).
+//
+// The premium `silvershop-suite/storefront` theme compiles these same partials
+// into its own theme.css (with Bootstrap + 5 skins + shell), and sets
+// ComponentsRequirements.inject_components_css = false so this file is not also
+// loaded there. Lite / basic / headless load THIS file for a styled checkout.
+// ===========================================================================
+
+@import "tokens-default";
+@import "components";
+@import "product-gallery-video";
+@import "compare";
+@import "watch-price";
+@import "post-payment";
+@import "overrides"; // checkout/address/account/receipt adaptations (layer 4 — loads after the component layer)

@@ -1,0 +1,36 @@
+{
+    "name": "silvershop-suite/storefront-components",
+    "description": "Shell-less, framework-neutral storefront component layer for the SilverShop suite: the baseline component stylesheet (reads design tokens) for the shop pages (PLP, PDP, product card, price, cart, checkout, account). The premium silvershop-suite/storefront theme and the lite/basic variants all build on this.",
+    "type": "silverstripe-vendormodule",
+    "keywords": ["silverstripe", "silvershop", "ecommerce", "storefront", "components", "theme"],
+    "license": "BSD-3-Clause",
+    "authors": [
+        {
+            "name": "Remy Vaartjes",
+            "email": "remy@xd.nl",
+            "role": "Lead developer"
+        },
+        {
+            "name": "SilverShop-Suite Contributors"
+        }
+    ],
+    "require": {
+        "php": "^8.2",
+        "silverstripe/framework": "^6",
+        "silvershop/core": "^6"
+    },
+    "autoload": {
+        "psr-4": {
+            "SilverShop\\StorefrontComponents\\": "src/"
+        }
+    },
+    "extra": {
+        "branch-alias": {
+            "dev-main": "1.x-dev"
+        },
+        "expose": [
+            "client/dist"
+        ]
+    },
+    "prefer-stable": true
+}

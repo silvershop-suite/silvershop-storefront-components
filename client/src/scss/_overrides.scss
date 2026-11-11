@@ -1,0 +1,349 @@
+// ===========================================================================
+// SilverStripe template adaptations — small tweaks that sit on top of the
+// (framework-agnostic) design component layer where live template output
+// differs from the static mockups. Kept separate from _components.scss so the
+// ported design CSS stays verbatim and easy to diff against the source.
+// ===========================================================================
+
+// ===========================================================================
+// Bootstrap reboot neutralizer
+//
+// The design component layer (_components.scss) was ported VERBATIM from the
+// mockups' styles.css, which render WITHOUT Bootstrap. Here Bootstrap 5's reboot
+// is imported before the tokens (main.scss), so its element defaults bleed
+// through wherever the design never set that property — the root cause of the
+// "highlight has gaps" (mark padding), "black spots" (kbd dark box), pink inline
+// code, and washed-out rules (hr opacity .25) reports. These small, token-based
+// resets let the DESIGN win for the handful of elements that leak. Component
+// rules (.search-option mark, .search-kbd, .checkout-section > legend,
+// .option-legend, .locale__group legend, .prose …) carry higher specificity and
+// still win where they already style these elements.
+// ===========================================================================
+
+// hr — reboot sets opacity:.25, washing out the --color-line divider to a ghost.
+hr { opacity: 1; }
+
+// mark — reboot paints Bootstrap's yellow highlight with .1875em padding (the
+// gaps around matched/highlighted text). Design highlight = snug soft-amber tint.
+mark {
+  padding: 0 .15em;
+  color: var(--color-ink);
+  background: var(--color-warning-soft);
+  border-radius: var(--radius-xs);
+}
+
+// code / kbd / pre — reboot makes inline code pink (#d63384) and <kbd> a solid
+// near-black box with white text. Restyle as quiet token-based chips/keycaps
+// that read in every skin (incl. the dark hip-hop skin).
+code {
+  padding: .1em .35em;
+  color: var(--color-ink);
+  background: var(--color-surface-2);
+  border: var(--border-w) solid var(--color-line);
+  border-radius: var(--radius-xs);
+}
+kbd {
+  padding: .1em .4em;
+  color: var(--color-ink-2);
+  background: var(--color-surface);
+  border: var(--border-w) solid var(--color-line-strong);
+  border-bottom-width: 2px;
+  border-radius: var(--radius-xs);
+  font-size: .85em;
+}
+pre {
+  margin: 0;
+  padding: var(--space-4);
+  overflow: auto;
+  color: var(--color-ink);
+  background: var(--color-surface-2);
+  border: var(--border-w) solid var(--color-line);
+  border-radius: var(--radius-md);
+}
+// nested code inside a block, and nested keycaps, shed the chip chrome.
+pre code { padding: 0; border: 0; background: none; color: inherit; }
+kbd kbd { padding: 0; border: 0; background: none; font-size: 1em; }
+
+// legend — reboot floats legends left at 1.5rem with a bottom margin, which
+// breaks bare <fieldset> legends (module forms, PDP option pickers). Return them
+// to normal flow at inherited size; themed legends re-assert their own look.
+legend {
+  float: none;
+  width: auto;
+  max-width: 100%;
+  margin-bottom: var(--space-2);
+  font-size: inherit;
+  line-height: inherit;
+}
+
+// dl — reboot adds a 1rem bottom margin; keep description lists flush by default.
+dl { margin: 0; }
+
+// NOTE: the mega-panel layout lives in _components.scss. Child categories are
+// packed into balanced columns server-side (StorefrontMegaMenuExtension::
+// MegaColumns) and rendered as .mega__col wrappers + a .mega__rail, matching the
+// mockup's fixed 4-columns + rail grid. The previous auto-fit override (which
+// mirrored the raw page tree and produced ragged gaps / an orphan row) was
+// removed — see journal/PLAN-mega-menu.md.
+
+// Reserve space under the sticky header so in-page anchors + the first section
+// never hide behind it (the mockups set this on <html>; harmless to reassert).
+:root {
+  scroll-padding-top: calc(var(--header-h) + 1rem);
+}
+
+// Fluent language menu inside the locale switcher (shown only when Fluent is
+// installed). Mirrors the switcher's option rhythm.
+.locale__langs {
+  display: grid;
+  gap: 0.125rem;
+}
+.locale__lang {
+  display: block;
+  padding: 0.4rem 0.5rem;
+  border-radius: var(--radius-sm);
+  color: var(--color-ink);
+  text-decoration: none;
+  font-size: var(--text-ui);
+}
+.locale__lang:hover {
+  background: var(--color-surface-2);
+  color: var(--color-ink);
+}
+.locale__lang.is-current {
+  font-weight: 600;
+  color: var(--color-accent);
+}
+
+// ===========================================================================
+// /* checkout */ — checkout agent.
+//
+// Hosts silvershop/core's CheckoutPage ($OrderForm, grouped into themed sections
+// by StorefrontCheckoutExtension) + the order-confirmation receipt. Kept here (not
+// in the contended _components.scss) because it is mostly a *template-output
+// adaptation* layer — it restyles core's default form-field markup (.field /
+// .middleColumn / label.form-label / input.text / .silvershop-address-fields /
+// .silvershop-payment-method) to the design — and because _overrides loads after
+// _components so these rules win cleanly. It REUSES the shared commerce atoms the
+// cart/account agents added to _components.scss (.order-summary, .line, .totals,
+// .silvershop-receipt, .order-detail, .badge--status, .silvershop-account); only
+// genuinely checkout-specific selectors are defined below. The prototype's injected
+// customCSS is blocked on the checkout controller (see StorefrontCheckoutExtension),
+// so there is no specificity fight here.
+// ===========================================================================
+
+// --- two-column canvas --------------------------------------------------
+.silvershop-checkout__intro { padding: var(--space-6) 0 0; }
+.silvershop-checkout__columns { display: grid; grid-template-columns: minmax(0, 1fr); }
+.silvershop-checkout__column--form { min-width: 0; padding: var(--space-6) var(--gutter) var(--space-8); }
+.silvershop-checkout__form { display: grid; gap: 0; counter-reset: co-sec; }
+.silvershop-checkout__form form { max-width: none; }
+.silvershop-checkout__form > form > fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+.silvershop-checkout__form .clear { display: none; }
+.silvershop-checkout__column--summary { background: var(--color-surface-2); border-bottom: var(--border-w) solid var(--color-line); }
+.checkout-summary__inner { padding: var(--space-5) var(--gutter); display: grid; gap: var(--space-5); align-content: start; }
+@media (max-width: 1023px) {
+  .silvershop-checkout__column--summary { display: none; }
+  .silvershop-checkout__column--summary.is-open { display: block; }
+  .page-checkout { padding-bottom: 5.5rem; }
+}
+@media (min-width: 1024px) {
+  .silvershop-checkout__columns { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: stretch; }
+  .silvershop-checkout__column--form { grid-column: 1; grid-row: 1; justify-self: end; width: 100%; max-width: 44rem; padding: var(--space-7) var(--space-8) var(--space-9); }
+  .silvershop-checkout__column--summary { grid-column: 2; grid-row: 1; border-bottom: 0; border-left: var(--border-w) solid var(--color-line); }
+  .checkout-summary__inner { position: sticky; top: var(--header-h); max-width: 31rem; padding: var(--space-7) var(--gutter) var(--space-8) var(--space-7); }
+}
+
+// --- secure note, summary toggle, summary trust -------------------------
+.checkout-secure { display: inline-flex; align-items: center; gap: .45rem; margin: 0 0 var(--space-5); font-size: var(--text-sm); color: var(--color-ink-2); }
+.checkout-secure .icon { width: 1.05rem; height: 1.05rem; color: var(--color-success); }
+
+.summary-toggle { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); width: 100%; padding: .9rem var(--gutter); border: 0; border-bottom: var(--border-w) solid var(--color-line); background: var(--color-surface-2); color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.summary-toggle__label { display: inline-flex; align-items: center; gap: .4rem; font-size: var(--text-sm); font-weight: 600; color: var(--color-link); }
+.summary-toggle__label .icon { width: 1.1rem; height: 1.1rem; }
+.summary-toggle__label .icon:last-child { transition: transform var(--dur) var(--ease); }
+.summary-toggle[aria-expanded="true"] .summary-toggle__label .icon:last-child { transform: rotate(180deg); }
+.summary-toggle__total { font-weight: 700; font-size: var(--text-md); font-variant-numeric: tabular-nums; }
+@media (min-width: 1024px) { .summary-toggle { display: none; } }
+
+.checkout-summary__trust { display: flex; flex-wrap: wrap; gap: .4rem 1rem; font-size: var(--text-xs); color: var(--color-ink-2); }
+.checkout-summary__trust span { display: inline-flex; align-items: center; gap: .3rem; }
+.checkout-summary__trust .icon { width: .9rem; height: .9rem; }
+.checkout-summary .line__media .media img,
+.order-summary .line__media .media img { width: 100%; height: 100%; object-fit: cover; display: block; border-radius: inherit; }
+
+// payment-gateway error banner
+.checkout-alert { display: flex; align-items: center; gap: .6rem; margin: var(--space-5) 0 0; padding: .85rem 1rem; border-radius: var(--radius-md); font-size: var(--text-sm); }
+.checkout-alert--error { background: var(--color-danger-soft); color: var(--color-danger); }
+.checkout-alert .icon { flex: none; }
+
+// --- sections (CompositeField fieldsets, numbered via a CSS counter) ----
+.checkout-section { display: grid; gap: var(--space-4); margin: 0; padding: var(--space-6) 0; border: 0; border-top: var(--border-w) solid var(--color-line); min-width: 0; }
+.checkout-section:first-of-type { border-top: 0; padding-top: var(--space-2); }
+.checkout-section > legend { display: flex; align-items: center; gap: .65rem; float: none; width: 100%; margin: 0 0 var(--space-2); padding: 0; font-family: var(--font-display); font-size: var(--text-xl); font-weight: var(--heading-weight); letter-spacing: var(--heading-tracking); color: var(--color-ink); }
+.checkout-section > legend::before { counter-increment: co-sec; content: counter(co-sec); flex: none; width: 1.7rem; height: 1.7rem; border-radius: 50%; background: var(--color-primary); color: var(--color-on-primary); font: 700 .78rem/1 var(--font-body); letter-spacing: 0; display: grid; place-items: center; }
+
+// --- thin adaptation of core's default form-field markup ----------------
+.silvershop-checkout {
+  .field { display: flex; flex-direction: column; gap: .4rem; margin: 0 0 var(--space-4); min-width: 0; }
+  .field:last-child { margin-bottom: 0; }
+  label.form-label,
+  .field > label.left { margin: 0; font-size: var(--text-sm); font-weight: 600; color: var(--color-ink); }
+  .middleColumn { display: block; width: 100%; min-width: 0; margin: 0; }
+
+  input[type="text"], input[type="email"], input[type="tel"], input[type="password"],
+  input[type="number"], input[type="search"], input[type="url"], input.text,
+  textarea, select {
+    width: 100%; min-height: 2.75rem; padding: .6rem .9rem; margin: 0;
+    border: var(--border-w) solid var(--color-line-strong); border-radius: var(--radius-input);
+    background: var(--color-surface); color: var(--color-ink); font: inherit;
+    transition: border-color var(--dur-fast) var(--ease);
+  }
+  textarea { min-height: 6rem; resize: vertical; }
+  input::placeholder, textarea::placeholder { color: var(--color-ink-3); }
+  input:hover, textarea:hover, select:hover { border-color: var(--color-ink-3); }
+  input:focus-visible, textarea:focus-visible, select:focus-visible { border-color: var(--color-ink); outline: var(--focus-w) solid var(--color-focus); outline-offset: var(--focus-offset); }
+  select {
+    appearance: none; padding-right: 2.6rem; cursor: pointer;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right .9rem center; background-size: 1rem 1rem;
+  }
+
+  // validation + descriptions
+  .field .message, span.message, .message.required, .message.error, .message.bad { display: block; margin-top: .35rem; font-size: var(--text-xs); font-weight: 600; color: var(--color-danger); }
+  .message[style*="display: none"], .message[style*="display:none"] { display: none !important; }
+  .description, .field .description { display: block; margin-top: .35rem; font-size: var(--text-xs); color: var(--color-ink-2); }
+  .field.error input, .field.error textarea, .field.error select,
+  .field.holder-required.error input { border-color: var(--color-danger); }
+
+  // checkbox / radio holders
+  .field.checkbox { flex-direction: row; align-items: flex-start; gap: .6rem; }
+  .field.checkbox .middleColumn { order: -1; width: auto; flex: none; }
+  .field.checkbox label,
+  .checkout-terms label.right,
+  .checkout-billing-toggle label { margin: 0; font-weight: 400; font-size: var(--text-ui); color: var(--color-ink); }
+  input[type="checkbox"], input[type="radio"] { accent-color: var(--color-primary); width: 1.15rem; height: 1.15rem; margin: .12rem 0 0; flex: none; }
+
+  // address composite (core Address::getFrontEndFields) → responsive grid.
+  // No orphan half-rows: single fields span the full width; only explicitly paired fields share a row — the first
+  // name + surname, and the address-formats row groups (.addressformat-field-group: NL street+house, postcode+city).
+  .silvershop-address-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); border: 0; margin: 0; padding: 0; }
+  .silvershop-address-fields .field { margin: 0; }
+  .silvershop-address-fields > .field,
+  .silvershop-address-fields > .addressformat-field-group { grid-column: 1 / -1; }
+  .silvershop-address-fields > .field[id*="_FirstName"],
+  .silvershop-address-fields > .field[id*="_Surname"] { grid-column: span 1; }
+  // row groups: a flex row with a wide field + a narrow field (house number, postcode). A hidden member (e.g.
+  // the house number in countries that don't use it) collapses and the remaining field flexes to full width.
+  .silvershop-address-fields .addressformat-field-group { display: flex; gap: var(--space-4); align-items: flex-start; padding: 0; border: 0; }
+  .silvershop-address-fields .addressformat-field-group > .field { flex: 1 1 auto; min-width: 0; }
+  .silvershop-address-fields .addressformat-field-group > .addressformat-narrow { flex: 0 0 8rem; }
+  @media (max-width: 559px) { .silvershop-address-fields { grid-template-columns: 1fr; } }
+
+  // contact section (step 1): first name + surname share a row; email, VAT number etc. stay full width.
+  // (display:grid is needed because the section fieldset also carries .field, which the theme sets to flex.)
+  .checkout-section--contact { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); }
+  .checkout-section--contact > legend,
+  .checkout-section--contact > .field { grid-column: 1 / -1; }
+  .checkout-section--contact > .field { margin: 0; }
+  .checkout-section--contact > .field[id*="_FirstName"],
+  .checkout-section--contact > .field[id*="_Surname"] { grid-column: span 1; }
+  @media (max-width: 559px) { .checkout-section--contact { grid-template-columns: 1fr; } }
+
+  // payment-method optionset (rendered only with >1 gateway) → stacked rows
+  .silvershop-payment-method .middleColumn { display: grid; gap: .5rem; }
+  .silvershop-payment-method .middleColumn label { display: inline-flex; align-items: center; gap: .55rem; padding: .85rem var(--space-4); border: var(--border-w) solid var(--color-line-strong); border-radius: var(--radius-md); font-weight: 600; cursor: pointer; margin: 0; }
+
+  // existing-address optionset (AddressBook picker) → each radio aligned beside its
+  // (often multi-line) address label, instead of the radio floating above the text.
+  ul.silvershop-existing-values { list-style: none; margin: 0; padding: 0; display: grid; gap: .6rem; }
+  ul.silvershop-existing-values li { display: flex; align-items: flex-start; gap: .6rem; }
+  ul.silvershop-existing-values li > label { margin: 0; font-weight: 400; font-size: var(--text-ui); color: var(--color-ink); line-height: var(--leading-snug); }
+
+  // pay CTA (core renders $Actions in .btn-toolbar)
+  .btn-toolbar { display: grid; gap: var(--space-3); margin: var(--space-6) 0 var(--space-5); padding-top: var(--space-5); border-top: var(--border-w) solid var(--color-line); }
+  .btn-toolbar .btn { background: var(--color-primary); border-color: var(--color-primary); color: var(--color-on-primary); }
+  .btn-toolbar .btn:hover { filter: brightness(1.08); background: var(--color-primary); border-color: var(--color-primary); color: var(--color-on-primary); }
+}
+
+// mobile sticky pay bar (extends the .stickybar atom)
+.stickybar--checkout { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); }
+.stickybar--checkout .btn { flex: 0 0 auto; }
+.stickybar__total { margin: 0; font-size: var(--text-sm); color: var(--color-ink-2); }
+.stickybar__total strong { display: block; font-size: var(--text-md); color: var(--color-ink); font-variant-numeric: tabular-nums; }
+@media (min-width: 1024px) { .stickybar--checkout { display: none; } }
+
+// --- order confirmation extras (receipt/order-detail base come from _components) ---
+.silvershop-account--checkout-order { padding: var(--space-6) 0 var(--section-y); }
+.order-confirm__hero { display: flex; align-items: center; gap: .6rem; margin: 0 0 var(--space-2); padding: .9rem 1.1rem; border-radius: var(--radius-md); background: var(--color-success-soft); color: var(--color-success); font-size: var(--text-ui); font-weight: 600; }
+.order-confirm__hero .icon { flex: none; width: 1.3rem; height: 1.3rem; }
+.order-detail__meta { display: flex; flex-wrap: wrap; gap: .5rem var(--space-5); margin: 0; font-size: var(--text-sm); color: var(--color-ink-2); }
+.order-detail__meta strong { color: var(--color-ink); }
+.order-detail__body { display: grid; gap: var(--space-5); }
+.order-detail__actions { margin-top: var(--space-4); padding-top: var(--space-4); border-top: var(--border-w) solid var(--color-line); }
+.order-detail__actions .Actions, .order-detail__actions .btn-toolbar { display: flex; flex-wrap: wrap; gap: .6rem; }
+.order-detail__actions input[type="submit"], .order-detail__actions button[type="submit"] { display: inline-flex; align-items: center; gap: .4rem; min-height: 2.75rem; padding: .6rem 1.4rem; border: var(--border-w) solid var(--color-ink); border-radius: var(--radius-control); background: var(--color-ink); color: var(--color-bg); font-weight: 600; cursor: pointer; }
+.order-detail__actions input[type="submit"]:hover, .order-detail__actions button[type="submit"]:hover { filter: brightness(1.1); }
+
+// --- footer newsletter: silvershop/newsletter's consent-aware signup form, styled
+//     to the footer (SS form markup → compact stacked layout, footer tokens) --------
+.site-footer__newsletter form { display: grid; gap: .7rem; max-width: 24rem; }
+.site-footer__newsletter fieldset { border: 0; margin: 0; padding: 0; display: grid; gap: .7rem; min-width: 0; }
+.site-footer__newsletter .field { margin: 0; display: grid; gap: .3rem; }
+.site-footer__newsletter .field > label.left,
+.site-footer__newsletter label.form-label { margin: 0; font-size: var(--text-xs); color: var(--color-footer-ink-2); }
+.site-footer__newsletter input[type="email"],
+.site-footer__newsletter input.text {
+  width: 100%; min-height: 2.75rem; padding: .55rem .85rem; margin: 0;
+  border: var(--border-w) solid var(--color-footer-line); border-radius: var(--radius-input);
+  background: var(--color-surface); color: var(--color-ink); font: inherit;
+}
+.site-footer__newsletter input::placeholder { color: var(--color-ink-3); }
+.site-footer__newsletter .field.checkbox { display: flex; flex-direction: row; flex-wrap: nowrap; align-items: flex-start; gap: .5rem; }
+.site-footer__newsletter .field.checkbox .middleColumn { margin: 0; }
+.site-footer__newsletter .field.checkbox label,
+.site-footer__newsletter .field.checkbox label.right { margin: 0; font-size: var(--text-xs); font-weight: 400; color: var(--color-footer-ink-2); }
+.site-footer__newsletter input[type="checkbox"] { width: 1.1rem; height: 1.1rem; margin: .1rem 0 0; accent-color: var(--color-accent); flex: none; }
+.site-footer__newsletter .newsletter-signup__hp { position: absolute !important; left: -9999px !important; width: 1px; height: 1px; overflow: hidden; }
+.site-footer__newsletter .btn-toolbar { margin: 0; }
+.site-footer__newsletter input[type="submit"],
+.site-footer__newsletter button[type="submit"] {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 2.75rem; padding: .6rem 1.4rem;
+  border: var(--border-w) solid var(--color-footer-ink); border-radius: var(--radius-control);
+  background: var(--color-footer-ink); color: var(--color-footer-bg); font: inherit; font-weight: 600; cursor: pointer;
+}
+.site-footer__newsletter input[type="submit"]:hover,
+.site-footer__newsletter button[type="submit"]:hover { filter: brightness(1.12); }
+.site-footer__newsletter .message { margin: .2rem 0 0; font-size: var(--text-xs); color: var(--color-footer-ink-2); }
+.site-footer__newsletter .message.good, .site-footer__newsletter .message.success { color: var(--color-success); }
+.site-footer__newsletter .message.bad, .site-footer__newsletter .message.error, .site-footer__newsletter .message.required { color: var(--color-danger); }
+
+// ===========================================================================
+// Required-field indicator (red asterisk) — accessible, theme-wide.
+// FormField_holder.ss adds `.required` to the holder from SilverStripe's real
+// required flag ($Required, via the form validator); the address-formats
+// switcher keeps it in sync per country. So the indicator follows the actual
+// required state and is never hard-coded. The visible "*" is aria-hidden; the
+// "(required)" phrase is visually hidden but read by screen readers.
+// ===========================================================================
+.field__req, .field__req-sr { display: none; }
+.field.required > label .field__req { display: inline; margin-left: .15em; color: var(--color-danger); font-weight: 700; }
+.field.required > label .field__req-sr {
+  display: inline; position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0;
+}
+// Fallback for holders rendered without the span (e.g. the core address composite): draw the asterisk from CSS.
+// Those inputs carry aria-required="true" from the address-formats switcher, so they stay announced to AT.
+.field.required > label:not(:has(.field__req))::after {
+  content: "*"; margin-left: .15em; color: var(--color-danger); font-weight: 700;
+}
+
+// --- MyParcel delivery-options widget: tame the unsized icons ---
+// The widget ships several inline SVG icons declared `width="100%" height="100%"` with no size constraint, so they
+// balloon and overlap (the "ecoFriendly" leaf, and the "parcelLocker" type icon in the list + map views). Cap every
+// such unsized icon to a small inline size — this is width-attribute driven, so it never touches the widget's
+// correctly-sized icons (its 24×25 UI glyphs use width="24") or the carrier logo (an <img>), and it future-proofs
+// any new unsized variant.
+.myparcel-delivery-options svg[width="100%"] { width: 1.25em; height: auto; max-height: 1.5em; }
+// The "ecoFriendly" badge is removed entirely (its whole InfoLabel, green variant, unique within the widget).
+.myparcel-delivery-options .mp-bg-green-100 { display: none !important; }
