@@ -110,10 +110,10 @@
             </div>
         </div>
 
-        <%-- mobile: sticky pay bar (hidden ≥ 1024px via CSS). Submits the OrderForm. --%>
+        <%-- mobile: sticky pay bar (hidden ≥ 1024px via CSS). Submits the OrderForm through its real HTML id (e.g. PaymentForm_OrderForm). --%>
         <div class="stickybar stickybar--checkout">
             <p class="stickybar__total"><%t SilverShop\Storefront.TotalInclVat 'Total incl. VAT' %><strong><% with $Cart %>$Total.Nice<% end_with %></strong></p>
-            <button class="btn" type="submit" form="OrderForm"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-lock"/></svg> <%t SilverShop\Storefront.PayNow 'Pay now' %></button>
+            <button class="btn" type="submit" form="$OrderForm.FormName"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-lock"/></svg> <%t SilverShop\Storefront.PayNow 'Pay now' %></button>
         </div>
     <% else %>
         <div class="container">
