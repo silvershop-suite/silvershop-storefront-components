@@ -29,8 +29,18 @@ The silvershop-suite/storefront theme builds on this package and adds the whole-
 composer require silvershop-suite/storefront-components
 ```
 
-Run `dev/build?flush=all`. The templates replace core's straight away: the package ranks itself above other modules (but
-below your project and your theme), so no theme configuration is needed.
+Then list the package as a theme set, so its templates replace core's (your own theme first, `$default` last):
+
+```yaml
+SilverStripe\View\SSViewer:
+  themes:
+    - '$public'
+    - 'mytheme'
+    - 'silvershop-suite/storefront-components'
+    - '$default'
+```
+
+Run `dev/build?flush=all`. Without the theme entry, core's templates stay in charge and only the stylesheet loads.
 
 ## Optional modules
 
