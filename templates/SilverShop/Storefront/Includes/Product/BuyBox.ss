@@ -75,7 +75,7 @@
     <% end_if %>
 
     <%-- Pickup-only / not-shippable notice (silvershop/shippability): "in-store pickup only — can't be shipped". --%>
-    <% include SilverShop/Shippability/Includes/PickupOnlyNotice %>
+    <% if $ModuleExists('silvershop-suite/shippability') %><% include SilverShop/Shippability/Includes/PickupOnlyNotice %><% end_if %>
 
     <% include SilverShop/Storefront/Includes/Product/Downloads %>
 

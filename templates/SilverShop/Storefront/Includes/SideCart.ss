@@ -46,7 +46,7 @@
                                     <% else_if $Quantity > 1 %>
                                         <p class="line__unit silvershop-sidecart__unit-price">$Quantity &times; $UnitPrice.Nice</p>
                                     <% end_if %>
-                                    <% include SilverShop/Personalisation/Includes/PersonalisationLineSummary %>
+                                    <% if $ModuleExists('silvershop-suite/personalisation') %><% include SilverShop/Personalisation/Includes/PersonalisationLineSummary %><% end_if %>
                                 </div>
                                 <p class="line__price silvershop-sidecart__quantityprice"><span class="silvershop-sidecart__line-total">$Total.Nice</span></p>
                                 <div class="line__controls">

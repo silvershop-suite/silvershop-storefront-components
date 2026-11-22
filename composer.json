@@ -1,8 +1,15 @@
 {
     "name": "silvershop-suite/storefront-components",
-    "description": "Shell-less, framework-neutral storefront component layer for the SilverShop suite: the baseline component stylesheet (reads design tokens) for the shop pages (PLP, PDP, product card, price, cart, checkout, account). The premium silvershop-suite/storefront theme and the lite/basic variants all build on this.",
+    "description": "Shell-less storefront component layer for SilverShop (CMS 6): templates for the shop pages (product list and page, product card, cart, side cart, checkout, order confirmation, account, register, brands, search, compare) and one token-driven stylesheet, so any Silverstripe site gets styled shop pages inside its own header and footer. Optional suite modules (reviews, bundles, brands, colours, shippability, personalisation, food information, ...) show up when installed.",
     "type": "silverstripe-vendormodule",
-    "keywords": ["silverstripe", "silvershop", "ecommerce", "storefront", "components", "theme"],
+    "keywords": [
+        "silverstripe",
+        "silvershop",
+        "ecommerce",
+        "storefront",
+        "components",
+        "theme"
+    ],
     "license": "BSD-3-Clause",
     "authors": [
         {
@@ -15,9 +22,32 @@
         }
     ],
     "require": {
-        "php": "^8.2",
-        "silverstripe/framework": "^6",
-        "silvershop/core": "^6"
+        "php": "^8.3",
+        "silverstripe/framework": "^6.0",
+        "silverstripe/cms": "^6.0",
+        "silvershop/core": "^6.3"
+    },
+    "require-dev": {
+        "cambis/silverstan": "^2.1",
+        "silverstripe/recipe-testing": "^4",
+        "silverstripe/sqlite3": "^4",
+        "squizlabs/php_codesniffer": "^3.0"
+    },
+    "suggest": {
+        "silvershop-suite/storefront": "The full theme (site header, footer, skins) built on these components.",
+        "silvershop-suite/reviews": "Reviews and ratings on the product page and product cards.",
+        "silvershop-suite/product-gallery": "Image gallery with zoom and video on the product page.",
+        "silvershop-suite/colors": "Colour swatches for colour variations.",
+        "silvershop-suite/brands": "Brand pages and the brand on the product page.",
+        "silvershop-suite/related-products": "Related products and upsells on the product page.",
+        "silvershop-suite/product-bundles": "What's in a bundle, on the product page.",
+        "silvershop-suite/search": "Search page with facets.",
+        "silvershop-suite/wishlist": "Wishlist in the account and on the product page.",
+        "silvershop-suite/shippability": "Pickup-only notices on the product page and in the cart.",
+        "silvershop-suite/personalisation": "Personalisation details on cart and checkout lines.",
+        "silvershop-suite/order-confirmation": "Create-an-account offer on the order confirmation page.",
+        "silvershop-suite/food-information": "Allergens, ingredients and nutrition on the product page.",
+        "silvershop/comparison": "Product comparison page and tray."
     },
     "autoload": {
         "psr-4": {
@@ -32,5 +62,25 @@
             "client/dist"
         ]
     },
-    "prefer-stable": true
+    "prefer-stable": true,
+    "autoload-dev": {
+        "psr-4": {
+            "SilverShop\\StorefrontComponents\\Tests\\": "tests/php/"
+        }
+    },
+    "minimum-stability": "dev",
+    "config": {
+        "allow-plugins": {
+            "composer/installers": true,
+            "silverstripe/recipe-plugin": true,
+            "silverstripe/vendor-plugin": true,
+            "php-http/discovery": false
+        }
+    },
+    "scripts": {
+        "test": "vendor/bin/phpunit",
+        "stan": "vendor/bin/phpstan analyse --configuration=phpstan.neon --memory-limit=-1",
+        "lint": "vendor/bin/phpcs",
+        "lint:fix": "vendor/bin/phpcbf"
+    }
 }

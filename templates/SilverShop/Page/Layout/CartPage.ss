@@ -37,7 +37,7 @@
 
     <% if $Cart %>
         <%-- Pickup-only banner (silvershop/shippability): lists cart items that can't be shipped. --%>
-        <% with $Cart %><% include SilverShop/Shippability/Includes/CartPickupOnlyBanner %><% end_with %>
+        <% if $ModuleExists('silvershop-suite/shippability') %><% with $Cart %><% include SilverShop/Shippability/Includes/CartPickupOnlyBanner %><% end_with %><% end_if %>
         <div class="cart-layout">
             <div class="cart-layout__main">
                 <table class="silvershop-cart">
@@ -72,7 +72,7 @@
                                                 <% if $Link %><a class="silvershop-cart__product-link" href="$Link">$TableTitle</a><% else %>$TableTitle<% end_if %>
                                             </h3>
                                             <% if $SubTitle %><p class="silvershop-cart__subtitle">$SubTitle</p><% end_if %>
-                                            <% include SilverShop/Personalisation/Includes/PersonalisationLineSummary %>
+                                            <% if $ModuleExists('silvershop-suite/personalisation') %><% include SilverShop/Personalisation/Includes/PersonalisationLineSummary %><% end_if %>
                                         </td>
                                         <td class="silvershop-cart__cell silvershop-cart__cell--unit-price">$UnitPrice.Nice</td>
                                         <td class="silvershop-cart__cell silvershop-cart__cell--quantity">

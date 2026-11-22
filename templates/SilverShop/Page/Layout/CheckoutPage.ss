@@ -61,7 +61,7 @@
                                 <div class="line__body">
                                     <p class="line__title"><% if $Link %><a href="$Link">$TableTitle</a><% else %>$TableTitle<% end_if %></p>
                                     <% if $SubTitle %><p class="line__variant">$SubTitle</p><% end_if %>
-                                    <% include SilverShop/Personalisation/Includes/PersonalisationLineSummary %>
+                                    <% if $ModuleExists('silvershop-suite/personalisation') %><% include SilverShop/Personalisation/Includes/PersonalisationLineSummary %><% end_if %>
                                 </div>
                                 <p class="line__price">$Total.Nice</p>
                             </li>

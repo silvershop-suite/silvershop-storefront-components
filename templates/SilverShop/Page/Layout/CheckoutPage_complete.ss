@@ -138,7 +138,7 @@
         </aside>
     </div>
 
-    <% if $IsSuccess && not $CurrentMember %>
+    <% if $IsSuccess && not $CurrentMember && $ModuleExists('silvershop-suite/order-confirmation') %>
         <% include SilverShop\OrderConfirmation\Includes\CreateAccountOffer %>
     <% end_if %>
 </div>

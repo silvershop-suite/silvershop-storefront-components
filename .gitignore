@@ -1,2 +1,10 @@
-/node_modules/
+/vendor
+/composer.lock
+/public
+/app
+/behat.yml
+/.env
 .DS_Store
+.phpunit.cache/
+.phpunit.result.cache
+/node_modules/

@@ -1,39 +1,103 @@
 # SilverShop Storefront Components
 
-The **shell-less, framework-neutral component layer** for the SilverShop suite's storefront. It owns the
-baseline styling for the shop pages (PLP, PDP, product card, price, cart, checkout, account, compare, …)
-as a single stylesheet that reads **design tokens** (CSS custom properties) only, no Bootstrap, no site
-shell.
+Shop-page templates and one stylesheet for [SilverShop](https://github.com/silvershop/silvershop-core) on
+Silverstripe CMS 6. Install it on any Silverstripe site and the shop pages (product list, product page, cart, checkout,
+order confirmation, account) are laid out and styled inside the site's own header and footer. There is no site shell
+and no Bootstrap: the templates use plain HTML and the stylesheet reads design tokens (CSS custom properties), so a site
+restyles everything by setting a handful of variables.
 
-This is the shared base under all three storefront tiers (see `journal/PLAN-storefront-split.md`):
-
-- **`silvershop-suite/storefront`** (premium theme) compiles this component layer into its own
-  `theme.css`, together with Bootstrap, the 5 skins and the whole-site shell.
-- **storefront-basic / storefront-lite** (and headless) install *this* package and load its standalone
-  `components.css`, which is how they get a **styled checkout without the premium shell**.
+The silvershop-suite/storefront theme builds on this package and adds the whole-site shell, skins and scripts.
 
 ## What it ships
 
-- `client/src/scss/` — the framework-neutral component Sass (`_components`, `_overrides`, `_compare`,
-  `_watch-price`, `_post-payment`, `_product-gallery-video`) plus `_tokens-default` (the Neutral token
-  values on `:root`, so components render styled with no theme present).
-- `client/dist/components.css` — the compiled baseline (built from `components-standalone.scss`).
-- `ComponentsRequirements` — a `ContentController` extension that injects `components.css` on the
-  frontend, **unless `inject_components_css` is turned off** (the premium theme does this, because its
-  `theme.css` already carries the layer, so the baseline is never loaded twice).
+- **Templates** for the shop pages, replacing core's:
+  - product list (`ProductCategory`) with header, toolbar, facets, active filters and pagination;
+  - product page (`Product`) with gallery, buy box, sticky buy bar, long content, food information, bundle contents,
+    upsells, reviews and related products;
+  - product card, price tag, rating, breadcrumb, side cart and icon sprite;
+  - cart, checkout (single page) and the order confirmation, failed and order pages;
+  - account: dashboard, order history and order, address book, profile, wishlist, alerts;
+  - register, brands, search and product comparison pages.
+- **`client/dist/components.css`**: the compiled stylesheet, loaded on every frontend page. Sources in
+  `client/src/scss/`, with the default token values in `_tokens-default.scss`.
+- **`$ModuleExists('vendor/module')`**: a template global used to show an optional module's part only when that
+  module is installed.
 
-## Build
+## Installation
 
 ```bash
-npm install
-npm run build     # client/src/scss/components-standalone.scss → client/dist/components.css
-npm run watch
+composer require silvershop-suite/storefront-components
 ```
 
-The component Sass uses no Sass features beyond `@import` + `@media` (it is plain CSS reading tokens), so
-the premium theme sources these same partials via a relative `@import` and its `theme.css` build stays
-byte-for-byte identical, the extraction changes ownership, not output.
+Run `dev/build?flush=all`. The templates replace core's straight away: the package ranks itself above other modules (but
+below your project and your theme), so no theme configuration is needed.
+
+## Optional modules
+
+Each part below appears only when its module is installed. Without the module the page renders without it.
+
+| Module | Adds |
+|---|---|
+| silvershop-suite/product-gallery | Image gallery with zoom and video on the product page |
+| silvershop-suite/colors | Colour swatches for colour variations |
+| silvershop-suite/brands | Brand on the product page, brand pages |
+| silvershop-suite/reviews | Reviews and star ratings on the product page and cards |
+| silvershop-suite/related-products | Related products and upsells |
+| silvershop-suite/product-bundles | What's in a bundle |
+| silvershop-suite/food-information | Allergens, ingredients and nutrition on the product page |
+| silvershop-suite/shippability | Pickup-only notices on the product page and in the cart |
+| silvershop-suite/personalisation | Personalisation details on cart, side cart and checkout lines |
+| silvershop-suite/order-confirmation | Create-an-account offer on the order confirmation page |
+| silvershop-suite/search | Search page with facets |
+| silvershop-suite/wishlist | Wishlist in the account and on the product page |
+| silvershop/comparison | Comparison page and tray |
+
+## Customising
+
+- **Colours, fonts, radius, spacing:** override the tokens from `client/src/scss/_tokens-default.scss` on `:root` in
+  your own stylesheet.
+- **Markup:** copy a template into your theme under the same path (e.g.
+  `themes/mytheme/templates/SilverShop/Storefront/Includes/ProductCard.ss`). A theme always wins over this package.
+- **Your own stylesheet only:** turn the built-in one off:
+
+  ```yaml
+  SilverStripe\CMS\Controllers\ContentController:
+    inject_components_css: false
+  ```
+
+  The storefront theme does this, because its `theme.css` already contains these styles.
+
+## Scripts
+
+The interactive parts (side cart, quantity buttons, sticky buy bar, facet drawer, quick view, compare tray, price and
+stock alerts, wishlist buttons) are driven by the storefront theme's scripts; this package doesn't ship them yet, so
+without that theme those parts don't respond.
+
+## Translations
+
+Every string has an English default. The translations (nl, de, fr, it, es) currently ship with the
+silvershop-suite/storefront theme and move into this package in a coming release.
+
+## Development
+
+```bash
+composer install
+vendor/bin/phpunit      # templates compile, optional-module includes are guarded, stylesheet loads
+composer run lint
+composer run stan
+
+npm install
+npm run build           # client/src/scss/components-standalone.scss -> client/dist/components.css
+```
 
 ## Requirements
 
-SilverStripe CMS 6, SilverShop core ^6, PHP 8.2+.
+Silverstripe CMS 6, SilverShop core ^6.3, PHP 8.3+.
+
+## Licence
+
+BSD-3-Clause. See [LICENSE](LICENSE).
+
+## Credits
+
+Built and maintained by **Remy Vaartjes** (<remy@xd.nl>) — part of the **SilverShop-Suite**.
