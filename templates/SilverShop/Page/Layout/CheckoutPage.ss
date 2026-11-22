@@ -97,6 +97,9 @@
                     <span><%t SilverShop\Storefront.SecureCheckout 'Secure checkout — all details are encrypted' %></span>
                 </p>
 
+                <%-- Explains the red asterisk to sighted customers; screen readers get "required" from each field itself. --%>
+                <p class="form-legend" aria-hidden="true"><span class="req">*</span> <%t SilverShop\Storefront.RequiredLegend 'indicates a required field' %></p>
+
                 <div class="silvershop-checkout__form">
                     $OrderForm
                 </div>

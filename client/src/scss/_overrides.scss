@@ -331,6 +331,8 @@ dl { margin: 0; }
   content: "*" / "";
   margin-left: .15em; color: var(--color-danger); font-weight: 700;
 }
+.form-legend { margin: 0 0 var(--space-3, .75rem); font-size: var(--text-xs, .8125em); color: var(--color-ink-2); }
+.form-legend .req { color: var(--color-danger); font-weight: 700; }
 
 // --- MyParcel delivery-options widget: tame the unsized icons ---
 // The widget ships several inline SVG icons declared `width="100%" height="100%"` with no size constraint, so they
