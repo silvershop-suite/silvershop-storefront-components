@@ -13,6 +13,7 @@
 </div>
 
 <% include SilverShop/Storefront/Includes/Product/LongContent %>
+<% include SilverShop/Storefront/Includes/Product/FoodInformation %>
 <% include SilverShop/Storefront/Includes/Product/Bundle %>
 <% include SilverShop/Storefront/Includes/Product/Upsells %>
 <% include SilverShop/Storefront/Includes/Product/Reviews %>
