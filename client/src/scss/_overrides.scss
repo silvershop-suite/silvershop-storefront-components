@@ -319,23 +319,17 @@ dl { margin: 0; }
 .site-footer__newsletter .message.bad, .site-footer__newsletter .message.error, .site-footer__newsletter .message.required { color: var(--color-danger); }
 
 // ===========================================================================
-// Required-field indicator (red asterisk) — accessible, theme-wide.
+// Required-field indicator (red asterisk) — CSS only, theme-wide.
 // FormField_holder.ss adds `.required` to the holder from SilverStripe's real
 // required flag ($Required, via the form validator); the address-formats
-// switcher keeps it in sync per country. So the indicator follows the actual
-// required state and is never hard-coded. The visible "*" is aria-hidden; the
-// "(required)" phrase is visually hidden but read by screen readers.
+// switcher keeps it in sync per country. The asterisk is generated content with
+// empty alternative text, so screen readers skip it: they announce "required"
+// from the input's own required / aria-required attribute.
 // ===========================================================================
-.field__req, .field__req-sr { display: none; }
-.field.required > label .field__req { display: inline; margin-left: .15em; color: var(--color-danger); font-weight: 700; }
-.field.required > label .field__req-sr {
-  display: inline; position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
-  overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0;
-}
-// Fallback for holders rendered without the span (e.g. the core address composite): draw the asterisk from CSS.
-// Those inputs carry aria-required="true" from the address-formats switcher, so they stay announced to AT.
-.field.required > label:not(:has(.field__req))::after {
-  content: "*"; margin-left: .15em; color: var(--color-danger); font-weight: 700;
+.field.required > label::after {
+  content: "*";
+  content: "*" / "";
+  margin-left: .15em; color: var(--color-danger); font-weight: 700;
 }
 
 // --- MyParcel delivery-options widget: tame the unsized icons ---
