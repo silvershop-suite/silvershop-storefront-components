@@ -40,7 +40,7 @@
                     <div class="order-summary__head">
                         <h2 class="order-summary__title" id="summary-title">
                             <%t SilverShop\Storefront.OrderSummary 'Order summary' %>
-                            <span>$Up.StorefrontCartQuantity&nbsp;<%t SilverShop\Storefront.Items 'items' %></span>
+                            <span><% if $Up.StorefrontCartQuantity == 1 %><%t SilverShop\Storefront.CartItemsSingular "1 item" %><% else %><%t SilverShop\Storefront.CartItemsPlural "{count} items" count=$Up.StorefrontCartQuantity %><% end_if %></span>
                         </h2>
                         <% if $Up.StorefrontCartLink %><a class="order-summary__edit" href="$Up.StorefrontCartLink"><%t SilverShop\Storefront.EditCart 'Edit cart' %></a><% end_if %>
                     </div>
