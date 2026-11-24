@@ -1,0 +1,14 @@
+---
+Name: silvershop-storefront-components-cart
+After:
+  - '#silvershop-extensions'
+---
+SilverStripe\CMS\Controllers\ContentController:
+  extensions:
+    - SilverShop\StorefrontComponents\Cart\CartRequirements
+SilverShop\Page\CartPageController:
+  extensions:
+    - SilverShop\StorefrontComponents\Cart\CartPageControllerExtension
+SilverShop\Forms\AddProductForm:
+  extensions:
+    - SilverShop\StorefrontComponents\Cart\AddToCartFormExtension

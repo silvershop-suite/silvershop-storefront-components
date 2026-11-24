@@ -1,0 +1,3 @@
+<%-- Cart icon with the number of items, for the site's own header: <% include SilverShop/Storefront/Cart/CartLink %>.
+     A link to the cart page; with the script it opens the side cart. Scope: any page. --%>
+<a class="silvershop-ui silvershop-cart-link" href="$CartLink" data-silvershop-cart-open><% include SilverShop/Storefront/Icon Name='cart' %><span class="silvershop-ui-hidden-text"><%t SilverShop\Storefront.Cart "Cart" %></span><span class="silvershop-cart-link__count" data-silvershop-cart-count<% if not $Cart %> hidden<% end_if %>><% if $Cart %>$Cart.Items.Quantity<% end_if %></span></a>
