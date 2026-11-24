@@ -7,6 +7,8 @@ es:
     NoItems: 'No hay artículos en tu carrito.'
     ProceedToCheckout: 'Finalizar compra'
     RemoveTitle: 'Eliminar &quot;{Title}&quot; de tu carrito.'
+  SilverShop\Forms\CartForm:
+    UpdateCart: 'Actualizar el carrito'
   SilverShop\Generic:
     Actions: 'Acciones'
     Quantity: 'Cantidad'
@@ -15,6 +17,7 @@ es:
   SilverShop\Model\Address:
     SINGULARNAME: 'Dirección'
   SilverShop\Model\Order:
+    Quantity: 'Cantidad'
     Date: 'Fecha'
     db_Reference: 'Referencia'
     db_Status: 'Estado'

@@ -19,11 +19,13 @@
   --silvershop-surface: var(--bs-body-bg, #fff);
   --silvershop-muted: color-mix(in srgb, currentColor 72%, transparent);
   --silvershop-line: color-mix(in srgb, currentColor 16%, transparent);
-  --silvershop-line-strong: color-mix(in srgb, currentColor 40%, transparent);
+  --silvershop-line-strong: color-mix(in srgb, currentColor 55%, transparent);
   --silvershop-tint: color-mix(in srgb, currentColor 5%, transparent);
   --silvershop-good: var(--bs-success, #1d7a46);
   --silvershop-bad: var(--bs-danger, #b3261e);
   --silvershop-warning: #9a6700;
+  --silvershop-good-text: color-mix(in srgb, var(--silvershop-good) 80%, var(--silvershop-ink));
+  --silvershop-bad-text: color-mix(in srgb, var(--silvershop-bad) 80%, var(--silvershop-ink));
   --silvershop-radius: var(--bs-border-radius, 6px);
   --silvershop-page-width: 1200px;
 }
@@ -139,10 +141,28 @@
 }
 
 /* Focus, the same everywhere */
-:where(.silvershop-ui) :is(.silvershop-ui-button, .silvershop-ui-link, .silvershop-ui-quantity__step, .silvershop-ui-quantity__input):focus-visible,
+:where(.silvershop-ui) :is(.silvershop-ui-button, .silvershop-ui-link, .silvershop-ui-input, .silvershop-ui-quantity__step, .silvershop-ui-quantity__input):focus-visible,
 .silvershop-ui.silvershop-cart-link:focus-visible {
   outline: 2px solid currentColor;
   outline-offset: 2px;
+}
+
+/* Text input */
+:where(.silvershop-ui) .silvershop-ui-input {
+  width: 100%;
+  min-width: 0;
+  min-height: var(--silvershop-control);
+  margin: 0;
+  padding: var(--silvershop-space-2) var(--silvershop-space-3);
+  border: 1px solid var(--silvershop-line-strong);
+  border-radius: var(--silvershop-radius);
+  background: var(--silvershop-surface);
+  color: inherit;
+  font: inherit;
+}
+
+:where(.silvershop-ui) .silvershop-ui-input[aria-invalid="true"] {
+  border-color: var(--silvershop-bad);
 }
 
 /* Quantity */

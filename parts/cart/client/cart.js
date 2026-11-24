@@ -173,6 +173,39 @@ function step(control) {
   return true;
 }
 
+/** Apply or remove a discount code: the form answers with a redirect (done) or a list of messages (refused). */
+async function coupon(form, submitter) {
+  setBusy(true);
+  try {
+    const response = await fetch(form.action, {
+      method: 'POST',
+      body: new FormData(form, submitter),
+      credentials: 'same-origin',
+      redirect: 'manual',
+      headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+    });
+    if (response.type === 'opaqueredirect') {
+      apply(await send(settings.fragments));
+      announce(labels.updated);
+      return;
+    }
+    const messages = await response.json();
+    if (!Array.isArray(messages) || !messages.length) throw new Error('Not a form answer');
+    const box = form.closest('[data-silvershop-cart-coupon]');
+    const error = box.querySelector('[data-silvershop-cart-coupon-error]');
+    const input = box.querySelector('[data-silvershop-cart-key="coupon"]');
+    error.textContent = [...new Set(messages.map((item) => item.message).filter(Boolean))].join(' ') || labels.error;
+    error.hidden = false;
+    input.setAttribute('aria-invalid', 'true');
+    input.focus();
+  } catch (error) {
+    form.dataset.silvershopCartNative = 'true';
+    form.requestSubmit(submitter || undefined);
+  } finally {
+    setBusy(false);
+  }
+}
+
 // ---------------------------------------------------------------------------------------------------------------
 // Side cart
 // ---------------------------------------------------------------------------------------------------------------
@@ -316,7 +349,9 @@ function onKeydown(event) {
 
 function onSubmit(event) {
   const form = event.target;
-  if (!(form instanceof HTMLFormElement) || !form.matches('[data-silvershop-cart-add]')) return;
+  if (!(form instanceof HTMLFormElement)) return;
+  const isCoupon = form.closest('[data-silvershop-cart-coupon]') !== null;
+  if (!isCoupon && !form.matches('[data-silvershop-cart-add]')) return;
   if (form.dataset.silvershopCartNative) {
     delete form.dataset.silvershopCartNative;
     return;
@@ -326,7 +361,8 @@ function onSubmit(event) {
     return;
   }
   event.preventDefault();
-  add(form, event.submitter);
+  if (isCoupon) coupon(form, event.submitter);
+  else add(form, event.submitter);
 }
 
 if (settings) {

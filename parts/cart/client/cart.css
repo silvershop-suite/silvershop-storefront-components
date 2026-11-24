@@ -224,6 +224,68 @@
   font-size: var(--silvershop-text-large);
 }
 
+.silvershop-cart-summary__savings {
+  margin: 0;
+  color: var(--silvershop-good-text);
+  font-weight: 600;
+}
+
+/* Discount code */
+.silvershop-cart-coupon__title {
+  padding: var(--silvershop-space-1) 0;
+  cursor: pointer;
+}
+
+.silvershop-cart-coupon__title:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+.silvershop-cart-coupon__row {
+  display: flex;
+  gap: var(--silvershop-space-2);
+  margin-top: var(--silvershop-space-2);
+}
+
+.silvershop-cart-coupon__row > .silvershop-ui-button {
+  flex: none;
+  padding-inline: var(--silvershop-space-4);
+}
+
+.silvershop-cart-coupon__error {
+  margin: var(--silvershop-space-2) 0 0;
+  color: var(--silvershop-bad-text);
+  font-size: var(--silvershop-text-small);
+}
+
+.silvershop-cart-coupon__error[hidden] {
+  display: none;
+}
+
+.silvershop-cart-coupon__codes {
+  display: grid;
+  gap: var(--silvershop-space-1);
+  margin: var(--silvershop-space-3) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.silvershop-cart-coupon__codes > li {
+  display: flex;
+  align-items: center;
+  gap: var(--silvershop-space-2);
+  margin: 0;
+  padding: 0;
+}
+
+.silvershop-cart-coupon__codes > li::before {
+  content: none;
+}
+
+.silvershop-cart-coupon__codes > li > form {
+  margin: 0 0 0 auto;
+}
+
 /* Empty */
 .silvershop-cart-empty {
   display: grid;

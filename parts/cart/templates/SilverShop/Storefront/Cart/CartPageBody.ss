@@ -3,6 +3,7 @@
 <p class="silvershop-ui-message silvershop-ui-message--bad" role="alert" data-silvershop-cart-error hidden></p>
 <% if $CartMessage %><p class="silvershop-ui-message silvershop-ui-message--$CartMessageType.ATT" role="status">$CartMessage</p><% end_if %>
 <% if $Cart %>
+    <% include SilverShop/Storefront/Cart/CartNotices %>
     <div class="silvershop-cart-page__layout">
         <div class="silvershop-cart-page__main">
             $CartForm

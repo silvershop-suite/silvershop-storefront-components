@@ -17,6 +17,8 @@
                 <% else_if $SilverShopCartPart.TaxNote == 'excluded' %><small><%t SilverShop\Storefront.VatExcluded "VAT excluded" %></small><% end_if %></dd>
         </div>
     </dl>
+    <% if $CartSavings %><p class="silvershop-cart-summary__savings"><%t SilverShop\Storefront.YouSave "You save {amount} on this order" amount=$CartSavings.Nice %></p><% end_if %>
+    <% include SilverShop/Storefront/Cart/CartCoupon %>
     <% if $CheckoutLink %><a class="silvershop-ui-button silvershop-ui-button--primary silvershop-ui-button--block" href="$CheckoutLink"><%t SilverShop\Cart\ShoppingCart.ProceedToCheckout "Proceed to Checkout" %></a><% end_if %>
     <% include SilverShop/Storefront/Cart/CartSummaryExtra %>
 </div>

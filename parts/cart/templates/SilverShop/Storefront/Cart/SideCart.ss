@@ -10,7 +10,7 @@
     <p class="silvershop-ui-message silvershop-ui-message--good" data-silvershop-cart-added hidden></p>
     <p class="silvershop-ui-message silvershop-ui-message--bad" role="alert" data-silvershop-cart-error hidden></p>
     <% if $Cart %>
-        <ul class="silvershop-cart-lines silvershop-cart-lines--compact">
+        <ul class="silvershop-cart-lines" role="list">
             <% with $Cart %><% loop $Items %><% if $ShowInTable %>
                 <li class="silvershop-cart-line" data-silvershop-cart-line><% include SilverShop/Storefront/Cart/CartLine %></li>
             <% end_if %><% end_loop %><% end_with %>

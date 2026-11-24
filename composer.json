@@ -29,6 +29,7 @@
     },
     "require-dev": {
         "cambis/silverstan": "^2.1",
+        "silvershop/discounts": "^4.1",
         "silverstripe/recipe-testing": "^4",
         "silverstripe/sqlite3": "^4",
         "squizlabs/php_codesniffer": "^3.0"
@@ -47,7 +48,8 @@
         "silvershop-suite/personalisation": "Personalisation details on cart and checkout lines.",
         "silvershop-suite/order-confirmation": "Create-an-account offer on the order confirmation page.",
         "silvershop-suite/food-information": "Allergens, ingredients and nutrition on the product page.",
-        "silvershop/comparison": "Product comparison page and tray."
+        "silvershop/comparison": "Product comparison page and tray.",
+        "silvershop/discounts": "Discount codes on the cart page."
     },
     "autoload": {
         "psr-4": {
@@ -59,7 +61,9 @@
             "dev-main": "1.x-dev"
         },
         "expose": [
-            "client/dist"
+            "client/dist",
+            "parts/base/client",
+            "parts/cart/client"
         ]
     },
     "prefer-stable": true,

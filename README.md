@@ -42,6 +42,53 @@ SilverStripe\View\SSViewer:
 
 Run `dev/build?flush=all`. Without the theme entry, core's templates stay in charge and only the stylesheet loads.
 
+## Parts
+
+The shop pages move one by one into self-contained parts (`parts/`). A part changes nothing until a site turns it on,
+fits inside any site and can be turned on on its own.
+
+### Cart
+
+Cart page, side cart and header link, on core's own cart form.
+
+Turn it on with one theme entry, after your own templates (list `/app` first when they live in `app/templates`):
+
+```yaml
+SilverStripe\View\SSViewer:
+  themes:
+    - '$public'
+    - '/app'
+    - 'mytheme'
+    - 'silvershop-suite/storefront-components:/parts/cart'
+    - '$default'
+```
+
+Put the cart icon in your header with `<% include SilverShop/Storefront/Cart/CartLink %>`. Nothing else is needed: the
+side cart is fetched when it opens, so it isn't part of your (cacheable) pages. Without JavaScript everything works with
+full page loads.
+
+| Setting on `SilverShop\StorefrontComponents\Cart\CartPart` | Default | |
+|---|---|---|
+| `enabled` | `null` | `null`: follow the theme entry; `true` / `false` forces it |
+| `css`, `js` | `true` | Load the part's stylesheet / script |
+| `side_cart` | `true` | Open the side cart after adding a product and from the header link |
+| `show_variation_field` | `false` | Switch to another variation in the cart |
+| `show_comment_field` | `false` | A comment per line |
+| `tax_note` | `''` | `'included'` or `'excluded'`: text under the total |
+
+Templates live in `parts/cart/templates/SilverShop/Storefront/Cart/`; copy the one you want to change to the same path in
+your own templates. `CartSummaryExtra.ss` is empty and meant for your own lines under the checkout button. Discount codes
+come from silvershop/discounts (its own coupon form).
+
+Colours follow Bootstrap 5's variables when the site has them. To set your own:
+
+```css
+:root { --silvershop-accent: #8a1538; --silvershop-radius: 0; --silvershop-page-width: 1320px; }
+.silvershop-ui { --silvershop-unit: 1em; } /* every size follows this; default: the text size around the shop */
+```
+
+After a change the document gets a `silvershop:cart:updated` event with the new state in `event.detail`.
+
 ## Optional modules
 
 Each part below appears only when its module is installed. Without the module the page renders without it.
