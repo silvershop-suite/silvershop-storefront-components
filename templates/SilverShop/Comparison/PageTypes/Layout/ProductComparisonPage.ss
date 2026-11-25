@@ -69,7 +69,7 @@
                                                 <% if $Variations %>
                                                     <a class="btn btn--secondary btn--sm silvershop-product-comparison__add-link" href="$Link"><span class="btn__txt"><%t SilverShop\Storefront.ChooseOptions "Choose options" %></span><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-right"/></svg></a>
                                                 <% else_if $canPurchase %>
-                                                    <form class="silvershop-product-card__form js-add-to-cart" method="post" action="$addLink"><button class="btn btn--sm silvershop-product-comparison__add-link" type="submit"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-cart"/></svg><span class="btn__txt"><%t SilverShop\Storefront.AddToCart "Add to cart" %></span></button></form>
+                                                    <form class="silvershop-product-card__form js-add-to-cart" method="post" action="$addLink" data-silvershop-cart-add="$Title.ATT"><button class="btn btn--sm silvershop-product-comparison__add-link" type="submit"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-cart"/></svg><span class="btn__txt"><%t SilverShop\Storefront.AddToCart "Add to cart" %></span></button></form>
                                                 <% end_if %>
                                             </div>
                                         </th>
@@ -117,7 +117,7 @@
                                             <% if $Variations %>
                                                 <a class="btn btn--secondary btn--sm silvershop-product-comparison__add-link" href="$Link"><span class="btn__txt"><%t SilverShop\Storefront.ChooseOptions "Choose options" %></span><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-right"/></svg></a>
                                             <% else_if $canPurchase %>
-                                                <form class="silvershop-product-card__form js-add-to-cart" method="post" action="$addLink"><button class="btn btn--sm silvershop-product-comparison__add-link" type="submit"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-cart"/></svg><span class="btn__txt"><%t SilverShop\Storefront.AddToCart "Add to cart" %></span></button></form>
+                                                <form class="silvershop-product-card__form js-add-to-cart" method="post" action="$addLink" data-silvershop-cart-add="$Title.ATT"><button class="btn btn--sm silvershop-product-comparison__add-link" type="submit"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-cart"/></svg><span class="btn__txt"><%t SilverShop\Storefront.AddToCart "Add to cart" %></span></button></form>
                                             <% end_if %>
                                         </td>
                                     <% end_with %>

@@ -14,8 +14,8 @@ The silvershop-suite/storefront theme builds on this package and adds the whole-
   - product list (`ProductCategory`) with header, toolbar, facets, active filters and pagination;
   - product page (`Product`) with gallery, buy box, sticky buy bar, long content, food information, bundle contents,
     upsells, reviews and related products;
-  - product card, price tag, rating, breadcrumb, side cart and icon sprite;
-  - cart, checkout (single page) and the order confirmation, failed and order pages;
+  - product card, price tag, rating, breadcrumb and icon sprite;
+  - checkout (single page) and the order confirmation, failed and order pages (the cart is a part, see [Parts](#parts));
   - account: dashboard, order history and order, address book, profile, wishlist, alerts;
   - register, brands, search and product comparison pages.
 - **`client/dist/components.css`**: the compiled stylesheet, loaded on every frontend page. Sources in
@@ -87,7 +87,16 @@ Colours follow Bootstrap 5's variables when the site has them. To set your own:
 .silvershop-ui { --silvershop-unit: 1em; } /* every size follows this; default: the text size around the shop */
 ```
 
-After a change the document gets a `silvershop:cart:updated` event with the new state in `event.detail`.
+Your own markup can use the script too:
+
+| Attribute | On | Does |
+|---|---|---|
+| `data-silvershop-cart-open` | a link to the cart page | Opens the side cart |
+| `data-silvershop-cart-count` | any element | Shows the number of items; on a cached page the script corrects it |
+| `data-silvershop-cart-add="Product title"` | a form that posts to a product's `$addLink` | Adds without leaving the page |
+
+After a change the document gets a `silvershop:cart:updated` event with the new state in `event.detail` (`added` holds the
+title of a product that was just added).
 
 ## Optional modules
 
@@ -126,8 +135,8 @@ Each part below appears only when its module is installed. Without the module th
 
 ## Scripts
 
-The interactive parts (side cart, quantity buttons, sticky buy bar, facet drawer, quick view, compare tray, price and
-stock alerts, wishlist buttons) are driven by the storefront theme's scripts; this package doesn't ship them yet, so
+The interactive parts (sticky buy bar, facet drawer, quick view, compare tray, price and stock alerts, wishlist
+buttons; not the cart) are driven by the storefront theme's scripts; this package doesn't ship them yet, so
 without that theme those parts don't respond.
 
 ## Translations

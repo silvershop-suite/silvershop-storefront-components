@@ -55,7 +55,7 @@
             <button class="icon-btn silvershop-product-card__view" type="button" data-quickview data-qv-url="$QuickViewLink" aria-label="<%t SilverShop\Storefront.QuickViewNamed "Quick view: {title}" title=$Title.ATT %>"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-eye"/></svg></button>
         <% end_if %>
         <% if $canPurchase %>
-            <form class="silvershop-product-card__form js-add-to-cart" method="post" action="$addLink">
+            <form class="silvershop-product-card__form js-add-to-cart" method="post" action="$addLink" data-silvershop-cart-add="$Title.ATT">
                 <button class="btn btn--sm silvershop-product-card__quick" type="submit"><%t SilverShop\Storefront.QuickAdd "Quick add" %></button>
             </form>
         <% end_if %>

@@ -6,25 +6,27 @@ namespace SilverShop\StorefrontComponents\Cart;
 
 use SilverShop\Cart\ShoppingCart;
 use SilverShop\Model\Order;
-use SilverShop\ORM\OrderItemList;
 use SilverShop\Page\CartPageController;
 use SilverStripe\Control\Controller;
 use SilverStripe\Control\HTTPRequest;
 use SilverStripe\Control\HTTPResponse;
 use SilverStripe\Control\Middleware\HTTPCacheControlMiddleware;
 use SilverStripe\Core\Injector\Injectable;
+use SilverStripe\Security\SecurityToken;
 
 /**
  * The cart as JSON for the script: number of items and the freshly rendered parts the page asked for.
  *
  * The script names the parts it shows in the request header {@see self::HEADER}: `page` (cart page) and/or
- * `side` (side cart).
+ * `side` (side cart), or `token` when the page it runs on was cached with another visitor's security token.
  */
 class CartFragments
 {
     use Injectable;
 
     public const HEADER = 'X-Silvershop-Cart';
+
+    private const TOKEN = 'token';
 
     private const TEMPLATES = [
         'page' => 'SilverShop/Storefront/Cart/CartPageBody',
@@ -59,6 +61,10 @@ class CartFragments
         $cart->clearMessage();
 
         $data['fragments'] = (object) $this->render($controller, $request);
+        if (in_array(self::TOKEN, $this->names($request), true)) {
+            $token = SecurityToken::inst();
+            $data['token'] = ['name' => $token->getName(), 'value' => $token->getValue()];
+        }
 
         $response = HTTPResponse::create((string) json_encode(array_merge($data, $extra)));
         $response->addHeader('Content-Type', 'application/json; charset=utf-8');
@@ -66,18 +72,25 @@ class CartFragments
         return $response;
     }
 
-    public function count(?Order $order): float
+    /**
+     * The number of items; a line sold by measure (1.25 kg) is one item.
+     */
+    public function count(?Order $order): int
     {
-        $items = $order?->Items();
+        $count = 0;
+        foreach ($order?->Items() ?? [] as $item) {
+            $measured = $item->hasMethod('isDecimalLine') && $item->isDecimalLine();
+            $count += $measured ? 1 : (int) $item->Quantity;
+        }
 
-        return $items instanceof OrderItemList ? round($items->Quantity(), 3) : 0.0;
+        return $count;
     }
 
     public function countLabel(?Order $order): string
     {
         $count = $this->count($order);
 
-        return $count === 1.0
+        return $count === 1
             ? _t('SilverShop\Storefront.CartItemsSingular', '1 item')
             : _t('SilverShop\Storefront.CartItemsPlural', '{count} items', ['count' => $count]);
     }
@@ -88,8 +101,7 @@ class CartFragments
     private function render(Controller $controller, HTTPRequest $request): array
     {
         $fragments = [];
-        foreach (explode(',', (string) $request->getHeader(self::HEADER)) as $name) {
-            $name = trim($name);
+        foreach ($this->names($request) as $name) {
             // The cart page's own parts (the cart form) need its controller.
             if ($name === 'page' && !$controller instanceof CartPageController) {
                 continue;
@@ -100,6 +112,16 @@ class CartFragments
         }
 
         return $fragments;
+    }
+
+    /**
+     * What the script asked for.
+     *
+     * @return array<int, string>
+     */
+    private function names(HTTPRequest $request): array
+    {
+        return array_map('trim', explode(',', (string) $request->getHeader(self::HEADER)));
     }
 
     private function filledCart(): ?Order

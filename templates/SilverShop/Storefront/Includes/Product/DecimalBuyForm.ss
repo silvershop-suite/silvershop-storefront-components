@@ -2,7 +2,7 @@
      with the product's step/min/max + its unit label, posting `quantitydecimal` to the module's server
      action — which validates/snaps it and derives the integer ceil mirror. No JS required. Scope: the
      product page (controller with Product failover). --%>
-<form class="pdp__form pdp__form--decimal js-add-to-cart" method="post" action="$DecimalAddLink">
+<form class="pdp__form pdp__form--decimal js-add-to-cart" method="post" action="$DecimalAddLink" data-silvershop-cart-add="$Title.ATT">
     <div class="pdp__actions">
         <div class="qty qty--decimal" role="group" aria-label="<%t SilverShop\Generic.Quantity "Quantity" %>">
             <input class="qty__input" type="number" name="quantitydecimal"

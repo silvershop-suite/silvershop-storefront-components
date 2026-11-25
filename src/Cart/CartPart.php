@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SilverShop\StorefrontComponents\Cart;
 
+use SilverShop\Cart\ShoppingCart;
 use SilverStripe\Core\Config\Configurable;
 use SilverStripe\Model\ArrayData;
 use SilverStripe\View\SSViewer;
@@ -70,7 +71,21 @@ class CartPart implements TemplateGlobalProvider
      */
     public static function get_template_global_variables(): array
     {
-        return ['SilverShopCartPart' => 'templateSettings'];
+        return [
+            'SilverShopCartPart' => 'templateSettings',
+            'SilverShopCartCount' => 'itemCount',
+            'SilverShopCartCountLabel' => 'itemCountLabel',
+        ];
+    }
+
+    public static function itemCount(): int
+    {
+        return CartFragments::singleton()->count(ShoppingCart::curr());
+    }
+
+    public static function itemCountLabel(): string
+    {
+        return CartFragments::singleton()->countLabel(ShoppingCart::curr());
     }
 
     public static function templateSettings(): ArrayData

@@ -57,7 +57,7 @@
   align-items: start;
 }
 
-@container silvershop-cart-page (min-width: 860px) {
+@container silvershop-cart-page (min-width: 50em) {
   .silvershop-cart-page__layout {
     grid-template-columns: minmax(0, 1fr) minmax(0, calc(var(--silvershop-unit) * 22));
     gap: var(--silvershop-space-7);
@@ -176,7 +176,18 @@
   gap: var(--silvershop-space-2) var(--silvershop-space-4);
 }
 
-@container silvershop-cart-lines (min-width: 640px) {
+/* In em, so large text stacks a line in time */
+@container silvershop-cart-lines (max-width: 17em) {
+  .silvershop-cart-line {
+    grid-template-columns: calc(var(--silvershop-unit) * 3) minmax(0, 1fr);
+    grid-template-areas:
+      "media body"
+      "controls controls"
+      "total total";
+  }
+}
+
+@container silvershop-cart-lines (min-width: 36em) {
   .silvershop-cart-line {
     grid-template-columns: calc(var(--silvershop-unit) * 6) minmax(0, 1fr) auto calc(var(--silvershop-unit) * 7);
     grid-template-areas: "media body controls total";

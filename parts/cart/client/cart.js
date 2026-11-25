@@ -9,6 +9,8 @@
 const HEADER = 'X-Silvershop-Cart';
 const PAGE = '[data-silvershop-cart-page]';
 const QUANTITY = '[data-silvershop-cart-quantity]';
+const COUNT = '[data-silvershop-cart-count]';
+const COUNT_KEY = 'silvershop-cart-count';
 
 const settingsElement = document.getElementById('silvershop-cart-settings');
 const settings = settingsElement ? JSON.parse(settingsElement.textContent) : null;
@@ -29,30 +31,38 @@ function parts(withSide = false) {
   return names.length ? names.join(',') : 'count';
 }
 
-async function send(url, options = {}) {
-  const { names = parts(), ...init } = options;
+async function request(url, names, init = {}) {
   const response = await fetch(url, {
     credentials: 'same-origin',
     ...init,
     headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest', [HEADER]: names },
   });
+  const text = await response.text();
   let data = null;
-  try { data = await response.json(); } catch (error) { data = null; }
-  if (!data || typeof data.success !== 'boolean') {
-    // Silverstripe answers a form that doesn't validate with a list of messages.
-    const messages = Array.isArray(data) ? [...new Set(data.map((item) => item.message).filter(Boolean))] : [];
-    throw Object.assign(new Error('Not a cart answer'), {
-      messages,
-      refused: response.status === 400 || response.status === 403,
-    });
+  try { data = JSON.parse(text); } catch (error) { data = null; }
+  return { response, text, data, ours: Boolean(data) && typeof data.success === 'boolean' };
+}
+
+async function send(url, options = {}) {
+  const { names = parts(), ...init } = options;
+  const { response, text, data, ours } = await request(url, names, init);
+  if (ours && data.fragments) return data;
+  // Silverstripe answers a form that doesn't validate with a list of messages.
+  const messages = Array.isArray(data) ? [...new Set(data.map((item) => item.message).filter(Boolean))] : [];
+  // Another module's cart action answers "1" (done) or nothing at all (refused).
+  const refused = response.status === 400 || response.status === 403 || (response.ok && text.trim() === '');
+  if (!ours && (!response.ok || refused || messages.length)) {
+    throw Object.assign(new Error('Refused'), { messages, refused, status: response.status });
   }
-  if (data.fragments) return data;
-  // A refused change (and another module's form) answers without the cart: get it, keep the message.
-  const cart = await (await fetch(settings.fragments, {
-    credentials: 'same-origin',
-    headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest', [HEADER]: names },
-  })).json();
-  return { ...cart, ...data };
+  // Done, or refused with a reason, but without the cart in the answer: get it.
+  const { data: cart } = await request(settings.fragments, names);
+  return { ...cart, ...(ours ? data : {}), ...(text.trim() === '1' ? { messageType: 'good' } : {}) };
+}
+
+/** A cached page holds the security token of someone else: ask for this visitor's. */
+async function freshToken() {
+  const { data } = await request(settings.fragments, 'token');
+  return data.token;
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -100,15 +110,36 @@ function setBusy(busy) {
   });
 }
 
+/** The browser keeps the last count the server gave, to notice a page that shows another one. */
+function rememberCount(count) {
+  try {
+    if (count) window.localStorage.setItem(COUNT_KEY, String(count));
+    else window.localStorage.removeItem(COUNT_KEY);
+  } catch (error) { /* Storage is off: the page shows what the server rendered. */ }
+}
+
+function rememberedCount() {
+  try { return Number(window.localStorage.getItem(COUNT_KEY)) || 0; } catch (error) { return null; }
+}
+
+/** A cached page has the count of when it was cached. Only then, ask for this visitor's. */
+function checkCount() {
+  const element = document.querySelector(COUNT);
+  const remembered = rememberedCount();
+  if (!element || remembered === null || remembered === (Number(element.textContent) || 0)) return;
+  send(settings.fragments, { names: 'count' }).then(apply).catch(() => {});
+}
+
 function apply(data) {
   const focus = rememberFocus();
   const fragments = data.fragments || {};
   if (fragments.page !== undefined && page()) page().innerHTML = fragments.page;
   if (fragments.side !== undefined && dialog) dialog.innerHTML = fragments.side;
-  document.querySelectorAll('[data-silvershop-cart-count]').forEach((element) => {
+  document.querySelectorAll(COUNT).forEach((element) => {
     element.textContent = data.count ? String(data.count) : '';
     element.hidden = !data.count;
   });
+  rememberCount(data.count);
   restoreFocus(focus);
   document.dispatchEvent(new CustomEvent('silvershop:cart:updated', { detail: data }));
 }
@@ -131,8 +162,8 @@ function change(url) {
         showError(data.message || labels.error);
       }
     } catch (error) {
-      // An expired session: the cart page has a fresh one. Anything else: the same link without the script.
-      window.location.assign(error.refused ? settings.cart : url);
+      // The cart page has a fresh session and shows what is really in the cart.
+      window.location.assign(settings.cart);
     } finally {
       setBusy(false);
     }
@@ -220,6 +251,12 @@ function createDialog() {
   document.body.append(dialog);
 }
 
+/** Browsers disagree on what a dialog focuses when it opens. */
+function focusClose() {
+  const close = dialog.querySelector('[data-silvershop-cart-close]');
+  if (close) close.focus();
+}
+
 async function openSideCart(data = null) {
   if (!dialog) createDialog();
   if (data) {
@@ -232,6 +269,7 @@ async function openSideCart(data = null) {
   }
   if (!dialog.open) dialog.showModal();
   if (data) {
+    focusClose();
     if (data.added) {
       const text = labels.added.replace('{title}', data.added);
       const element = dialog.querySelector('[data-silvershop-cart-added]');
@@ -245,8 +283,7 @@ async function openSideCart(data = null) {
   }
   try {
     apply(await send(settings.fragments, { names: parts(true) }));
-    const close = dialog.querySelector('[data-silvershop-cart-close]');
-    if (close) close.focus();
+    focusClose();
   } catch (error) {
     window.location.assign(settings.cart);
   }
@@ -271,20 +308,35 @@ function showFormError(form, text) {
   box.replaceChildren(message);
 }
 
+function post(form, submitter, token = null) {
+  const url = new URL(form.action, document.baseURI);
+  const body = new FormData(form, submitter);
+  if (token) {
+    if (url.searchParams.has(token.name)) url.searchParams.set(token.name, token.value);
+    if (body.has(token.name)) body.set(token.name, token.value);
+  }
+  return send(url, { method: 'POST', body, names: parts(settings.sideCart) });
+}
+
 async function add(form, submitter) {
   if (submitter) submitter.setAttribute('aria-disabled', 'true');
   try {
-    const data = await send(form.action, {
-      method: 'POST',
-      body: new FormData(form, submitter),
-      names: parts(settings.sideCart),
-    });
+    let data;
+    try {
+      data = await post(form, submitter);
+    } catch (error) {
+      if (!error.refused || error.messages.length) throw error;
+      data = await post(form, submitter, await freshToken());
+    }
     if (!data.success) {
       apply(data);
       showFormError(form, data.message || labels.error);
       return;
     }
     form.querySelector('[data-silvershop-cart-form-error]')?.remove();
+    // Core's forms answer with the product's title; a plain form carries it itself.
+    const title = form.dataset.silvershopCartAdd;
+    if (!data.added && title !== 'true' && data.messageType === 'good') data.added = title;
     if (settings.sideCart) {
       await openSideCart(data);
     } else {
@@ -293,13 +345,13 @@ async function add(form, submitter) {
       window.location.assign(settings.cart);
     }
   } catch (error) {
-    if (error.messages && error.messages.length) {
-      showFormError(form, error.messages.join(' '));
+    // Only what the server refused may be sent again; anything else could add the product twice.
+    if (error.refused && !error.messages.length) {
+      form.dataset.silvershopCartNative = 'true';
+      form.requestSubmit(submitter || undefined);
       return;
     }
-    // Not an answer of ours (another form, an expired session): let the browser send it and show the server's page.
-    form.dataset.silvershopCartNative = 'true';
-    form.requestSubmit(submitter || undefined);
+    showFormError(form, (error.messages || []).join(' ') || labels.error);
   } finally {
     if (submitter) submitter.removeAttribute('aria-disabled');
   }
@@ -374,4 +426,5 @@ if (settings) {
   window.addEventListener('pageshow', (event) => {
     if (event.persisted) send(settings.fragments).then(apply).catch(() => {});
   });
+  checkCount();
 }

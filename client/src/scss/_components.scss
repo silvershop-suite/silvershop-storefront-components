@@ -2174,23 +2174,17 @@ a.brand-az__item.is-active { background: var(--color-primary); color: var(--colo
 
 
 /* ==========================================================================
-   cart + side-cart
-   Cart page (Layout/CartPage.ss), mini-cart drawer (Includes/SideCart.ss) and
-   their shared atoms (line item, order summary + totals, discount field).
-   Ported from work/storefront-design/checkout.css §1–3 (reads tokens only).
+   Shared atoms: line item, order summary + totals, empty state
+   Used by the checkout and the order pages. The cart page and the side cart have
+   their own part (parts/cart).
    ========================================================================== */
-
-/* scroll lock while the drawer is open */
-html.is-drawer-open { overflow: hidden; }
 
 /* loading state on the add-to-cart button during the AJAX round-trip */
 .js-add-to-cart .is-loading,
 .is-loading.btn { opacity: .7; pointer-events: none; cursor: progress; }
 
-/* anchors used as stepper / remove controls must not underline */
-a.qty__btn, a.silvershop-cart__qty-btn { text-decoration: none; }
 
-/* -- shared: line item (drawer) ----------------------------------------- */
+/* -- line item ----------------------------------------------------------- */
 .line {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
@@ -2201,7 +2195,6 @@ a.qty__btn, a.silvershop-cart__qty-btn { text-decoration: none; }
   border-bottom: var(--border-w) solid var(--color-line);
 }
 .line:first-child { padding-top: 0; }
-.line--editable { grid-template-areas: "media body price" "media controls controls"; }
 .line__media { grid-area: media; position: relative; width: 4rem; }
 .line__media .media { border-radius: var(--radius-sm); }
 .line__media .media__art { width: 56%; height: 56%; }
@@ -2211,43 +2204,13 @@ a.qty__btn, a.silvershop-cart__qty-btn { text-decoration: none; }
 .line__title a { color: inherit; text-decoration: none; }
 .line__title a:hover { text-decoration: underline; }
 .line__variant { font-size: var(--text-sm); color: var(--color-ink-2); }
-.line__note { font-size: var(--text-xs); color: var(--color-ink-2); display: inline-flex; align-items: center; gap: .35rem; }
 .line__price { grid-area: price; text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .line__price s { display: block; font-size: var(--text-xs); font-weight: 400; color: var(--color-ink-3); }
-.line__controls { grid-area: controls; display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); margin-top: .35rem; }
-.line__remove {
-  display: inline-flex; align-items: center; gap: .3rem;
-  border: 0; background: none; padding: .25rem .1rem;
-  font-size: var(--text-sm); color: var(--color-ink-2);
-  text-decoration: underline; text-underline-offset: .18em;
-}
-.line__remove:hover { color: var(--color-danger); }
-.line__remove .icon { width: .95rem; height: .95rem; }
-
-/* compact qty stepper (drawer) */
-.qty--sm { height: 2.1rem; }
-.qty--sm .qty__btn { width: 2rem; }
-.qty--sm .qty__btn .icon { width: .95rem; height: .95rem; }
-.qty--sm .qty__input { width: 2.25rem; font-size: var(--text-sm); }
-
-/* -- shared: order summary + totals + discount -------------------------- */
+/* -- order summary + totals ---------------------------------------------- */
 .order-summary { display: grid; gap: var(--space-5); align-content: start; }
 .order-summary__head { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-3); }
 .order-summary__title { margin: 0; font-size: var(--text-lg); }
 .order-summary__title span { font-weight: 400; color: var(--color-ink-2); font-size: var(--text-sm); font-family: var(--font-body); letter-spacing: 0; }
-.order-summary--card {
-  padding: var(--space-5);
-  border: var(--border-w) solid var(--color-line);
-  border-radius: var(--radius-card);
-  background: var(--color-surface);
-}
-.order-summary__cta { display: grid; gap: .6rem; }
-.order-summary__secure { display: inline-flex; align-items: center; justify-content: center; gap: .4rem; font-size: var(--text-xs); color: var(--color-ink-2); }
-.order-summary__secure .icon { width: .9rem; height: .9rem; color: var(--color-success); }
-/* "You save €X" savings badge (shown when the cart has a discount) */
-.savings { display: inline-flex; align-items: center; gap: .35rem; padding: .3rem .65rem; border-radius: var(--radius-badge); background: var(--color-success-soft); color: var(--color-success); font-size: var(--text-xs); font-weight: 700; letter-spacing: .02em; }
-.savings .icon { width: .9rem; height: .9rem; }
-
 .totals { display: grid; gap: .6rem; margin: 0; font-size: var(--text-ui); }
 .totals__row { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-4); }
 .totals__row dt { color: var(--color-ink-2); display: inline-flex; align-items: center; gap: .4rem; flex-wrap: wrap; }
@@ -2259,156 +2222,6 @@ a.qty__btn, a.silvershop-cart__qty-btn { text-decoration: none; }
 .totals__row--total dd small { display: block; font-family: var(--font-body); font-size: var(--text-xs); font-weight: 400; color: var(--color-ink-2); letter-spacing: 0; margin-top: .15rem; }
 .totals__was { text-decoration: line-through; color: var(--color-ink-3); font-weight: 400; margin-right: .4rem; font-size: var(--text-sm); }
 .totals__free { color: var(--color-success); font-weight: 600; }
-
-.discount { display: grid; gap: .6rem; }
-.discount .input-group .input { min-height: 2.75rem; }
-.discount__applied { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; font-size: var(--text-sm); color: var(--color-ink-2); }
-
-/* -- mini-cart drawer (off-canvas, right) ------------------------------- */
-.silvershop-sidecart {
-  position: fixed; inset: 0 0 0 auto;
-  width: min(27rem, 94vw);
-  z-index: var(--z-drawer);
-  display: flex; flex-direction: column;
-  background: var(--color-surface); color: var(--color-ink);
-  box-shadow: var(--shadow-lg);
-  translate: 102% 0; visibility: hidden;
-  transition: translate var(--dur) var(--ease), visibility 0s linear var(--dur);
-}
-.silvershop-sidecart.is-open { translate: 0 0; visibility: visible; transition-delay: 0s; }
-.silvershop-sidecart__head {
-  display: flex; align-items: center; justify-content: space-between; gap: var(--space-3);
-  padding: var(--space-4) var(--space-5);
-  border-bottom: var(--border-w) solid var(--color-line);
-}
-.silvershop-sidecart__heading { margin: 0; font-size: var(--text-lg); display: flex; align-items: baseline; gap: .5rem; }
-.silvershop-sidecart__count { font-family: var(--font-body); font-size: var(--text-sm); font-weight: 400; color: var(--color-ink-2); letter-spacing: 0; }
-.silvershop-sidecart__body {
-  flex: 1 1 auto; overflow: auto;
-  padding: var(--space-4) var(--space-5);
-  display: grid; gap: var(--space-5); align-content: start;
-}
-.silvershop-sidecart__items { display: grid; }
-.silvershop-sidecart__items .line:last-child { border-bottom: 0; }
-.silvershop-sidecart__foot {
-  display: grid; gap: .6rem;
-  padding: var(--space-4) var(--space-5) calc(var(--space-5) + env(safe-area-inset-bottom));
-  border-top: var(--border-w) solid var(--color-line);
-  background: var(--color-surface);
-}
-.silvershop-sidecart__subtotal { display: flex; justify-content: space-between; align-items: baseline; font-weight: 600; font-size: var(--text-md); margin: 0 0 .1rem; }
-.silvershop-sidecart__subtotal span:last-child { font-variant-numeric: tabular-nums; }
-.silvershop-sidecart__note { margin: -.3rem 0 .4rem; font-size: var(--text-xs); color: var(--color-ink-2); }
-.silvershop-sidecart__continue { text-align: center; font-size: var(--text-sm); margin-top: .25rem; }
-.silvershop-sidecart__continue button { border: 0; background: none; padding: .25rem; text-decoration: underline; color: var(--color-ink-2); }
-.silvershop-sidecart__continue button:hover { color: var(--color-ink); }
-.silvershop-sidecart__empty { display: grid; gap: var(--space-3); justify-items: center; text-align: center; padding: var(--space-8) 0; color: var(--color-ink-2); }
-.silvershop-sidecart__empty .icon { width: 2.5rem; height: 2.5rem; color: var(--color-ink-3); stroke-width: 1.25; }
-.silvershop-sidecart__trust { display: flex; justify-content: center; flex-wrap: wrap; gap: .4rem 1rem; font-size: var(--text-xs); color: var(--color-ink-2); }
-.silvershop-sidecart__trust span { display: inline-flex; align-items: center; gap: .3rem; }
-.silvershop-sidecart__trust .icon { width: .85rem; height: .85rem; }
-
-/* -- cart page (CartPage.ss wrapper + Cart table → responsive rows) ------ */
-.silvershop-cart-page { padding-top: var(--space-6); padding-bottom: var(--section-y); }
-.cart-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--space-3) var(--space-5); margin-bottom: var(--space-5); }
-.silvershop-cart-page__title { margin: 0; display: flex; align-items: baseline; gap: .6rem; flex-wrap: wrap; }
-.silvershop-cart-page__title span { font-family: var(--font-body); font-size: var(--text-base); font-weight: 400; color: var(--color-ink-2); letter-spacing: 0; }
-.silvershop-cart-page__continue { display: inline-flex; align-items: center; gap: .35rem; font-size: var(--text-sm); text-decoration: none; }
-.silvershop-cart-page__continue:hover { text-decoration: underline; }
-.silvershop-cart-page__content { margin-bottom: var(--space-5); color: var(--color-ink-2); }
-.cart-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-7); align-items: start; }
-.cart-layout__main { min-width: 0; display: grid; gap: var(--space-5); }
-.cart-layout__aside { display: grid; gap: var(--space-5); }
-/* Breathing room below the USP/trust block before the cross-sell divider — matters on a sparse cart, where the
-   sticky aside is the tallest column so the trust block would otherwise hug the .shop-crosssells border-top. */
-.cart-layout__aside .trust { margin-bottom: var(--space-7); }
-@media (min-width: 1024px) {
-  .cart-layout { grid-template-columns: minmax(0, 1fr) 24rem; gap: var(--space-9); }
-  .cart-layout__aside { position: sticky; top: calc(var(--header-h) + var(--space-5)); }
-}
-
-.silvershop-cart { display: block; width: 100%; border-top: var(--border-w) solid var(--color-line); }
-.silvershop-cart__head, .silvershop-cart__body, .silvershop-cart__foot { display: block; }
-.silvershop-cart__head { display: none; }
-.silvershop-cart__foot { display: none; }
-.silvershop-cart__row, .silvershop-cart__head-row { display: grid; }
-.silvershop-cart__cell, .silvershop-cart__head-cell { display: block; padding: 0; border: 0; font-size: inherit; font-weight: inherit; text-align: left; }
-.silvershop-cart__row--item {
-  grid-template-columns: 5.25rem minmax(0, 1fr) auto;
-  grid-template-areas: "image product remove" "image unit unit" "image quantity total";
-  gap: .3rem var(--space-4);
-  align-items: start;
-  padding: var(--space-5) 0;
-  border-bottom: var(--border-w) solid var(--color-line);
-}
-.silvershop-cart__cell--image { grid-area: image; }
-.silvershop-cart__cell--product { grid-area: product; min-width: 0; }
-.silvershop-cart__cell--unit-price { grid-area: unit; font-size: var(--text-sm); color: var(--color-ink-2); font-variant-numeric: tabular-nums; }
-.silvershop-cart__cell--quantity { grid-area: quantity; align-self: end; margin-top: .5rem; }
-.silvershop-cart__cell--total { grid-area: total; align-self: end; text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
-.silvershop-cart__cell--remove { grid-area: remove; text-align: right; }
-.silvershop-cart__image .media { border-radius: var(--radius-sm); }
-.silvershop-cart__image .media__art { width: 56%; height: 56%; }
-.silvershop-cart__image-link { display: block; }
-.silvershop-cart__image img { display: block; width: 100%; height: auto; border-radius: var(--radius-sm); }
-.silvershop-cart__product-title { margin: 0; font-family: var(--font-body); font-size: var(--text-ui); font-weight: 600; letter-spacing: 0; line-height: var(--leading-snug); overflow-wrap: break-word; }
-.silvershop-cart__product-link { color: inherit; text-decoration: none; }
-.silvershop-cart__product-link:hover { text-decoration: underline; }
-.silvershop-cart__subtitle { margin: .15rem 0 0; font-size: var(--text-sm); color: var(--color-ink-2); }
-.silvershop-cart__remove-btn {
-  display: inline-flex; align-items: center; gap: .3rem;
-  border: 0; background: none; padding: .2rem .1rem;
-  font-size: var(--text-sm); color: var(--color-ink-2);
-  text-decoration: underline; text-underline-offset: .18em;
-}
-.silvershop-cart__remove-btn:hover { color: var(--color-danger); }
-.silvershop-cart__remove-btn .icon { width: .9rem; height: .9rem; }
-.silvershop-cart__qty {
-  display: inline-flex; align-items: stretch; height: 2.5rem;
-  border: var(--border-w) solid var(--color-line-strong);
-  border-radius: var(--radius-control);
-  background: var(--color-surface); overflow: hidden;
-}
-.silvershop-cart__qty-btn { width: 2.4rem; border: 0; background: transparent; color: var(--color-ink); display: grid; place-items: center; font-size: var(--text-md); }
-.silvershop-cart__qty-btn:hover { background: var(--color-surface-2); }
-.silvershop-cart__qty-btn:focus-visible { outline-offset: -3px; }
-.silvershop-cart__qty-input { width: 2.75rem; text-align: center; border: 0; border-inline: var(--border-w) solid var(--color-line); background: transparent; font-weight: 600; appearance: textfield; -moz-appearance: textfield; }
-.silvershop-cart__qty-input::-webkit-inner-spin-button, .silvershop-cart__qty-input::-webkit-outer-spin-button { appearance: none; margin: 0; }
-/* Decimal "sold by measure" qty: with JS, the input commits on change (cart.js) and refreshes the cart in
-   place, so the explicit Update button is redundant — hide it. Without JS it stays, posting the form. */
-.js .silvershop-cart__qty-update { display: none; }
-
-@media (min-width: 900px) {
-  .silvershop-cart__head { display: block; }
-  .silvershop-cart__head-row, .silvershop-cart__row--item {
-    grid-template-columns: 5rem minmax(9rem, 1fr) 5.5rem 7.5rem 5.5rem 3.5rem;
-    grid-template-areas: "image product unit quantity total remove";
-    gap: var(--space-4);
-    align-items: center;
-  }
-  .silvershop-cart__head-row { padding: var(--space-3) 0; border-bottom: var(--border-w) solid var(--color-line); }
-  .silvershop-cart__head-cell {
-    font-size: var(--text-xs); font-weight: var(--eyebrow-weight);
-    letter-spacing: var(--eyebrow-tracking); text-transform: var(--eyebrow-transform);
-    color: var(--color-ink-2);
-  }
-  .silvershop-cart__head-cell--image { grid-area: image; }
-  .silvershop-cart__head-cell--product { grid-area: product; }
-  .silvershop-cart__head-cell--unit-price { grid-area: unit; }
-  .silvershop-cart__head-cell--quantity { grid-area: quantity; }
-  .silvershop-cart__head-cell--total { grid-area: total; text-align: right; }
-  .silvershop-cart__head-cell--remove { grid-area: remove; }
-  .silvershop-cart__cell--unit-price { font-size: var(--text-ui); color: var(--color-ink); }
-  .silvershop-cart__cell--quantity { align-self: center; margin-top: 0; }
-  .silvershop-cart__cell--total { align-self: center; }
-  .silvershop-cart__cell--remove { text-align: right; }
-}
-
-.cart-note { display: flex; justify-content: space-between; flex-wrap: wrap; gap: var(--space-3) var(--space-5); align-items: center; font-size: var(--text-sm); color: var(--color-ink-2); }
-/* keep each note's icon inline with its text (the global svg{display:block}
-   would otherwise stack the clock/gift icon above the sentence in a plain span) */
-.cart-note span { display: inline-flex; align-items: center; gap: .4rem; }
-.cart-note a { color: inherit; }
 
 .cart-empty {
   display: grid; gap: var(--space-4); justify-items: center; text-align: center;

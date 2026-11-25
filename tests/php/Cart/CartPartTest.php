@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SilverShop\StorefrontComponents\Tests\Cart;
 
 use SilverShop\Cart\ShoppingCart;
+use SilverShop\Model\OrderItem;
 use SilverShop\Page\CartPage;
 use SilverShop\Page\Product;
 use SilverShop\StorefrontComponents\Cart\CartFragments;
@@ -107,6 +108,22 @@ class CartPartTest extends FunctionalTest
         $this->assertSame([], $this->json($this->ask('cart/fragments', 'count'))['fragments']);
     }
 
+    public function testCachedPageCanAskForTheVisitorsToken(): void
+    {
+        SecurityToken::enable();
+        $this->assertArrayNotHasKey('token', $this->json($this->ask('cart/fragments')));
+
+        $token = $this->json($this->ask('cart/fragments', 'token'))['token'];
+        $link = 'cart/add/SilverShop-Page-Product/' . $this->product->ID . '?';
+
+        $this->assertSame(400, $this->post($link . 'SecurityID=cached', [], $this->headers('count'))->getStatusCode());
+
+        $query = http_build_query([$token['name'] => $token['value']]);
+        $answer = $this->json($this->post($link . $query, [], $this->headers('count')));
+        $this->assertTrue($answer['success']);
+        $this->assertSame(1, $answer['count']);
+    }
+
     public function testChangesAnswerWithTheUpdatedCart(): void
     {
         $item = 'SilverShop-Page-Product/' . $this->product->ID;
@@ -127,6 +144,18 @@ class CartPartTest extends FunctionalTest
         $answer = $this->json($this->ask('cart/removeall/' . $item, 'page'));
         $this->assertSame(0, $answer['count']);
         $this->assertStringContainsString('silvershop-cart-empty', $answer['fragments']['page']);
+    }
+
+    public function testLineSoldByMeasureCountsAsOneItem(): void
+    {
+        OrderItem::add_extension(MeasuredLineExtension::class);
+        try {
+            $answer = $this->json($this->add('side'));
+            $this->assertSame(1, $answer['count']);
+            $this->assertStringContainsString('1 item', $answer['fragments']['side']);
+        } finally {
+            OrderItem::remove_extension(MeasuredLineExtension::class);
+        }
     }
 
     public function testWithoutOurHeaderCoreAnswersAsBefore(): void

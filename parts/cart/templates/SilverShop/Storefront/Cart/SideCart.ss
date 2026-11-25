@@ -2,7 +2,7 @@
 <div class="silvershop-cart-panel__head">
     <h2 class="silvershop-cart-panel__title" id="silvershop-cart-panel-title" tabindex="-1" data-silvershop-cart-heading>
         <%t SilverShop\Storefront.YourCart "Your cart" %>
-        <% if $Cart %><span class="silvershop-cart-panel__count"><% with $Cart.Items %><% if $Quantity == 1 %><%t SilverShop\Storefront.CartItemsSingular "1 item" %><% else %><%t SilverShop\Storefront.CartItemsPlural "{count} items" count=$Quantity %><% end_if %><% end_with %></span><% end_if %>
+        <% if $Cart %><span class="silvershop-cart-panel__count">$SilverShopCartCountLabel</span><% end_if %>
     </h2>
     <button class="silvershop-ui-button silvershop-ui-button--icon" type="button" data-silvershop-cart-close data-silvershop-cart-key="close" aria-label="<%t SilverShop\Storefront.CloseCart "Close cart" %>"><% include SilverShop/Storefront/Icon Name='close' %></button>
 </div>
