@@ -66,6 +66,7 @@ nl:
     CartItemsPlural: '{count} artikelen'
     CartItemsSingular: '1 artikel'
     CartLoading: 'Je winkelwagen wordt geladen'
+    CartShippingLater: 'Wordt berekend bij het afrekenen'
     CartUnitPrice: '{price} per stuk'
     CartUpdated: 'Je winkelwagen is bijgewerkt'
     CheckInboxTitle: 'Bevestig via je inbox'

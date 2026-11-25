@@ -256,6 +256,7 @@
 }
 
 :where(.silvershop-ui) .silvershop-ui-totals__row > dd {
+  margin-inline-start: auto;
   font-variant-numeric: tabular-nums;
   text-align: end;
 }

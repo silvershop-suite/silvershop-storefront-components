@@ -74,6 +74,7 @@ de:
     CartItemsPlural: '{count} Artikel'
     CartItemsSingular: '1 Artikel'
     CartLoading: 'Dein Warenkorb wird geladen'
+    CartShippingLater: 'Wird an der Kasse berechnet'
     CartUnitPrice: '{price} pro Stück'
     CartUpdated: 'Dein Warenkorb wurde aktualisiert'
     CheckInboxTitle: 'Jetzt im Postfach bestätigen'

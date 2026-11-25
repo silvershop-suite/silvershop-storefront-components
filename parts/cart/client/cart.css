@@ -160,6 +160,34 @@
   font-size: var(--silvershop-text-small);
 }
 
+/* What another module tells about a line as a list of terms (silvershop-suite/personalisation) */
+.silvershop-cart-line__body > dl {
+  display: grid;
+  gap: var(--silvershop-space-1);
+  margin: 0;
+  font-size: var(--silvershop-text-small);
+}
+
+.silvershop-cart-line__body > dl > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--silvershop-space-2);
+}
+
+.silvershop-cart-line__body > dl :is(dt, dd) {
+  margin: 0;
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+
+.silvershop-cart-line__body > dl dt {
+  color: var(--silvershop-muted);
+}
+
+.silvershop-cart-line__body > dl dt::after {
+  content: ":";
+}
+
 .silvershop-cart-line__total {
   grid-area: total;
   font-variant-numeric: tabular-nums;

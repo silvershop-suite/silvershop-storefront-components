@@ -55,6 +55,13 @@ class CartPart implements TemplateGlobalProvider
     private static bool $show_comment_field = false;
 
     /**
+     * Order lines for shipping: while no shipping method is chosen, the cart shows a text instead of their amount.
+     *
+     * @var array<class-string|string>
+     */
+    private static array $shipping_modifiers = ['SilverShop\Shipping\ShippingFrameworkModifier'];
+
+    /**
      * Text under the total: '' (none), 'included' or 'excluded'.
      */
     private static string $tax_note = '';

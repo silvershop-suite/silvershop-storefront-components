@@ -9,6 +9,9 @@ SilverStripe\CMS\Controllers\ContentController:
 SilverShop\Page\CartPageController:
   extensions:
     - SilverShop\StorefrontComponents\Cart\CartPageControllerExtension
+SilverShop\Model\Modifiers\OrderModifier:
+  extensions:
+    - SilverShop\StorefrontComponents\Cart\CartModifierExtension
 SilverShop\Forms\AddProductForm:
   extensions:
     - SilverShop\StorefrontComponents\Cart\AddToCartFormExtension

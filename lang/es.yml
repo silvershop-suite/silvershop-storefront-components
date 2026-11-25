@@ -112,6 +112,7 @@ es:
     CartItemsPlural: '{count} artículos'
     CartItemsSingular: '1 artículo'
     CartLoading: 'Cargando tu carrito'
+    CartShippingLater: 'Se calcula al finalizar la compra'
     CartUnitPrice: '{price} por unidad'
     CartUpdated: 'Tu carrito se ha actualizado'
     CheckInboxTitle: 'Confirma desde tu bandeja de entrada'

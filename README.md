@@ -74,6 +74,7 @@ full page loads.
 | `side_cart` | `true` | Open the side cart after adding a product and from the header link |
 | `show_variation_field` | `false` | Switch to another variation in the cart |
 | `show_comment_field` | `false` | A comment per line |
+| `shipping_modifiers` | silvershop/shipping's | Order lines that read "Calculated at checkout" until a shipping method is chosen |
 | `tax_note` | `''` | `'included'` or `'excluded'`: text under the total |
 
 Templates live in `parts/cart/templates/SilverShop/Storefront/Cart/`; copy the one you want to change to the same path in
