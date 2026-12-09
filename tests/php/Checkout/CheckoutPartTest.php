@@ -81,6 +81,18 @@ class CheckoutPartTest extends FunctionalTest
     protected function tearDown(): void
     {
         SecurityToken::enable();
+        // setupSteps() adds the steps to the controller at runtime; removed, their methods don't stay cached for the
+        // controller in later tests (a one-page checkout would still find the stepped index()).
+        $steps = [
+            SteppedCheckoutExtension::class,
+            ContactDetails::class,
+            Address::class,
+            PaymentMethod::class,
+            Summary::class,
+        ];
+        foreach ($steps as $extension) {
+            CheckoutPageController::remove_extension($extension);
+        }
         parent::tearDown();
     }
 

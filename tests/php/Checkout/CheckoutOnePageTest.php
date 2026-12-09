@@ -98,6 +98,7 @@ class CheckoutOnePageTest extends FunctionalTest
         $body = $this->page();
         $this->assertStringContainsString('Please check the following:', $body);
         $this->assertMatchesRegularExpression('/href="[^"#]*#[^"]*BillingAddress_Address"/', $body);
+        $this->assertDoesNotMatchRegularExpression('/name="BillingSameAsShipping"[^>]*checked/', $body, 'as sent');
         $this->assertSame('Cart', Order::get()->first()->Status);
     }
 

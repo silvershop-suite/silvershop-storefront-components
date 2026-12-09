@@ -116,8 +116,16 @@ cart: `'silvershop-suite/storefront-components:/parts/checkout'`.
   The same form sent twice (a double click, the back button) shows the order that was just placed.
 - A notice after a payment that didn't finish.
 - Shipping and payment methods are cards; the delivery date picker of silvershop-suite/delivery-scheduling is chips.
+- On one page with silvershop/shipping (core's one-page form has no shipping method choice) the methods are cards in
+  the delivery section, priced for the address as the form shows it: the order's address, or the shop's only country.
+  Without a country yet every method is shown, and those that need the address say so; a pickup needs none. The
+  method sent is checked against the address sent with it: one that address can't get is refused on its field, with
+  the options for that address. The address and method are saved on the order before it is placed, so the summary
+  shows the shipping line; when that changes the total the customer saw, the order is refused once so they can check
+  the new total. A single method is chosen right away.
 - Everything works without JavaScript; the script hides the billing address when it's the same, prevents a double
-  submit and moves the focus to the first error.
+  submit and moves the focus to the first error. On one page it updates the delivery options and the order summary
+  as soon as the delivery address or the method changes.
 
 | Setting on `SilverShop\StorefrontComponents\Checkout\CheckoutPart` | Default | |
 |---|---|---|

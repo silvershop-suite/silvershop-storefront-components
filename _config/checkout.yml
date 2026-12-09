@@ -9,3 +9,21 @@ SilverShop\Page\CheckoutPageController:
 SilverStripe\Forms\Form:
   extensions:
     - SilverShop\StorefrontComponents\Checkout\CheckoutFormExtension
+
+---
+Name: silvershop-storefront-components-checkout-shipping
+After:
+  - '#silvershop-config'
+Only:
+  classexists: 'SilverShop\Shipping\Checkout\Component\ShippingCheckoutComponent'
+---
+# One-page checkout with silvershop/shipping: core's one-page form has no shipping method choice, so this adds it
+# (appended with an Injector `calls:` entry, which composes with other modules' `class:` overrides or calls). It adds
+# and checks nothing while the checkout part is off or the shop has no shipping methods: see ShippingMethodComponent.
+SilverStripe\Core\Injector\Injector:
+  SilverShop\Checkout\SinglePageCheckoutComponentConfig:
+    calls:
+      - [ addComponent, [ '%$SilverShop\StorefrontComponents\Checkout\ShippingMethodComponent' ] ]
+  # A new one per form: it holds what this form was sent.
+  SilverShop\StorefrontComponents\Checkout\ShippingMethodComponent:
+    type: prototype

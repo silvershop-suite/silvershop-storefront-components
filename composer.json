@@ -31,6 +31,7 @@
         "cambis/silverstan": "^2.1",
         "omnipay/manual": "^3.0",
         "silvershop/discounts": "^4.1",
+        "silvershop/shipping": "^3.2",
         "silverstripe/recipe-testing": "^4",
         "silverstripe/sqlite3": "^4",
         "squizlabs/php_codesniffer": "^3.0"
@@ -50,7 +51,8 @@
         "silvershop-suite/order-confirmation": "Create-an-account offer on the order confirmation page.",
         "silvershop-suite/food-information": "Allergens, ingredients and nutrition on the product page.",
         "silvershop/comparison": "Product comparison page and tray.",
-        "silvershop/discounts": "Discount codes on the cart page."
+        "silvershop/discounts": "Discount codes on the cart page.",
+        "silvershop/shipping": "Shipping methods as cards with their price, in the stepped and the one-page checkout."
     },
     "autoload": {
         "psr-4": {

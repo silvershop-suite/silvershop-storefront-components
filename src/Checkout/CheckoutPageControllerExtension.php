@@ -14,6 +14,7 @@ use SilverShop\Page\CartPage;
 use SilverShop\Page\CheckoutPageController;
 use SilverStripe\Control\HTTPRequest;
 use SilverStripe\Control\HTTPResponse;
+use SilverStripe\Control\Middleware\HTTPCacheControlMiddleware;
 use SilverStripe\Core\Convert;
 use SilverStripe\Core\Extension;
 use SilverStripe\Forms\Form;
@@ -22,6 +23,7 @@ use SilverStripe\Forms\HiddenField;
 use SilverStripe\Forms\OptionsetField;
 use SilverStripe\Model\ArrayData;
 use SilverStripe\Model\List\ArrayList;
+use SilverStripe\Model\List\SS_List;
 use SilverStripe\Omnipay\GatewayInfo;
 use SilverStripe\ORM\DataObject;
 use SilverStripe\ORM\FieldType\DBField;
@@ -37,6 +39,8 @@ use SilverStripe\View\Requirements;
 class CheckoutPageControllerExtension extends Extension
 {
     private const MODULE = 'silvershop-suite/storefront-components:';
+
+    private static array $allowed_actions = ['silvershopdelivery'];
 
     /**
      * Hidden field on the form that places the order: the order as the customer saw it.
@@ -281,10 +285,50 @@ class CheckoutPageControllerExtension extends Extension
         if (!CheckoutPart::isEnabled()) {
             return;
         }
+        // First: it may save the delivery choice on the order, which the order as seen below then includes.
+        $estimates = OnePageShipping::singleton()->prepare($form, $this->getOwner()->getRequest());
         CheckoutSections::singleton()->apply($form);
         $this->finalButton($form);
-        $this->optionCards($form);
+        $this->optionCards($form, $estimates);
         $this->seenField($form);
+    }
+
+    /**
+     * For the script on the one-page checkout: saves the delivery address and shipping method sent (the whole form,
+     * nothing else is saved) and answers with the delivery options for that address, the order summary and the order
+     * as now shown, as JSON.
+     */
+    public function silvershopdelivery(HTTPRequest $request): HTTPResponse
+    {
+        HTTPCacheControlMiddleware::singleton()->disableCache(true);
+        $owner = $this->getOwner();
+        $response = HTTPResponse::create()->addHeader('Content-Type', 'application/json; charset=utf-8');
+        $form = CheckoutPart::isEnabled() && $request->isPOST() ? $owner->OrderForm() : null;
+        $shipping = OnePageShipping::singleton();
+        $estimates = $form instanceof Form && $form->getSecurityToken()->checkRequest($request)
+            ? $shipping->update($form, $request->postVars())
+            : null;
+        $field = $form instanceof Form ? $shipping->field($form) : null;
+        $order = ShoppingCart::curr();
+        if ($estimates === null || !$field || !$order instanceof Order) {
+            return $response->setStatusCode(400)->setBody('{}');
+        }
+
+        $this->shippingCards($field, $estimates);
+        /** @var ShopCurrency $total */
+        $total = DBField::create_field(ShopCurrency::class, $order->getField('Total'));
+
+        return $response->setBody((string) json_encode([
+            'holder' => $field->HolderID(),
+            'field' => (string) $field->FieldHolder(),
+            'summary' => (string) $owner->renderWith('SilverShop/Storefront/Checkout/CheckoutSummary'),
+            'seen' => $this->fingerprint($order),
+            'message' => _t(
+                'SilverShop\\Storefront.CheckoutDeliveryUpdated',
+                'Delivery options updated. Total: {total}',
+                ['total' => $total->Nice()]
+            ),
+        ], JSON_THROW_ON_ERROR));
     }
 
     protected function updateConfirmationForm(Form $form): void
@@ -326,7 +370,7 @@ class CheckoutPageControllerExtension extends Extension
         }
     }
 
-    private function optionCards(Form $form): void
+    private function optionCards(Form $form, ?SS_List $estimates = null): void
     {
         if (!CheckoutPart::isEnabled()) {
             return;
@@ -342,7 +386,7 @@ class CheckoutPageControllerExtension extends Extension
                 $field->setTemplate('SilverShop/Storefront/Checkout/OptionCards');
                 $field->setFieldHolderTemplate('SilverShop/Storefront/Checkout/OptionCards_holder');
                 if ($this->nameMatches($name, ['ShippingMethodID'])) {
-                    $this->shippingCards($field);
+                    $this->shippingCards($field, $estimates);
                 }
             } elseif ($this->nameMatches($name, $chips)) {
                 // Keeps the field's own template (a script may filter its options); only the holder and look change.
@@ -369,21 +413,23 @@ class CheckoutPageControllerExtension extends Extension
     /**
      * Shipping methods (silvershop/shipping) as cards with name, price and description, instead of the module's
      * one-line "€4.95 - Name - Description" title. An option without a current estimate keeps its own title.
+     *
+     * @param SS_List|null $estimates the methods with their rate; default: the estimates for the order's address
      */
-    private function shippingCards(OptionsetField $field): void
+    private function shippingCards(OptionsetField $field, ?SS_List $estimates = null): void
     {
         $order = ShoppingCart::curr();
-        if (!$order instanceof Order || !$order->hasMethod('getShippingEstimates')) {
+        if (!$order instanceof Order || ($estimates === null && !$order->hasMethod('getShippingEstimates'))) {
             return;
         }
-        $estimates = [];
-        foreach ($order->getShippingEstimates() as $method) {
-            $estimates[(int) $method->ID] = $method;
+        $methods = [];
+        foreach ($estimates ?? $order->getShippingEstimates() as $method) {
+            $methods[(int) $method->ID] = $method;
         }
 
         $source = [];
         foreach ($field->getSource() as $id => $title) {
-            $method = $estimates[(int) $id] ?? null;
+            $method = $methods[(int) $id] ?? null;
             $source[$id] = $method ? $this->shippingCard($method) : $title;
         }
         $field->setSource($source);
@@ -392,11 +438,16 @@ class CheckoutPageControllerExtension extends Extension
 
     private function shippingCard(DataObject $method): DBHTMLText
     {
-        // The estimate's rate (silvershop/shipping keeps it on the method object, read through getRate()).
-        $rate = (float) $method->Rate;
+        // The estimate's rate (silvershop/shipping keeps it on the method object, read through getRate()); none yet
+        // for a method that needs the delivery address before it has one (one page).
+        $rate = $method->hasMethod('getRate') ? $method->getRate() : $method->getField('Rate');
         /** @var ShopCurrency $money */
-        $money = DBField::create_field(ShopCurrency::class, $rate);
-        $price = $rate > 0 ? (string) $money->Nice() : _t('SilverShop\\Storefront.Free', 'Free');
+        $money = DBField::create_field(ShopCurrency::class, (float) $rate);
+        $price = match (true) {
+            $rate === null => _t('SilverShop\\Storefront.CheckoutShippingCostLater', 'Cost depends on the address'),
+            (float) $rate > 0 => (string) $money->Nice(),
+            default => _t('SilverShop\\Storefront.Free', 'Free'),
+        };
         $description = trim((string) $method->getField('Description'));
 
         $html = '<span class="silvershop-checkout-option__head">'

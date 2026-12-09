@@ -37,6 +37,7 @@ class CheckoutSections
         'ShippingAddress' => 'delivery',
         'AddressBookShipping' => 'delivery',
         'ShippingCheckoutComponent' => 'shipping',
+        'ShippingMethodComponent' => 'shipping',
         'DeliveryScheduleCheckoutComponent' => 'shipping',
         'BillingAddress' => 'billing',
         'AddressBookBilling' => 'billing',
@@ -46,11 +47,16 @@ class CheckoutSections
         'Notes' => 'notes',
     ];
 
+    /**
+     * Components whose fields come first in their section.
+     */
+    private const METHOD_FIRST = ['ShippingCheckoutComponent', 'ShippingMethodComponent'];
+
     public function apply(Form $form): void
     {
         $this->companyOnce($form);
         $fields = $form->Fields();
-        $buckets = [];
+        $buckets = array_fill_keys(self::ORDER, []);
         $end = [];
         foreach ($fields as $field) {
             $component = $this->component($field);
@@ -58,9 +64,15 @@ class CheckoutSections
                 $end[] = $field;
                 continue;
             }
-            $buckets[self::COMPONENT_SECTION[$component] ?? 'extra'][] = $field;
+            $section = self::COMPONENT_SECTION[$component] ?? 'extra';
+            if (in_array($component, self::METHOD_FIRST, true)) {
+                // The shipping method comes before what depends on it (a delivery date picker).
+                array_unshift($buckets[$section], $field);
+            } else {
+                $buckets[$section][] = $field;
+            }
         }
-        if (!$buckets) {
+        if (!array_filter($buckets)) {
             return;
         }
 
@@ -138,11 +150,35 @@ class CheckoutSections
         $order = $form instanceof CheckoutForm ? $form->getConfig()->getOrder() : null;
         $different = $order instanceof Order && $order->BillingAddressID
             && (int) $order->BillingAddressID !== (int) $order->ShippingAddressID;
+        // A refused form shows the choice the customer sent, not the order's.
+        $sent = $this->sentData($form);
+        if ($sent !== null) {
+            $different = empty($sent[SameBillingValidator::FIELD]);
+        }
 
         return CheckboxField::create(
             SameBillingValidator::FIELD,
             _t('SilverShop\\Storefront.CheckoutBillingSame', 'My billing address is the same as the delivery address')
         )->setValue(!$different)->addExtraClass('silvershop-checkout-same-billing');
+    }
+
+    /**
+     * What the customer sent with a refused form (kept in the session to fill the form again), or null.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function sentData(Form $form): ?array
+    {
+        if (!$form->getController()) {
+            return null;
+        }
+        try {
+            $data = $form->getSessionData();
+        } catch (\BadMethodCallException) {
+            return null;
+        }
+
+        return is_array($data) ? $data : null;
     }
 
     /**

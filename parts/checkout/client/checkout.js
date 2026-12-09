@@ -6,6 +6,9 @@
  * - After a refused form the focus goes to the list of errors, so it is read out and each error links to its field.
  * - One-page checkout: the billing address folds away while "same as the delivery address" is ticked. The server
  *   copies the delivery address either way.
+ * - One-page checkout with shipping methods: when the delivery address or the method changes, the server saves them and
+ *   sends the methods for that address and the order summary with the new total. Without script the server checks the
+ *   method against the address when the order is placed, and shows the new total before taking it.
  */
 
 const NARROW = '(max-width: 52em)';
@@ -39,6 +42,91 @@ function sameBilling() {
   apply();
 }
 
+let announcer = null;
+
+function announce(text) {
+  if (!text) return;
+  if (!announcer) {
+    announcer = document.createElement('div');
+    announcer.className = 'silvershop-ui-hidden-text';
+    announcer.setAttribute('role', 'status');
+    document.body.append(announcer);
+  }
+  announcer.textContent = '';
+  window.setTimeout(() => { announcer.textContent = text; }, 100);
+}
+
+function element(html) {
+  const template = document.createElement('template');
+  template.innerHTML = (html || '').trim();
+  return template.content.firstElementChild;
+}
+
+function showDelivery(form, data) {
+  const holder = data.holder && document.getElementById(data.holder);
+  const field = element(data.field);
+  if (holder && field) {
+    const active = document.activeElement;
+    const focused = active && holder.contains(active) ? active.value : null;
+    holder.replaceWith(field);
+    if (focused !== null) {
+      const input = [...field.querySelectorAll('input')].find((item) => item.value === focused);
+      if (input) input.focus({ preventScroll: true });
+    }
+  }
+
+  const summary = document.querySelector('[data-silvershop-checkout] .silvershop-checkout-summary');
+  const fresh = element(data.summary);
+  if (summary && fresh) {
+    const details = summary.querySelector('[data-silvershop-checkout-summary]');
+    const freshDetails = fresh.querySelector('[data-silvershop-checkout-summary]');
+    if (details && freshDetails) freshDetails.open = details.open;
+    summary.replaceWith(fresh);
+  }
+
+  const seen = form.querySelector('input[name="SilverShopCheckoutSeen"]');
+  if (seen && data.seen) seen.value = data.seen;
+  announce(data.message);
+}
+
+function delivery() {
+  const form = document.querySelector('[data-silvershop-checkout] form[data-silvershop-checkout-delivery]');
+  const url = form && form.dataset.silvershopCheckoutDelivery;
+  const method = form && form.dataset.silvershopCheckoutDeliveryMethod;
+  if (!url || !method || !window.fetch) return;
+  const address = form.dataset.silvershopCheckoutDeliveryAddress || '';
+  let timer = 0;
+  let request = null;
+
+  const send = async () => {
+    if (request) request.abort();
+    request = new AbortController();
+    try {
+      const response = await fetch(url, {
+        method: 'POST',
+        body: new FormData(form),
+        signal: request.signal,
+        credentials: 'same-origin',
+        headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+      });
+      if (response.ok) showDelivery(form, await response.json());
+    } catch (error) {
+      // Aborted for a newer change, or offline: the server checks the method again when the order is placed.
+    }
+  };
+  const later = () => {
+    window.clearTimeout(timer);
+    timer = window.setTimeout(send, 250);
+  };
+
+  form.addEventListener('change', (event) => {
+    const name = event.target && event.target.name;
+    if (name && (name === method || (address && name.startsWith(address)))) later();
+  });
+  // A method is shown as chosen but the order doesn't have it yet: save it, so the summary includes its cost.
+  if (form.dataset.silvershopCheckoutDeliveryPending) later();
+}
+
 function focusErrors() {
   const errors = document.querySelector('[data-silvershop-checkout-errors]');
   if (errors) errors.focus();
@@ -47,6 +135,7 @@ function focusErrors() {
 if (document.querySelector('[data-silvershop-checkout]')) {
   foldSummary();
   sameBilling();
+  delivery();
   focusErrors();
   document.addEventListener('submit', sendOnce);
   // Back to a page kept by the browser: let the form be sent again.
