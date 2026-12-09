@@ -102,6 +102,8 @@
                     <h2 class="panel__title order-summary__title"><%t SilverShop\OrderConfirmation.YourOrder 'Your order' %></h2>
                 </div>
                 <div class="silvershop-typography"><% with $Order %><% include SilverShop\Model\Order_Content %><% end_with %></div>
+                <%-- Personalised lines (silvershop-suite/personalisation), through order-confirmation 1.2+; skipped on older versions. --%>
+                <% with $Order %><% if $ConfirmationPersonalisedLines %><% include SilverShop\OrderConfirmation\Includes\PersonalisedLines %><% end_if %><% end_with %>
             </section>
             <% if $IsSuccess || $IsPending %>
                 <% include SilverShop\OrderConfirmation\Includes\WhatsNext %>
@@ -113,7 +115,11 @@
                 <section class="panel">
                     <h2 class="panel__title"><%t SilverShop\OrderConfirmation.Delivery 'Delivery' %></h2>
                     <p class="delivery-line"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-truck"/></svg> <span><%t SilverShop\OrderConfirmation.DeliveryNote 'We will send your order to the address below.' %></span></p>
+                    <%-- The chosen delivery or pick-up time and the gift options (delivery-scheduling, gift-wrap), through
+                         order-confirmation 1.2+; skipped on older versions. --%>
+                    <% with $Order %><% if $ConfirmationDeliveryWindow %><% include SilverShop\OrderConfirmation\Includes\DeliveryWindow %><% end_if %><% end_with %>
                     <div class="silvershop-typography"><% with $Order %><% include SilverShop\Model\Order_Address %><% end_with %></div>
+                    <% with $Order %><% if $ConfirmationHasGift %><% include SilverShop\OrderConfirmation\Includes\GiftOptions %><% end_if %><% end_with %>
                 </section>
             <% end_if %>
             <section class="panel">
