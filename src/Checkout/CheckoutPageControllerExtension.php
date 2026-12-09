@@ -6,15 +6,19 @@ namespace SilverShop\StorefrontComponents\Checkout;
 
 use SilverShop\Cart\ShoppingCart;
 use SilverShop\Checkout\Checkout;
+use SilverShop\Extension\OrderManipulationExtension;
 use SilverShop\Model\Address;
 use SilverShop\Model\Order;
 use SilverShop\ORM\FieldType\ShopCurrency;
 use SilverShop\Page\CartPage;
 use SilverShop\Page\CheckoutPageController;
+use SilverStripe\Control\HTTPRequest;
+use SilverStripe\Control\HTTPResponse;
 use SilverStripe\Core\Convert;
 use SilverStripe\Core\Extension;
 use SilverStripe\Forms\Form;
 use SilverStripe\Forms\FormAction;
+use SilverStripe\Forms\HiddenField;
 use SilverStripe\Forms\OptionsetField;
 use SilverStripe\Model\ArrayData;
 use SilverStripe\Model\List\ArrayList;
@@ -33,6 +37,18 @@ use SilverStripe\View\Requirements;
 class CheckoutPageControllerExtension extends Extension
 {
     private const MODULE = 'silvershop-suite/storefront-components:';
+
+    /**
+     * Hidden field on the form that places the order: the order as the customer saw it.
+     */
+    public const SEEN_FIELD = 'SilverShopCheckoutSeen';
+
+    private const CHANGED_SESSION = 'SilverShop.CheckoutChanged';
+
+    /**
+     * The notice of this request, once read (reading clears it from the session).
+     */
+    private ?string $changedNotice = null;
 
     /**
      * Payment states that mean "not finished, nothing charged" do not include these.
@@ -61,8 +77,32 @@ class CheckoutPageControllerExtension extends Extension
     }
 
     /**
+     * Opening a later step while an earlier one is unfinished (a direct link, an expired session, a new cart) goes to
+     * the first unfinished step instead, so nothing is filled in on top of missing details. Core does the same for the
+     * summary only.
+     */
+    public function beforeCallActionHandler(HTTPRequest $request, string $action): ?HTTPResponse
+    {
+        if (!CheckoutPart::isEnabled()) {
+            return null;
+        }
+        if (!$request->isGET()) {
+            return $this->repeatedSubmit($action) ?? $this->changedSinceSeen($request, $action);
+        }
+        $steps = CheckoutSteps::singleton()->steps();
+        $wanted = array_search(strtolower($action), $steps, true);
+        $first = $this->firstIncompleteStep();
+        $stop = $first === null ? false : array_search($first, $steps, true);
+        if ($wanted === false || $stop === false || $wanted <= $stop) {
+            return null;
+        }
+
+        return $this->getOwner()->redirect($this->getOwner()->Link($first));
+    }
+
+    /**
      * The progress bar: one item per group with Title, Link (finished groups only) and State (done, current, next).
-     * Null for the one-page checkout.
+     * A group only counts as done when core has its details; null for the one-page checkout.
      */
     public function SilverShopCheckoutProgress(): ?ArrayList
     {
@@ -72,9 +112,12 @@ class CheckoutPageControllerExtension extends Extension
         }
 
         $steps = CheckoutSteps::singleton();
+        $first = $this->firstIncompleteStep();
+        $unfinished = $first === null ? null : $steps->groupOf($first);
         $list = ArrayList::create();
         $passed = false;
         foreach ($steps->groups() as $group => $groupSteps) {
+            $passed = $passed || $group === $unfinished;
             $state = $group === $current ? 'current' : ($passed ? 'next' : 'done');
             $passed = $passed || $group === $current;
             $list->push(ArrayData::create([
@@ -147,6 +190,11 @@ class CheckoutPageControllerExtension extends Extension
 
         $rows = ArrayList::create();
         $contact = array_filter([trim($order->FirstName . ' ' . $order->Surname), (string) $order->Email]);
+        // The VAT number of a business order (silvershop-suite/vat-compliance).
+        $vat = $order->hasField('VATNumber') ? trim((string) $order->getField('VATNumber')) : '';
+        if ($vat !== '') {
+            $contact[] = _t('SilverShop\\Storefront.CheckoutReviewVat', 'VAT number: {number}', ['number' => $vat]);
+        }
         if ($contact) {
             $label = _t('SilverShop\\Storefront.CheckoutReviewContact', 'Contact');
             $rows->push($this->row($label, $contact, 'contactdetails'));
@@ -180,6 +228,16 @@ class CheckoutPageControllerExtension extends Extension
                 _t('SilverShop\\Storefront.CheckoutReviewShipping', 'Delivery'),
                 array_values(array_filter([(string) $method->Name, $window])),
                 'shippingmethod'
+            ));
+        }
+
+        $gift = $this->giftLines($order);
+        if ($gift) {
+            $steps = CheckoutSteps::singleton()->steps();
+            $rows->push($this->row(
+                _t('SilverShop\\Storefront.CheckoutReviewGift', 'Gift'),
+                $gift,
+                in_array('shippingmethod', $steps, true) ? 'shippingmethod' : 'shippingaddress'
             ));
         }
 
@@ -226,11 +284,22 @@ class CheckoutPageControllerExtension extends Extension
         CheckoutSections::singleton()->apply($form);
         $this->finalButton($form);
         $this->optionCards($form);
+        $this->seenField($form);
     }
 
     protected function updateConfirmationForm(Form $form): void
     {
         $this->finalButton($form);
+        $this->seenField($form);
+    }
+
+    private function seenField(Form $form): void
+    {
+        $order = ShoppingCart::curr();
+        if (!CheckoutPart::isEnabled() || !$order instanceof Order) {
+            return;
+        }
+        $form->Fields()->push(HiddenField::create(self::SEEN_FIELD, '', $this->fingerprint($order)));
     }
 
     protected function updatePaymentMethodForm(Form $form): void
@@ -344,6 +413,107 @@ class CheckoutPageControllerExtension extends Extension
         return $field;
     }
 
+    /**
+     * The order changed between showing the form that places it and sending it: core removes an item that is no
+     * longer for sale, or a price, shipping cost or discount changed. Never charge for something else than the
+     * customer saw: back to the order with a notice.
+     */
+    private function changedSinceSeen(HTTPRequest $request, string $action): ?HTTPResponse
+    {
+        $seen = (string) $request->postVar(self::SEEN_FIELD);
+        $order = ShoppingCart::curr();
+        if ($seen === '' || !in_array($action, ['ConfirmationForm', 'OrderForm'], true) || !$order instanceof Order) {
+            return null;
+        }
+        if (hash_equals($this->fingerprint($order), $seen)) {
+            return null;
+        }
+        $request->getSession()->set(self::CHANGED_SESSION, true);
+        $owner = $this->getOwner();
+        $summary = in_array('summary', CheckoutSteps::singleton()->steps(), true);
+
+        return $owner->redirect($summary ? $owner->Link('summary') : $owner->Link());
+    }
+
+    /**
+     * The order's lines, quantities and total, as one value.
+     */
+    private function fingerprint(Order $order): string
+    {
+        $lines = [];
+        foreach ($order->Items() as $item) {
+            $lines[] = $item->ID . ':' . $item->Quantity;
+        }
+        sort($lines);
+
+        return md5(implode(',', $lines) . '|' . number_format((float) $order->Total(), 2, '.', ''));
+    }
+
+    /**
+     * Shown once after {@see changedSinceSeen()} sent the customer back.
+     */
+    public function SilverShopCheckoutChangedNotice(): string
+    {
+        if ($this->changedNotice !== null) {
+            return $this->changedNotice;
+        }
+        $session = $this->getOwner()->getRequest()->getSession();
+        if (!$session->get(self::CHANGED_SESSION)) {
+            return $this->changedNotice = '';
+        }
+        $session->clear(self::CHANGED_SESSION);
+
+        return $this->changedNotice = _t(
+            'SilverShop\\Storefront.CheckoutChanged',
+            'Your order changed before it was placed, for example because an item is no longer available. Nothing '
+            . 'was charged. Please check your order and place it again.'
+        );
+    }
+
+    /**
+     * A checkout form sent again after the order was placed (a double click without script, the back button, a second
+     * tab): the cart is gone, so core can't build the form. Show the order just placed instead, or the empty checkout.
+     */
+    private function repeatedSubmit(string $action): ?HTTPResponse
+    {
+        if (!str_ends_with($action, 'Form') || ShoppingCart::curr() instanceof Order) {
+            return null;
+        }
+        $owner = $this->getOwner();
+        $ids = OrderManipulationExtension::get_session_order_ids() ?? [];
+        $order = $ids ? Order::get()->byID((int) max($ids)) : null;
+        $recent = $order instanceof Order && $order->Placed
+            && strtotime((string) $order->Placed) > time() - (int) CheckoutPart::config()->get('repeat_window');
+
+        return $owner->redirect($recent ? $owner->Link('order/' . $order->ID) : $owner->Link());
+    }
+
+    /**
+     * Core's first step without its details (contact, address, payment method), or null when all are there.
+     */
+    private function firstIncompleteStep(): ?string
+    {
+        $owner = $this->getOwner();
+        if (!ShoppingCart::curr() instanceof Order || !$owner->hasMethod('getFirstIncompleteCheckoutStep')) {
+            return null;
+        }
+        try {
+            $step = $owner->getFirstIncompleteCheckoutStep();
+        } catch (\TypeError) {
+            // Core 6.3 passes a new cart's unset address ID (null) to an int parameter, so there is no address yet:
+            // the contact details when those are missing too, else the address.
+            $steps = CheckoutSteps::singleton()->steps();
+            $order = ShoppingCart::curr();
+            if (in_array('contactdetails', $steps, true) && trim((string) $order->Email) === '') {
+                return 'contactdetails';
+            }
+
+            return in_array('shippingaddress', $steps, true) ? 'shippingaddress' : null;
+        }
+
+        return is_string($step) && $step !== '' ? $step : null;
+    }
+
     private function currentGroup(): ?string
     {
         $steps = CheckoutSteps::singleton();
@@ -388,9 +558,48 @@ class CheckoutPageControllerExtension extends Extension
     }
 
     /**
+     * The gift options of the order (silvershop-suite/gift-wrap): the wrapping and the message, or empty when the
+     * order isn't a gift.
+     *
+     * @return array<int, string>
+     */
+    private function giftLines(Order $order): array
+    {
+        if (!$order->hasField('IsGift') || !$order->getField('IsGift')) {
+            return [];
+        }
+        $lines = [];
+        $wrap = $order->hasMethod('GiftWrapOption') ? $order->GiftWrapOption() : null;
+        if ($wrap && $wrap->exists()) {
+            $lines[] = (string) $wrap->Title;
+        }
+        $message = trim((string) $order->getField('GiftMessage'));
+        if ($message !== '') {
+            $lines[] = '“' . $message . '”';
+        }
+
+        return $lines ?: [_t('SilverShop\\Storefront.CheckoutReviewGiftYes', 'Yes, this is a gift')];
+    }
+
+    /**
      * @return array<int, string>
      */
     private function addressLines(Address $address): array
+    {
+        $lines = $this->layoutLines($address);
+        // A business order's company name heads the address, also where the country's layout leaves it out.
+        $company = trim((string) $address->Company);
+        if ($company !== '' && !in_array($company, $lines, true)) {
+            array_unshift($lines, $company);
+        }
+
+        return $lines;
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    private function layoutLines(Address $address): array
     {
         // The country's own layout when silvershop-suite/address-formats is installed ("2132 JE Hoofddorp").
         if ($address->hasMethod('FormattedAddressLines')) {

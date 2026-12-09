@@ -17,8 +17,10 @@ use SilverShop\Page\CartPage;
 use SilverShop\Page\CheckoutPage;
 use SilverShop\Page\CheckoutPageController;
 use SilverShop\Page\Product;
+use SilverShop\StorefrontComponents\Checkout\CheckoutPageControllerExtension;
 use SilverShop\StorefrontComponents\Checkout\CheckoutPart;
 use SilverShop\StorefrontComponents\Tests\Checkout\Stub\FormattedAddressStub;
+use SilverShop\StorefrontComponents\Tests\Checkout\Stub\OrderModulesStub;
 use SilverStripe\Control\HTTPResponse;
 use SilverStripe\Core\Config\Config;
 use SilverStripe\Dev\FunctionalTest;
@@ -38,6 +40,10 @@ class CheckoutPartTest extends FunctionalTest
     protected $usesDatabase = true;
 
     protected static $disable_themes = false;
+
+    protected static $required_extensions = [
+        Order::class => [OrderModulesStub::class],
+    ];
 
     protected function setUp(): void
     {
@@ -163,6 +169,71 @@ class CheckoutPartTest extends FunctionalTest
         }
     }
 
+    public function testTheReviewShowsTheCompanyVatNumberAndGift(): void
+    {
+        $this->send('checkout', ['FirstName' => 'Ada', 'Surname' => 'Lovelace', 'Email' => 'ada@example.com']);
+        $this->send('checkout/shippingaddress', [
+            'Company' => 'Example BV',
+            'Country' => 'NL',
+            'Address' => 'Damrak 1',
+            'City' => 'Amsterdam',
+            'State' => 'NH',
+            'PostalCode' => '1012 LG',
+        ]);
+        $order = ShoppingCart::curr();
+        $order->update(['VATNumber' => 'NL123456789B01', 'IsGift' => 1, 'GiftMessage' => 'Enjoy'])->write();
+
+        $summary = $this->page('checkout/summary');
+        $this->assertStringContainsString('VAT number: NL123456789B01', $summary);
+        $this->assertMatchesRegularExpression('/<dd>Example BV<br>Damrak 1/', $summary);
+        $this->assertMatchesRegularExpression('#<dt>Gift</dt>\s*<dd>“Enjoy”</dd>#', $summary);
+    }
+
+    public function testALaterStepSendsBackToTheFirstUnfinishedOne(): void
+    {
+        $response = $this->get('checkout/shippingaddress');
+        $this->assertSame(302, $response->getStatusCode());
+        $this->assertStringContainsString('checkout/contactdetails', (string) $response->getHeader('Location'));
+
+        $this->send('checkout', ['FirstName' => 'Ada', 'Surname' => 'Lovelace', 'Email' => 'ada@example.com']);
+        $this->assertSame(200, $this->get('checkout/shippingaddress')->getStatusCode(), 'the next step opens');
+        $this->assertSame(302, $this->get('checkout/paymentmethod')->getStatusCode(), 'but not past the address');
+    }
+
+    public function testAnOrderThatChangedSinceItWasShownIsNotPlaced(): void
+    {
+        $this->toSummary();
+        [$action, $data] = $this->formData('checkout/summary', ['ReadTermsAndConditions' => '1']);
+        $this->assertArrayHasKey(CheckoutPageControllerExtension::SEEN_FIELD, $data);
+
+        // The order changes while the customer looks at the summary (here: another tab adds a mug).
+        $item = ShoppingCart::curr()->Items()->first();
+        $item->Quantity = 2;
+        $item->write();
+
+        $response = $this->post($action, $data);
+        $this->assertSame(302, $response->getStatusCode());
+        $this->assertStringContainsString('checkout/summary', (string) $response->getHeader('Location'));
+        $this->assertSame('Cart', ShoppingCart::curr()->Status, 'not placed');
+        $this->assertSame(0, Payment::get()->count(), 'nothing charged');
+        $this->assertStringContainsString('Your order changed before it was placed', $this->page('checkout/summary'));
+    }
+
+    // Placing the order goes through omnipay, whose money library needs bcmath.
+    #[RequiresPhpExtension('bcmath')]
+    public function testSendingTheLastStepAgainShowsThePlacedOrder(): void
+    {
+        $this->toSummary();
+        [$action, $data] = $this->formData('checkout/summary', ['ReadTermsAndConditions' => '1']);
+
+        $first = $this->post($action, $data);
+        $this->assertSame(302, $first->getStatusCode());
+        $again = $this->post($action, $data);
+        $this->assertSame(302, $again->getStatusCode(), 'no error');
+        $this->assertSame((string) $first->getHeader('Location'), (string) $again->getHeader('Location'));
+        $this->assertStringContainsString('checkout/order/', (string) $again->getHeader('Location'));
+    }
+
     public function testAnUnfinishedPaymentShowsANotice(): void
     {
         $order = ShoppingCart::curr();
@@ -199,6 +270,19 @@ class CheckoutPartTest extends FunctionalTest
      */
     private function send(string $url, array $values): HTTPResponse
     {
+        [$action, $data] = $this->formData($url, $values);
+
+        return $this->post($action, $data);
+    }
+
+    /**
+     * The form on $url filled with $values: its action and the data to post.
+     *
+     * @param array<string, string> $values
+     * @return array{0: string, 1: array<string, mixed>}
+     */
+    private function formData(string $url, array $values): array
+    {
         $body = $this->page($url);
         $this->assertSame(1, preg_match('/<form[^>]*action="([^"]+)"/', $body, $form), $url);
         preg_match_all('/<(?:input|select|textarea)[^>]*name="([^"]+)"/', $body, $names);
@@ -213,6 +297,23 @@ class CheckoutPartTest extends FunctionalTest
             }
         }
 
-        return $this->post(html_entity_decode($form[1]), $data);
+        preg_match_all('/<input type="hidden" name="([^"]+)" value="([^"]*)"/', $body, $hidden, PREG_SET_ORDER);
+        foreach ($hidden as [, $name, $value]) {
+            $data[$name] ??= html_entity_decode($value);
+        }
+
+        return [html_entity_decode($form[1]), $data];
+    }
+
+    private function toSummary(): void
+    {
+        $this->send('checkout', ['FirstName' => 'Ada', 'Surname' => 'Lovelace', 'Email' => 'ada@example.com']);
+        $this->send('checkout/shippingaddress', [
+            'Country' => 'NL',
+            'Address' => 'Damrak 1',
+            'City' => 'Amsterdam',
+            'State' => 'NH',
+            'PostalCode' => '1012 LG',
+        ]);
     }
 }

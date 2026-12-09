@@ -15,7 +15,8 @@ The silvershop-suite/storefront theme builds on this package and adds the whole-
   - product page (`Product`) with gallery, buy box, sticky buy bar, long content, food information, bundle contents,
     upsells, reviews and related products;
   - product card, price tag, rating, breadcrumb and icon sprite;
-  - checkout (single page) and the order confirmation, failed and order pages (the cart is a part, see [Parts](#parts));
+  - checkout (single page) and the order confirmation, failed and order pages (the cart and a stepped checkout are parts,
+    see [Parts](#parts));
   - account: dashboard, order history and order, address book, profile, wishlist, alerts;
   - register, brands, search and product comparison pages.
 - **`client/dist/components.css`**: the compiled stylesheet, loaded on every frontend page. Sources in
@@ -98,6 +99,37 @@ Your own markup can use the script too:
 
 After a change the document gets a `silvershop:cart:updated` event with the new state in `event.detail` (`added` holds the
 title of a product that was just added).
+
+### Checkout
+
+Checkout page with progress, order summary and "Check your order", on core's own checkout. Stepped or one page is
+core's choice (`SilverShop\Page\CheckoutPage.steps`); both use the same pieces. Turn it on with a theme entry, like the
+cart: `'silvershop-suite/storefront-components:/parts/checkout'`.
+
+- Steps are grouped in the progress bar (contact, address, delivery, payment). A step only counts as done when core has
+  its details; opening a later step directly goes to the first unfinished one.
+- "Check your order" on the last step: contact (and VAT number), addresses in the country's layout with the company
+  name, delivery with the chosen date and time, gift options, payment method. Each row links back to its step.
+- On one page the form is split into sections, and "billing address same as delivery" is handled on the server.
+- The button that places the order says "Order and pay". When the order changed after it was shown (an item no longer
+  for sale, another price), it is not placed and nothing is charged: the customer sees the order again with a notice.
+  The same form sent twice (a double click, the back button) shows the order that was just placed.
+- A notice after a payment that didn't finish.
+- Shipping and payment methods are cards; the delivery date picker of silvershop-suite/delivery-scheduling is chips.
+- Everything works without JavaScript; the script hides the billing address when it's the same, prevents a double
+  submit and moves the focus to the first error.
+
+| Setting on `SilverShop\StorefrontComponents\Checkout\CheckoutPart` | Default | |
+|---|---|---|
+| `enabled` | `null` | `null`: follow the theme entry; `true` / `false` forces it |
+| `css`, `js` | `true` | Load the part's stylesheet / script |
+| `step_groups` | contact, address, delivery, payment | Core's steps grouped for the progress bar |
+| `option_cards` | `ShippingMethodID`, `PaymentMethod` | Option lists shown as cards |
+| `option_chips` | `DeliveryScheduleSlot` | Option lists with many short choices shown as chips |
+| `repeat_window` | `1800` | Seconds in which the same order form sent again shows the placed order |
+
+Templates live in `parts/checkout/templates/SilverShop/Storefront/Checkout/`. `CheckoutSummaryExtra.ss` is empty and
+meant for your own lines under the order summary.
 
 ## Optional modules
 

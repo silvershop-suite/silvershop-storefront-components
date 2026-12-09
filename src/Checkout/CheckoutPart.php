@@ -66,6 +66,11 @@ class CheckoutPart
      */
     private static array $option_chips = ['DeliveryScheduleSlot'];
 
+    /**
+     * Seconds after placing an order in which the same checkout form sent again shows that order.
+     */
+    private static int $repeat_window = 1800;
+
     public static function isEnabled(): bool
     {
         $enabled = static::config()->get('enabled');
