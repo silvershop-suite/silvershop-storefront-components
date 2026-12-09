@@ -1,0 +1,565 @@
+/* SilverShop storefront: checkout page (stepped or one page), order summary and review. Needs base.css. */
+
+.silvershop-checkout {
+  container: silvershop-checkout / inline-size;
+  max-width: var(--silvershop-page-width);
+  margin-inline: auto;
+  padding: var(--silvershop-space-6) var(--silvershop-space-4) var(--silvershop-space-7);
+}
+
+.silvershop-checkout__layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--silvershop-space-6);
+  align-items: start;
+}
+
+.silvershop-checkout__aside {
+  grid-row: 1;
+}
+
+@container silvershop-checkout (min-width: 52em) {
+  .silvershop-checkout__layout {
+    grid-template-columns: minmax(0, 1fr) minmax(0, calc(var(--silvershop-unit) * 22));
+    gap: var(--silvershop-space-7);
+  }
+
+  .silvershop-checkout__aside {
+    grid-row: auto;
+    position: sticky;
+    top: var(--silvershop-sticky-top, var(--silvershop-space-5));
+  }
+}
+
+/* Progress */
+.silvershop-checkout-progress {
+  margin-bottom: var(--silvershop-space-6);
+}
+
+.silvershop-checkout-progress__list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--silvershop-space-2) var(--silvershop-space-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: silvershop-checkout-step;
+}
+
+.silvershop-checkout-progress__item {
+  display: flex;
+  align-items: center;
+  margin: 0;
+  padding: 0;
+  color: var(--silvershop-muted);
+  font-size: var(--silvershop-text-small);
+  counter-increment: silvershop-checkout-step;
+}
+
+.silvershop-checkout-progress__item::before {
+  content: counter(silvershop-checkout-step);
+  display: inline-grid;
+  place-items: center;
+  width: calc(var(--silvershop-unit) * 1.75);
+  height: calc(var(--silvershop-unit) * 1.75);
+  margin-inline-end: var(--silvershop-space-2);
+  border: 1px solid var(--silvershop-line-strong);
+  border-radius: 50%;
+  font-weight: 600;
+}
+
+.silvershop-checkout-progress__item--current {
+  color: var(--silvershop-ink);
+  font-weight: 600;
+}
+
+.silvershop-checkout-progress__item--current::before {
+  border-color: var(--silvershop-accent);
+  background: var(--silvershop-accent);
+  color: var(--silvershop-accent-ink);
+}
+
+.silvershop-checkout-progress__item--done::before {
+  content: "\2713";
+  border-color: var(--silvershop-good);
+  color: var(--silvershop-good-text);
+}
+
+.silvershop-checkout-progress__link {
+  color: inherit;
+}
+
+a.silvershop-checkout-progress__link {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+/* Heading */
+.silvershop-checkout__head {
+  margin-bottom: var(--silvershop-space-5);
+}
+
+.silvershop-checkout__step {
+  margin: 0 0 var(--silvershop-space-1);
+  color: var(--silvershop-muted);
+  font-size: var(--silvershop-text-small);
+}
+
+.silvershop-checkout__title {
+  margin: 0;
+}
+
+.silvershop-checkout__title:focus {
+  outline: none;
+}
+
+.silvershop-checkout__intro {
+  max-width: 40em;
+  margin: var(--silvershop-space-2) 0 0;
+  color: var(--silvershop-muted);
+}
+
+/* Form: core's fields, styled from the outside */
+.silvershop-checkout-form__fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.silvershop-checkout-form__fields fieldset {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.silvershop-checkout-form__fields fieldset[hidden] {
+  display: none;
+}
+
+/* One-page checkout: the form in sections */
+.silvershop-checkout-section {
+  padding-top: var(--silvershop-space-5);
+  border-top: 1px solid var(--silvershop-line);
+}
+
+.silvershop-checkout-section:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.silvershop-checkout-section > legend {
+  float: left;
+  width: 100%;
+  margin-bottom: var(--silvershop-space-2);
+  padding: 0;
+  font-size: var(--silvershop-text-large);
+  font-weight: 700;
+}
+
+.silvershop-checkout-form__fields div[id$="_Holder"] {
+  display: grid;
+  gap: var(--silvershop-space-1);
+}
+
+/* The space under a field, at zero specificity: a site whose form templates space their fields themselves
+   (e.g. Bootstrap's mb-4) keeps its own spacing instead of getting both */
+:where(.silvershop-checkout-form__fields div[id$="_Holder"]) {
+  margin: 0 0 var(--silvershop-space-4);
+}
+
+/* A checkbox with its label beside it, whatever the site's markup (core puts the input first, Bootstrap adds
+   .form-check with an indent and a negative margin on the input) */
+.silvershop-checkout-form__fields div[id$="_Holder"]:has(> input[type="checkbox"]) {
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: var(--silvershop-space-2);
+  align-items: start;
+  padding: 0;
+}
+
+.silvershop-checkout-form__fields div[id$="_Holder"]:has(> input[type="checkbox"]) > :not(input, label) {
+  grid-column: 2;
+}
+
+/* A group of fields (core wraps each address in one) lays out like the form itself */
+.silvershop-checkout-form__fields div[id$="_Holder"]:has(> div[id$="_Holder"]) {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+  margin: 0;
+}
+
+/* First and last name side by side when there is room */
+@container silvershop-checkout (min-width: 30em) {
+  .silvershop-checkout-form__fields,
+  .silvershop-checkout-form__fields fieldset,
+  .silvershop-checkout-form__fields div[id$="_Holder"]:has(> div[id$="_Holder"]) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: var(--silvershop-space-4);
+  }
+
+  :where(
+    .silvershop-checkout-form__fields > *,
+    .silvershop-checkout-form__fields fieldset > *,
+    .silvershop-checkout-form__fields div[id$="_Holder"]:has(> div[id$="_Holder"]) > *
+  ) {
+    grid-column: 1 / -1;
+  }
+
+  .silvershop-checkout-form__fields div:is([id$="_FirstName_Holder"], [id$="_Surname_Holder"]) {
+    grid-column: auto;
+  }
+}
+
+.silvershop-checkout-form__fields label {
+  font-weight: 600;
+}
+
+/* The asterisk for a required field, whatever markup the site's form templates use around it */
+.silvershop-checkout-form__fields div[id$="_Holder"]:has(:is(input, select, textarea)[required]) > label::after,
+.silvershop-checkout-form__fields div[id$="_Holder"]:has([aria-required="true"]) > label::after {
+  content: " *";
+  color: var(--silvershop-bad-text);
+}
+
+.silvershop-checkout-form__fields :is(input:not([type="checkbox"], [type="radio"], [type="hidden"], [type="submit"]), select, textarea) {
+  width: 100%;
+  min-width: 0;
+  min-height: var(--silvershop-control);
+  margin: 0;
+  padding: var(--silvershop-space-2) var(--silvershop-space-3);
+  border: 1px solid var(--silvershop-line-strong);
+  border-radius: var(--silvershop-radius);
+  background: var(--silvershop-surface);
+  color: inherit;
+  font: inherit;
+}
+
+.silvershop-checkout-form__fields :is(input, select, textarea):focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+.silvershop-checkout-form__fields input[type="checkbox"] {
+  width: calc(var(--silvershop-unit) * 1.25);
+  height: calc(var(--silvershop-unit) * 1.25);
+  margin: 0;
+  /* centred on the label's first line */
+  margin: calc((1lh - var(--silvershop-unit) * 1.25) / 2) 0 0;
+  font: inherit;
+  accent-color: var(--silvershop-accent);
+}
+
+.silvershop-checkout-form__fields span[class~="message"] {
+  color: var(--silvershop-bad-text);
+  font-size: var(--silvershop-text-small);
+}
+
+.silvershop-checkout-form__fields span[class~="description"] {
+  color: var(--silvershop-muted);
+  font-size: var(--silvershop-text-small);
+}
+
+.silvershop-checkout-form__errors {
+  margin-bottom: var(--silvershop-space-5);
+}
+
+.silvershop-checkout-form__errors:focus {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+.silvershop-checkout-form__errors-title {
+  margin: 0 0 var(--silvershop-space-2);
+  font-weight: 600;
+}
+
+.silvershop-checkout-form__errors-list {
+  margin: 0;
+  padding-inline-start: var(--silvershop-space-5);
+}
+
+.silvershop-checkout-form__required {
+  margin: 0;
+  color: var(--silvershop-muted);
+  font-size: var(--silvershop-text-small);
+}
+
+.silvershop-checkout-form__required::before {
+  content: "* ";
+  color: var(--silvershop-bad-text);
+}
+
+.silvershop-checkout-form__nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--silvershop-space-4);
+  margin-top: var(--silvershop-space-6);
+  padding-top: var(--silvershop-space-5);
+  border-top: 1px solid var(--silvershop-line);
+}
+
+.silvershop-checkout-form__submit {
+  margin-inline-start: auto;
+}
+
+.silvershop-checkout-form__submit[aria-disabled="true"] {
+  cursor: progress;
+  opacity: 0.7;
+}
+
+/* Options as cards (shipping, payment) */
+.silvershop-checkout-options {
+  display: grid;
+  gap: var(--silvershop-space-3);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.silvershop-checkout-options__legend {
+  margin-bottom: var(--silvershop-space-2);
+  padding: 0;
+  font-weight: 600;
+}
+
+.silvershop-checkout-options__list {
+  display: grid;
+  gap: var(--silvershop-space-2);
+}
+
+.silvershop-checkout-option {
+  display: flex;
+  gap: var(--silvershop-space-3);
+  align-items: flex-start;
+  padding: var(--silvershop-space-3) var(--silvershop-space-4);
+  border: 1px solid var(--silvershop-line-strong);
+  border-radius: var(--silvershop-radius);
+  background: var(--silvershop-surface);
+  font-weight: 400;
+  cursor: pointer;
+}
+
+.silvershop-checkout-option:has(:checked) {
+  border-color: var(--silvershop-accent);
+  box-shadow: 0 0 0 1px var(--silvershop-accent);
+}
+
+.silvershop-checkout-option:has(:focus-visible) {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+.silvershop-checkout-option__input {
+  flex: none;
+  width: calc(var(--silvershop-unit) * 1.25);
+  height: calc(var(--silvershop-unit) * 1.25);
+  margin: calc(var(--silvershop-unit) * 0.1) 0 0;
+  accent-color: var(--silvershop-accent);
+}
+
+.silvershop-checkout-option__body {
+  min-width: 0;
+}
+
+/* Review */
+.silvershop-checkout-review {
+  margin-bottom: var(--silvershop-space-6);
+  padding: var(--silvershop-space-4) var(--silvershop-space-5);
+  border: 1px solid var(--silvershop-line);
+  border-radius: var(--silvershop-radius);
+}
+
+.silvershop-checkout-review__title {
+  margin: 0 0 var(--silvershop-space-3);
+  font-size: var(--silvershop-text-large);
+}
+
+.silvershop-checkout-review__list {
+  display: grid;
+  margin: 0;
+}
+
+.silvershop-checkout-review__row {
+  display: grid;
+  grid-template-columns: minmax(0, calc(var(--silvershop-unit) * 9)) minmax(0, 1fr) auto;
+  gap: var(--silvershop-space-1) var(--silvershop-space-4);
+  padding: var(--silvershop-space-3) 0;
+  border-top: 1px solid var(--silvershop-line);
+}
+
+.silvershop-checkout-review__row:first-child {
+  border-top: 0;
+}
+
+.silvershop-checkout-review__row > :is(dt, dd) {
+  margin: 0;
+}
+
+.silvershop-checkout-review__row > dt {
+  font-weight: 600;
+}
+
+@container silvershop-checkout (max-width: 30em) {
+  .silvershop-checkout-review__row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .silvershop-checkout-review__row > dd:not(.silvershop-checkout-review__change) {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}
+
+/* Summary */
+.silvershop-checkout-summary {
+  display: grid;
+  gap: var(--silvershop-space-4);
+  padding: var(--silvershop-space-4) var(--silvershop-space-5);
+  border: 1px solid var(--silvershop-line);
+  border-radius: var(--silvershop-radius);
+  background: var(--silvershop-tint);
+}
+
+.silvershop-checkout-summary__toggle {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--silvershop-space-1) var(--silvershop-space-3);
+  cursor: pointer;
+}
+
+.silvershop-checkout-summary__title {
+  font-size: var(--silvershop-text-large);
+  font-weight: 700;
+}
+
+.silvershop-checkout-summary__count {
+  color: var(--silvershop-muted);
+  font-size: var(--silvershop-text-small);
+}
+
+.silvershop-checkout-summary__total {
+  margin-inline-start: auto;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.silvershop-checkout-summary__details[open] .silvershop-checkout-summary__total {
+  visibility: hidden;
+}
+
+.silvershop-checkout-summary__edit {
+  margin: var(--silvershop-space-3) 0 0;
+}
+
+.silvershop-checkout-lines {
+  display: grid;
+  margin: var(--silvershop-space-4) 0;
+  padding: 0;
+  border-bottom: 1px solid var(--silvershop-line);
+  list-style: none;
+}
+
+.silvershop-checkout-line {
+  display: grid;
+  grid-template-columns: calc(var(--silvershop-unit) * 4) minmax(0, 1fr) auto;
+  gap: var(--silvershop-space-3);
+  align-items: start;
+  margin: 0;
+  padding: var(--silvershop-space-3) 0;
+  border-top: 1px solid var(--silvershop-line);
+}
+
+.silvershop-checkout-line::before {
+  content: none;
+}
+
+.silvershop-checkout-line__media {
+  position: relative;
+}
+
+.silvershop-checkout-line__media img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: var(--silvershop-radius);
+}
+
+.silvershop-checkout-line__placeholder {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  border-radius: var(--silvershop-radius);
+  background: var(--silvershop-surface);
+  color: var(--silvershop-muted);
+}
+
+.silvershop-checkout-line__quantity {
+  position: absolute;
+  inset: calc(var(--silvershop-unit) * -0.5) calc(var(--silvershop-unit) * -0.5) auto auto;
+  min-width: calc(var(--silvershop-unit) * 1.35);
+  padding-inline: calc(var(--silvershop-unit) * 0.3);
+  border-radius: 99px;
+  background: var(--silvershop-ink);
+  color: var(--silvershop-surface);
+  font-size: calc(var(--silvershop-unit) * 0.75);
+  font-weight: 700;
+  line-height: calc(var(--silvershop-unit) * 1.35);
+  text-align: center;
+}
+
+.silvershop-checkout-line__body {
+  display: grid;
+  gap: var(--silvershop-space-1);
+  font-size: var(--silvershop-text-small);
+}
+
+.silvershop-checkout-line__title,
+.silvershop-checkout-line__subtitle,
+.silvershop-checkout-line__total {
+  margin: 0;
+}
+
+.silvershop-checkout-line__title {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.silvershop-checkout-line__subtitle {
+  color: var(--silvershop-muted);
+}
+
+.silvershop-checkout-line__body > dl {
+  display: grid;
+  gap: var(--silvershop-space-1);
+  margin: 0;
+}
+
+.silvershop-checkout-line__body > dl > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--silvershop-space-2);
+}
+
+.silvershop-checkout-line__body > dl :is(dt, dd) {
+  margin: 0;
+  font-weight: 400;
+}
+
+.silvershop-checkout-line__body > dl dt {
+  color: var(--silvershop-muted);
+}
+
+.silvershop-checkout-line__body > dl dt::after {
+  content: ":";
+}
+
+.silvershop-checkout-line__total {
+  font-size: var(--silvershop-text-small);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}

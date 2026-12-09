@@ -1,0 +1,169 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SilverShop\StorefrontComponents\Checkout;
+
+use SilverShop\Forms\CheckoutForm;
+use SilverShop\Model\Order;
+use SilverStripe\Core\Injector\Injectable;
+use SilverStripe\Forms\CheckboxField;
+use SilverStripe\Forms\CompositeField;
+use SilverStripe\Forms\FieldList;
+use SilverStripe\Forms\Form;
+use SilverStripe\Forms\FormField;
+
+/**
+ * Core's one-page checkout form in sections (contact, delivery address, billing address, payment, ...), with
+ * "billing address same as delivery" handled on the server ({@see SameBillingValidator}). A field from a component it
+ * doesn't know lands in "Additional details", so nothing is ever dropped.
+ */
+class CheckoutSections
+{
+    use Injectable;
+
+    private const ORDER = ['contact', 'account', 'delivery', 'shipping', 'billing', 'payment', 'notes', 'extra'];
+
+    /**
+     * A checkout component's short class name => its section.
+     */
+    private const COMPONENT_SECTION = [
+        'CustomerDetails' => 'contact',
+        'BusinessDetailsCheckout' => 'contact',
+        'VatNumberCheckout' => 'contact',
+        'Membership' => 'account',
+        'ShippingAddress' => 'delivery',
+        'AddressBookShipping' => 'delivery',
+        'ShippingCheckoutComponent' => 'shipping',
+        'BillingAddress' => 'billing',
+        'AddressBookBilling' => 'billing',
+        'Payment' => 'payment',
+        'OnsitePayment' => 'payment',
+        'Notes' => 'notes',
+    ];
+
+    public function apply(Form $form): void
+    {
+        $fields = $form->Fields();
+        $buckets = [];
+        $end = [];
+        foreach ($fields as $field) {
+            $component = $this->component($field);
+            if ($component === 'Terms' || $component === null) {
+                $end[] = $field;
+                continue;
+            }
+            $buckets[self::COMPONENT_SECTION[$component] ?? 'extra'][] = $field;
+        }
+        if (!$buckets) {
+            return;
+        }
+
+        $sameBilling = !empty($buckets['billing']) && !empty($buckets['delivery']) && $this->hasPlainBilling($form);
+        $grouped = FieldList::create();
+        foreach (self::ORDER as $section) {
+            if (empty($buckets[$section])) {
+                continue;
+            }
+            if ($section === 'billing' && $sameBilling) {
+                $grouped->push($this->sameBillingField($form));
+                foreach ($buckets['billing'] as $field) {
+                    $this->optional($field);
+                }
+            }
+            $grouped->push(
+                CompositeField::create(FieldList::create($buckets[$section]))
+                    ->setName('CheckoutSection_' . $section)
+                    ->setTag('fieldset')
+                    ->setLegend($this->title($section))
+                    ->addExtraClass('silvershop-checkout-section silvershop-checkout-section--' . $section)
+            );
+        }
+        foreach ($end as $field) {
+            $grouped->push($field);
+        }
+        $form->setFields($grouped);
+
+        if ($sameBilling && $form instanceof CheckoutForm) {
+            $form->setValidator(SameBillingValidator::create($form->getConfig()));
+        }
+    }
+
+    private function title(string $section): string
+    {
+        return match ($section) {
+            'contact' => _t('SilverShop\\Storefront.CheckoutSectionContact', 'Contact details'),
+            'account' => _t('SilverShop\\Storefront.CheckoutSectionAccount', 'Create an account'),
+            'delivery' => _t('SilverShop\\Storefront.CheckoutSectionDelivery', 'Delivery address'),
+            'shipping' => _t('SilverShop\\Storefront.CheckoutSectionShipping', 'Delivery method'),
+            'billing' => _t('SilverShop\\Storefront.CheckoutSectionBilling', 'Billing address'),
+            'payment' => _t('SilverShop\\Storefront.CheckoutSectionPayment', 'Payment'),
+            'notes' => _t('SilverShop\\Storefront.CheckoutSectionNotes', 'Order notes'),
+            default => _t('SilverShop\\Storefront.CheckoutSectionExtra', 'Additional details'),
+        };
+    }
+
+    private function sameBillingField(Form $form): CheckboxField
+    {
+        $order = $form instanceof CheckoutForm ? $form->getConfig()->getOrder() : null;
+        $different = $order instanceof Order && $order->BillingAddressID
+            && (int) $order->BillingAddressID !== (int) $order->ShippingAddressID;
+
+        return CheckboxField::create(
+            SameBillingValidator::FIELD,
+            _t('SilverShop\\Storefront.CheckoutBillingSame', 'My billing address is the same as the delivery address')
+        )->setValue(!$different)->addExtraClass('silvershop-checkout-same-billing');
+    }
+
+    /**
+     * Not required in the browser: with "same as delivery" the server fills it in. The server still checks it when
+     * the customer gives a different billing address.
+     */
+    private function optional(FormField $field): void
+    {
+        foreach ($field instanceof CompositeField ? $field->getChildren()->dataFields() : [$field] as $child) {
+            $child->setAttribute('required', false);
+            $child->setAttribute('aria-required', false);
+        }
+    }
+
+    private function hasPlainBilling(Form $form): bool
+    {
+        foreach ($form->Fields()->dataFields() as $field) {
+            if (str_starts_with((string) $field->getName(), SameBillingValidator::BILLING)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * The checkout component a field belongs to, as the short class name in its namespaced field name
+     * ("SilverShop-Checkout-Component-CustomerDetails_Email" => "CustomerDetails"). Address widgets wrap their
+     * fields in a composite, so that one is read from its first field.
+     */
+    private function component(FormField $field): ?string
+    {
+        $names = [(string) $field->getName()];
+        if ($field instanceof CompositeField) {
+            foreach ($field->getChildren()->dataFields() as $child) {
+                $names[] = (string) $child->getName();
+            }
+        }
+        foreach ($names as $name) {
+            $position = strrpos($name, '_');
+            if ($position === false) {
+                continue;
+            }
+            $namespace = substr($name, 0, $position);
+            if (str_starts_with($namespace, 'SilverShop-') && str_contains($namespace, '-')) {
+                $segments = explode('-', $namespace);
+
+                return (string) end($segments);
+            }
+        }
+
+        return null;
+    }
+}

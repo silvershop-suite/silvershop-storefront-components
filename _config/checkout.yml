@@ -1,0 +1,11 @@
+---
+Name: silvershop-storefront-components-checkout
+After:
+  - '#silvershop-extensions'
+---
+SilverShop\Page\CheckoutPageController:
+  extensions:
+    - SilverShop\StorefrontComponents\Checkout\CheckoutPageControllerExtension
+SilverStripe\Forms\Form:
+  extensions:
+    - SilverShop\StorefrontComponents\Checkout\CheckoutFormExtension

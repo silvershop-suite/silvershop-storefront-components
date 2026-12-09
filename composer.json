@@ -29,6 +29,7 @@
     },
     "require-dev": {
         "cambis/silverstan": "^2.1",
+        "omnipay/manual": "^3.0",
         "silvershop/discounts": "^4.1",
         "silverstripe/recipe-testing": "^4",
         "silverstripe/sqlite3": "^4",
@@ -63,7 +64,8 @@
         "expose": [
             "client/dist",
             "parts/base/client",
-            "parts/cart/client"
+            "parts/cart/client",
+            "parts/checkout/client"
         ]
     },
     "prefer-stable": true,
