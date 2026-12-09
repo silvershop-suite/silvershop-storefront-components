@@ -11,12 +11,14 @@ use SilverShop\Checkout\Step\ContactDetails;
 use SilverShop\Checkout\Step\PaymentMethod;
 use SilverShop\Checkout\Step\Summary;
 use SilverShop\Extension\SteppedCheckoutExtension;
+use SilverShop\Model\Address as AddressModel;
 use SilverShop\Model\Order;
 use SilverShop\Page\CartPage;
 use SilverShop\Page\CheckoutPage;
 use SilverShop\Page\CheckoutPageController;
 use SilverShop\Page\Product;
 use SilverShop\StorefrontComponents\Checkout\CheckoutPart;
+use SilverShop\StorefrontComponents\Tests\Checkout\Stub\FormattedAddressStub;
 use SilverStripe\Control\HTTPResponse;
 use SilverStripe\Core\Config\Config;
 use SilverStripe\Dev\FunctionalTest;
@@ -140,6 +142,25 @@ class CheckoutPartTest extends FunctionalTest
         $order = Order::get()->filter('Email', 'ada@example.com')->first();
         $this->assertNotNull($order);
         $this->assertNotSame('Cart', $order->Status, 'the order is placed');
+    }
+
+    public function testTheReviewUsesTheCountrysAddressLayout(): void
+    {
+        AddressModel::add_extension(FormattedAddressStub::class);
+        try {
+            $this->send('checkout', ['FirstName' => 'Ada', 'Surname' => 'Lovelace', 'Email' => 'ada@example.com']);
+            $this->send('checkout/shippingaddress', [
+                'Country' => 'NL',
+                'Address' => 'Damrak 1',
+                'City' => 'Amsterdam',
+                'State' => 'NH',
+                'PostalCode' => '1012 LG',
+            ]);
+
+            $this->assertStringContainsString('Damrak 1<br>1012 LG Amsterdam', $this->page('checkout/summary'));
+        } finally {
+            AddressModel::remove_extension(FormattedAddressStub::class);
+        }
     }
 
     public function testAnUnfinishedPaymentShowsANotice(): void

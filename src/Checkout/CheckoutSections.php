@@ -22,7 +22,9 @@ class CheckoutSections
 {
     use Injectable;
 
-    private const ORDER = ['contact', 'account', 'delivery', 'shipping', 'billing', 'payment', 'notes', 'extra'];
+    private const ORDER = [
+        'contact', 'account', 'delivery', 'shipping', 'billing', 'payment', 'gift', 'notes', 'extra',
+    ];
 
     /**
      * A checkout component's short class name => its section.
@@ -35,15 +37,18 @@ class CheckoutSections
         'ShippingAddress' => 'delivery',
         'AddressBookShipping' => 'delivery',
         'ShippingCheckoutComponent' => 'shipping',
+        'DeliveryScheduleCheckoutComponent' => 'shipping',
         'BillingAddress' => 'billing',
         'AddressBookBilling' => 'billing',
         'Payment' => 'payment',
         'OnsitePayment' => 'payment',
+        'GiftOptionsCheckoutComponent' => 'gift',
         'Notes' => 'notes',
     ];
 
     public function apply(Form $form): void
     {
+        $this->companyOnce($form);
         $fields = $form->Fields();
         $buckets = [];
         $end = [];
@@ -95,12 +100,37 @@ class CheckoutSections
             'contact' => _t('SilverShop\\Storefront.CheckoutSectionContact', 'Contact details'),
             'account' => _t('SilverShop\\Storefront.CheckoutSectionAccount', 'Create an account'),
             'delivery' => _t('SilverShop\\Storefront.CheckoutSectionDelivery', 'Delivery address'),
-            'shipping' => _t('SilverShop\\Storefront.CheckoutSectionShipping', 'Delivery method'),
+            'shipping' => _t('SilverShop\\Storefront.CheckoutGroupDelivery', 'Delivery'),
             'billing' => _t('SilverShop\\Storefront.CheckoutSectionBilling', 'Billing address'),
             'payment' => _t('SilverShop\\Storefront.CheckoutSectionPayment', 'Payment'),
+            'gift' => _t('SilverShop\\Storefront.CheckoutSectionGift', 'Gift'),
             'notes' => _t('SilverShop\\Storefront.CheckoutSectionNotes', 'Order notes'),
             default => _t('SilverShop\\Storefront.CheckoutSectionExtra', 'Additional details'),
         };
+    }
+
+    /**
+     * With the "ordering as a business" block of silvershop-suite/vat-compliance the company name is asked there
+     * (the module writes it onto the addresses), so the address forms don't ask for it a second time.
+     */
+    private function companyOnce(Form $form): void
+    {
+        $business = false;
+        $companies = [];
+        foreach ($form->Fields()->dataFields() as $field) {
+            $name = (string) $field->getName();
+            if (str_ends_with($name, '_IsBusiness')) {
+                $business = true;
+            } elseif (str_ends_with($name, '_Company') && str_contains($name, 'Address')) {
+                $companies[] = $name;
+            }
+        }
+        if (!$business) {
+            return;
+        }
+        foreach ($companies as $name) {
+            $form->Fields()->removeByName($name);
+        }
     }
 
     private function sameBillingField(Form $form): CheckboxField

@@ -211,7 +211,8 @@ a.silvershop-checkout-progress__link {
   }
 }
 
-.silvershop-checkout-form__fields label {
+/* Low specificity, so option cards keep their own weight */
+.silvershop-checkout-form__fields :where(label) {
   font-weight: 600;
 }
 
@@ -311,6 +312,10 @@ a.silvershop-checkout-progress__link {
 }
 
 /* Options as cards (shipping, payment) */
+.silvershop-checkout-form__fields .silvershop-checkout-options {
+  margin-bottom: var(--silvershop-space-4);
+}
+
 .silvershop-checkout-options {
   display: grid;
   gap: var(--silvershop-space-3);
@@ -321,9 +326,13 @@ a.silvershop-checkout-progress__link {
 }
 
 .silvershop-checkout-options__legend {
+  float: none;
+  width: auto;
   margin-bottom: var(--silvershop-space-2);
   padding: 0;
+  font-size: 1em;
   font-weight: 600;
+  line-height: inherit;
 }
 
 .silvershop-checkout-options__list {
@@ -362,7 +371,75 @@ a.silvershop-checkout-progress__link {
 }
 
 .silvershop-checkout-option__body {
+  display: grid;
+  flex: 1;
+  gap: var(--silvershop-space-1);
   min-width: 0;
+}
+
+/* Shipping method: name and price on one line, the description under it */
+.silvershop-checkout-option__head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--silvershop-space-1) var(--silvershop-space-3);
+  font-weight: 600;
+}
+
+.silvershop-checkout-option__description {
+  color: var(--silvershop-muted);
+  font-size: var(--silvershop-text-small);
+}
+
+/* Many short choices as chips (delivery dates and times) */
+.silvershop-checkout-chips {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, calc(var(--silvershop-unit) * 13)), 1fr));
+  gap: var(--silvershop-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.silvershop-checkout-chips > li {
+  position: relative;
+  margin: 0;
+}
+
+.silvershop-checkout-chips > li[hidden] {
+  display: none;
+}
+
+.silvershop-checkout-chips > li > input {
+  position: absolute;
+  top: 50%;
+  left: var(--silvershop-space-3);
+  margin: 0;
+  translate: 0 -50%;
+  accent-color: var(--silvershop-accent);
+}
+
+.silvershop-checkout-chips > li > label {
+  display: block;
+  height: 100%;
+  margin: 0;
+  padding: var(--silvershop-space-2) var(--silvershop-space-3) var(--silvershop-space-2) calc(var(--silvershop-space-3) * 2 + 1em);
+  border: 1px solid var(--silvershop-line-strong);
+  border-radius: var(--silvershop-radius);
+  background: var(--silvershop-surface);
+  font-weight: 400;
+  line-height: 1.3;
+  cursor: pointer;
+}
+
+.silvershop-checkout-chips > li:has(:checked) > label {
+  border-color: var(--silvershop-accent);
+  box-shadow: 0 0 0 1px var(--silvershop-accent);
+}
+
+.silvershop-checkout-chips > li:has(:focus-visible) > label {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
 }
 
 /* Review */

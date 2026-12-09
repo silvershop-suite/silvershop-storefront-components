@@ -8,6 +8,7 @@ use SilverShop\Cart\ShoppingCart;
 use SilverShop\Checkout\Checkout;
 use SilverShop\Model\Address;
 use SilverShop\Model\Order;
+use SilverShop\ORM\FieldType\ShopCurrency;
 use SilverShop\Page\CartPage;
 use SilverShop\Page\CheckoutPageController;
 use SilverStripe\Core\Convert;
@@ -18,6 +19,7 @@ use SilverStripe\Forms\OptionsetField;
 use SilverStripe\Model\ArrayData;
 use SilverStripe\Model\List\ArrayList;
 use SilverStripe\Omnipay\GatewayInfo;
+use SilverStripe\ORM\DataObject;
 use SilverStripe\ORM\FieldType\DBField;
 use SilverStripe\ORM\FieldType\DBHTMLText;
 use SilverStripe\View\Requirements;
@@ -172,9 +174,11 @@ class CheckoutPageControllerExtension extends Extension
 
         $method = $order->hasMethod('ShippingMethod') ? $order->ShippingMethod() : null;
         if ($method && $method->exists()) {
+            // The chosen date and time (silvershop-suite/delivery-scheduling) goes with the method.
+            $window = $order->hasMethod('SelectedWindowSummary') ? trim((string) $order->SelectedWindowSummary()) : '';
             $rows->push($this->row(
                 _t('SilverShop\\Storefront.CheckoutReviewShipping', 'Delivery'),
-                [(string) $method->Name],
+                array_values(array_filter([(string) $method->Name, $window])),
                 'shippingmethod'
             ));
         }
@@ -258,19 +262,86 @@ class CheckoutPageControllerExtension extends Extension
         if (!CheckoutPart::isEnabled()) {
             return;
         }
-        $names = (array) CheckoutPart::config()->get('option_cards');
+        $cards = (array) CheckoutPart::config()->get('option_cards');
+        $chips = (array) CheckoutPart::config()->get('option_chips');
         foreach ($form->Fields()->dataFields() as $field) {
             if (!$field instanceof OptionsetField) {
                 continue;
             }
-            foreach ($names as $name) {
-                if ($field->getName() === $name || str_ends_with((string) $field->getName(), '_' . $name)) {
-                    $field->setTemplate('SilverShop/Storefront/Checkout/OptionCards');
-                    $field->setFieldHolderTemplate('SilverShop/Storefront/Checkout/OptionCards_holder');
-                    break;
+            $name = (string) $field->getName();
+            if ($this->nameMatches($name, $cards)) {
+                $field->setTemplate('SilverShop/Storefront/Checkout/OptionCards');
+                $field->setFieldHolderTemplate('SilverShop/Storefront/Checkout/OptionCards_holder');
+                if ($this->nameMatches($name, ['ShippingMethodID'])) {
+                    $this->shippingCards($field);
                 }
+            } elseif ($this->nameMatches($name, $chips)) {
+                // Keeps the field's own template (a script may filter its options); only the holder and look change.
+                $field->setFieldHolderTemplate('SilverShop/Storefront/Checkout/OptionCards_holder');
+                $field->addExtraClass('silvershop-checkout-chips');
             }
         }
+    }
+
+    /**
+     * @param array<int, mixed> $names
+     */
+    private function nameMatches(string $name, array $names): bool
+    {
+        foreach ($names as $candidate) {
+            if ($name === $candidate || str_ends_with($name, '_' . $candidate)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Shipping methods (silvershop/shipping) as cards with name, price and description, instead of the module's
+     * one-line "€4.95 - Name - Description" title. An option without a current estimate keeps its own title.
+     */
+    private function shippingCards(OptionsetField $field): void
+    {
+        $order = ShoppingCart::curr();
+        if (!$order instanceof Order || !$order->hasMethod('getShippingEstimates')) {
+            return;
+        }
+        $estimates = [];
+        foreach ($order->getShippingEstimates() as $method) {
+            $estimates[(int) $method->ID] = $method;
+        }
+
+        $source = [];
+        foreach ($field->getSource() as $id => $title) {
+            $method = $estimates[(int) $id] ?? null;
+            $source[$id] = $method ? $this->shippingCard($method) : $title;
+        }
+        $field->setSource($source);
+        $field->setTitle(_t('SilverShop\\Storefront.CheckoutSectionShipping', 'Delivery method'));
+    }
+
+    private function shippingCard(DataObject $method): DBHTMLText
+    {
+        // The estimate's rate (silvershop/shipping keeps it on the method object, read through getRate()).
+        $rate = (float) $method->Rate;
+        /** @var ShopCurrency $money */
+        $money = DBField::create_field(ShopCurrency::class, $rate);
+        $price = $rate > 0 ? (string) $money->Nice() : _t('SilverShop\\Storefront.Free', 'Free');
+        $description = trim((string) $method->getField('Description'));
+
+        $html = '<span class="silvershop-checkout-option__head">'
+            . '<span class="silvershop-checkout-option__name">' . Convert::raw2xml((string) $method->getField('Name'))
+            . '</span><span class="silvershop-checkout-option__price">' . Convert::raw2xml($price) . '</span></span>'
+            . ($description !== ''
+                ? '<span class="silvershop-checkout-option__description">' . Convert::raw2xml($description) . '</span>'
+                : '');
+        $this->getOwner()->extend('updateSilverShopShippingCard', $html, $method);
+
+        /** @var DBHTMLText $field */
+        $field = DBField::create_field('HTMLFragment', $html);
+
+        return $field;
     }
 
     private function currentGroup(): ?string
@@ -321,6 +392,17 @@ class CheckoutPageControllerExtension extends Extension
      */
     private function addressLines(Address $address): array
     {
+        // The country's own layout when silvershop-suite/address-formats is installed ("2132 JE Hoofddorp").
+        if ($address->hasMethod('FormattedAddressLines')) {
+            $lines = [];
+            foreach ($address->FormattedAddressLines() as $line) {
+                $lines[] = trim((string) $line->Line);
+            }
+            $lines = array_values(array_filter($lines, static fn (string $line): bool => $line !== ''));
+            if ($lines) {
+                return $lines;
+            }
+        }
         $lines = array_map('trim', explode("\n", $address->toString("\n")));
 
         return array_values(array_filter($lines, static fn (string $line): bool => $line !== ''));

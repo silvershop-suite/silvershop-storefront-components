@@ -58,6 +58,14 @@ class CheckoutPart
      */
     private static array $option_cards = ['ShippingMethodID', 'PaymentMethod'];
 
+    /**
+     * Option lists with many short choices shown as compact chips in a fieldset: a field name, or the end of a
+     * namespaced one. Default: the delivery date picker of silvershop-suite/delivery-scheduling.
+     *
+     * @var array<int, string>
+     */
+    private static array $option_chips = ['DeliveryScheduleSlot'];
+
     public static function isEnabled(): bool
     {
         $enabled = static::config()->get('enabled');
