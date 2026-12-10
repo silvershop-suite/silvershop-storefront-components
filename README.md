@@ -178,7 +178,110 @@ payment failed or cancelled, already paid. Needs that module; turn it on with a 
 Templates live in `parts/confirmation/templates/SilverShop/Storefront/Confirmation/`; the order lines and totals are those
 of the checkout. `ConfirmationExtra.ss` is empty and meant for your own lines, like the shop's contact details. An extension
 on `SilverShop\StorefrontComponents\Confirmation\ConfirmationView` changes the content: `updateSteps($steps)`,
-`updateRows($rows)` and `updateIsEmailed(&$emailed)`.
+`updateRows($rows)` and `updateIsEmailed(&$emailed)`. To change the confirmation email too, see
+[below](#your-own-rows-on-the-page-and-in-the-email).
+
+### Confirmation email
+
+Core's confirmation and receipt with the words of the thank-you page, as HTML and as plain text. Works with core alone. Turn it
+on with a theme entry, like the cart: `'silvershop-suite/storefront-components:/parts/email'`.
+
+- In this order: what happened with the order number, what happens next, a button to the order, the products and totals with
+  what is paid or still to pay, the details (delivery or pick-up, addresses, gift, contact, VAT number, notes), the text of
+  the checkout page (`PurchaseComplete`), returns and terms, how to reach the shop, who the shop is.
+- It only says what is true for the order and what the shop filled in. An order with only downloads has the links and nothing
+  about delivery.
+- It is in the language of the order.
+- The button opens the order without signing in, with silvershop-suite/order-confirmation. Without that module only a customer
+  with an account gets it, because core doesn't show a guest's order in another browser.
+- **When** an email is sent, and its subject, stay core's: the receipt when an order is paid (`SilverShop\Model\Order.send_receipt`,
+  on), the confirmation when it is placed (`SilverShop\Checkout\OrderProcessor.send_confirmation`, off). With
+  silvershop-suite/order-notifications on the status "Paid" the customer gets two emails about the same thing.
+- Emails that are sent from the CMS don't use the site's themes, so they are still core's own.
+
+| Setting on `SilverShop\StorefrontComponents\Email\EmailPart` | Default | |
+|---|---|---|
+| `colour` | `'#222222'` | The shop's colour, for the button and the links. The text on it and the colours for dark mode follow, and can always be read |
+| `embed_logo` | `true` | Send the logo along, so it also shows when the mail program blocks images |
+| `food_information` | `false` | Allergens and storage under each product (silvershop-suite/food-information) |
+| `returns_for_business` | `false` | Also tell a customer with a VAT number about the right of withdrawal: that it is for consumers |
+
+```yaml
+SilverShop\StorefrontComponents\Email\EmailPart:
+  colour: '#8a1538'
+```
+
+| In the email | Comes from |
+|---|---|
+| Logo, name, address, phone, email address, VAT number | silvershop-suite/store-profile. Without it: the site's title and the address the email comes from (not a no-reply address) |
+| Company number | silvershop-suite/invoicing |
+| Right of withdrawal, with a link and the products that are excluded | silvershop-suite/withdrawal 2.0 |
+| Terms | The page in core's shop settings |
+| VAT included or excluded | The cart's `tax_note` |
+
+A logo has to be a png, jpg, gif or webp: mail programs don't show an svg, so then the email has the shop's name.
+
+**Your own templates.** They live in `parts/email/templates/SilverShop/Storefront/Email/`; copy the one you want to change to the
+same path in your own templates. `EmailExtra.ss` and `EmailExtraPlain.ss` are empty and meant for your own lines at the end.
+Styles are on the elements, because mail programs drop stylesheets: `style="$SilverShopEmailStyle('text')"`. Change them all in one
+place with an extension on `SilverShop\StorefrontComponents\Email\EmailStyles`: `updateStyles(array &$styles)`.
+
+A site that has its own `SilverShop/Model/Order_ConfirmationEmail.ss` or `Order_ReceiptEmail.ss` keeps those, as long as its theme
+is listed first. These two emails no longer use core's shared header and footer (`SilverShop/Includes/OrderEmailHeader` and
+`OrderEmailFooter`). Your own versions of those stay in use for all other emails; move what you want to keep here to
+`EmailHeader.ss` and `EmailFooter.ss`.
+
+**Look at it without sending.** `/dev/order-email` shows every case with made-up data, and the last orders of the shop, in light,
+dark and plain text. It works before the part is on. Administrators only, and it doesn't exist on a live site.
+
+#### Your own rows, on the page and in the email
+
+A site or module adds data, not markup. The page shows it in its own look, the email as HTML and as plain text. Put the extension
+on `OrderView` for both, or on `ConfirmationView` (page) or `OrderEmail` (email) for one of them:
+
+```yaml
+SilverShop\StorefrontComponents\Order\OrderView:
+  extensions:
+    - App\Extension\WarrantyExtension
+```
+
+```php
+class WarrantyExtension extends Extension
+{
+    public function updateRows(ArrayList $rows): void
+    {
+        // Add one. Link and LinkTitle are optional.
+        $rows->push(ArrayData::create([
+            'Name' => 'warranty',
+            'Label' => 'Warranty',
+            'Lines' => ['Two years'],
+            'Link' => '/warranty',
+            'LinkTitle' => 'What is covered',
+            'Sort' => 45,
+        ]));
+        // Change, move and remove one. An order doesn't have every row.
+        if ($contact = $rows->find('Name', 'contact')) {
+            $contact->Lines = [$this->getOwner()->Order()->Email];
+            $contact->Sort = 5;
+        }
+        $rows->remove($rows->find('Name', 'notes'));
+    }
+}
+```
+
+| Row | Sort | |
+|---|---|---|
+| `delivery` | 10 | Method, chosen time, store |
+| `delivery-address` | 20 | |
+| `payment` | 30 | Only on the page; in the email it is under the total |
+| `contact` | 40 | |
+| `billing-address` | 50 | |
+| `gift` | 60, in the email 30 | |
+| `notes` | 70 | |
+
+Lines are plain text and are made safe for you. `updateSteps(ArrayList $steps)` does the same for "What happens next", each with a
+`Name` (`prepare`, `hand-over`) and a `Text`. On `OrderEmail` there are also `updateLineDetails(array &$details, OrderItem $item)`
+for text under a product, and `updateLink(string &$link)` for the address behind the button.
 
 ### Category and product card
 
@@ -394,10 +497,12 @@ Each part below appears only when its module is installed. Without the module th
 | silvershop-suite/food-information | Allergens, ingredients and nutrition on the product page |
 | silvershop-suite/shippability | Pickup-only notices on the product page and in the cart |
 | silvershop-suite/product-status | "Made to order" with the lead time on the product page |
-| silvershop-suite/downloads | "Digital download" on the product page |
+| silvershop-suite/downloads | "Digital download" on the product page, the links in the confirmation email |
 | silvershop-suite/usp | The shop's own selling points on the product page |
-| silvershop-suite/personalisation | Fields on the product page, and their details on cart, side cart and checkout lines |
-| silvershop-suite/order-confirmation | The page after ordering: thank you, payment being confirmed, failed or cancelled |
+| silvershop-suite/personalisation | Fields on the product page, and their details on cart, side cart and checkout lines and in the confirmation email |
+| silvershop-suite/order-confirmation | The page after ordering: thank you, payment being confirmed, failed or cancelled; in the confirmation email a button that works without signing in |
+| silvershop-suite/withdrawal | The right of withdrawal in the confirmation email, from 2.0 |
+| silvershop-suite/store-profile | The shop's logo, address and contact details in the confirmation email |
 | silvershop-suite/search | Search page with facets |
 | silvershop-suite/wishlist | Wishlist in the account and on the product page |
 | silvershop/comparison | Comparison page and tray |

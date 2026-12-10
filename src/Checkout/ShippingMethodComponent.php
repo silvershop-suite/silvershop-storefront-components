@@ -21,6 +21,12 @@ use SilverStripe\ORM\DataObject;
 use SilverStripe\Security\Security;
 use SilverStripe\SiteConfig\SiteConfig;
 
+// silvershop/shipping is optional. Without it this class must stay undeclared: the config manifest loads every class
+// on flush.
+if (!class_exists(ShippingCheckoutComponent::class)) {
+    return;
+}
+
 /**
  * The shipping method choice of silvershop/shipping in core's one-page checkout, while the checkout part is on (added
  * to the one-page form in _config/checkout.yml). Off, it adds nothing and checks nothing.

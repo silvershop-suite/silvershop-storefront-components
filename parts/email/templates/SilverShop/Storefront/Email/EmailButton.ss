@@ -1,0 +1,2 @@
+<%-- The order's page, also without an account. --%>
+<tr><td class="silvershop-pad" style="$SilverShopEmailStyle('action')"><table role="presentation" cellpadding="0" cellspacing="0" border="0" class="silvershop-button" style="$SilverShopEmailStyle('button-frame')"><tr><td class="silvershop-button" align="center" bgcolor="$SilverShopEmailColour('button')" style="$SilverShopEmailStyle('button')"><a href="$OrderLink" style="$SilverShopEmailStyle('button-link')"><%t SilverShop\Storefront.ConfirmationView "View the order" %></a></td></tr></table></td></tr>

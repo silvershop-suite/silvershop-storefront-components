@@ -1,0 +1,5 @@
+<%-- What happens next, only what is known for this order. --%>
+<tr><td class="silvershop-pad" style="$SilverShopEmailStyle('section')"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class="silvershop-frame" style="$SilverShopEmailStyle('frame')"><tr><td class="silvershop-box" style="$SilverShopEmailStyle('box')"><h2 class="silvershop-ink" style="$SilverShopEmailStyle('heading')"><%t SilverShop\Storefront.EmailNext "What happens next" %></h2>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="$SilverShopEmailStyle('steps')">
+<% loop $Steps %><tr><td width="40" valign="top" style="$SilverShopEmailStyle('step-mark')"><table role="presentation" cellpadding="0" cellspacing="0" border="0" style="$SilverShopEmailStyle('separate')"><tr><td class="silvershop-number" width="26" height="26" align="center" valign="middle" style="$SilverShopEmailStyle('number')">$Pos</td></tr></table></td><td class="silvershop-ink" valign="middle" style="$SilverShopEmailStyle('step')">$Text</td></tr>
+<% end_loop %></table></td></tr></table></td></tr>

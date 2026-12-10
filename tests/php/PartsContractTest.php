@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SilverShop\StorefrontComponents\Tests;
 
+use SilverShop\StorefrontComponents\Email\EmailStyles;
 use SilverStripe\Dev\SapphireTest;
 use SilverStripe\TemplateEngine\SSTemplateParser;
 use Symfony\Component\Yaml\Yaml;
@@ -23,9 +24,42 @@ class PartsContractTest extends SapphireTest
         foreach ($this->files('ss') as $path) {
             $source = (string) file_get_contents($path);
             $parser->compileString($source, $path);
-            $markup = (string) preg_replace('/<%--.*?--%>/s', '', $source);
-            $this->assertDoesNotMatchRegularExpression('/<(style|script)\b|\sstyle=/i', $markup, $path);
+            // An email has no stylesheet: see testEmailsTakeTheirStylesFromOnePlace().
+            if (!str_contains($path, '/parts/email/')) {
+                $markup = (string) preg_replace('/<%--.*?--%>/s', '', $source);
+                $this->assertDoesNotMatchRegularExpression('/<(style|script)\b|\sstyle=/i', $markup, $path);
+            }
         }
+    }
+
+    public function testEmailsTakeTheirStylesFromOnePlace(): void
+    {
+        $styles = EmailStyles::create()->styles();
+        $used = [];
+        foreach ($this->find(dirname(__DIR__, 2) . '/parts/email', 'ss') as $path) {
+            $markup = (string) preg_replace('/<%--.*?--%>/s', '', (string) file_get_contents($path));
+            $this->assertDoesNotMatchRegularExpression('/<(script|svg|link)\b/i', $markup, $path);
+            if (basename($path) !== 'EmailStyle.ss') {
+                $this->assertDoesNotMatchRegularExpression('/<style\b/i', $markup, $path);
+            }
+            preg_match_all('/\sstyle="([^"]*)"/', $markup, $attributes);
+            foreach ($attributes[1] as $attribute) {
+                $rest = (string) preg_replace("/<%.*?%>|\\\$SilverShopEmailStyle\('[a-z-]+'\)/", '', $attribute);
+                $this->assertSame('', $rest, $path);
+            }
+            preg_match_all("/SilverShopEmailStyle\('([a-z-]+)'\)/", $markup, $names);
+            foreach ($names[1] as $name) {
+                $this->assertArrayHasKey($name, $styles, $path);
+                $used[$name] = true;
+            }
+            preg_match_all('/<table\b[^>]*>/', $markup, $tables);
+            foreach ($tables[0] as $table) {
+                $this->assertStringContainsString('role="presentation"', $table, $path);
+            }
+        }
+        // In the sentence with the phone number and around a time.
+        $this->assertSame(['nowrap'], array_values(array_diff(array_keys($styles), array_keys($used))), 'not used');
+        $this->assertDoesNotMatchRegularExpression('/["\'&<>]/', implode('', $styles), 'they go in an attribute');
     }
 
     public function testTemplatesOnlyUseShopClasses(): void

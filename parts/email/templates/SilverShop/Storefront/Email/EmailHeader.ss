@@ -1,0 +1,2 @@
+<%-- The shop: its logo, or else its name. --%>
+<tr><td class="silvershop-pad silvershop-line" style="$SilverShopEmailStyle('header')"><a class="silvershop-ink" href="$Shop.Link" style="$SilverShopEmailStyle('brand')"><% if $Shop.Logo.URL %><img src="$Shop.Logo.URL" class="silvershop-logo"<% if $Shop.Logo.Width %> width="$Shop.Logo.Width"<% end_if %> alt="$Shop.Name" style="$SilverShopEmailStyle('logo')"><% else %>$Shop.Name<% end_if %></a></td></tr>

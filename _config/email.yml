@@ -1,0 +1,23 @@
+---
+Name: silvershop-storefront-components-email
+After:
+  - '#silvershop-extensions'
+---
+SilverShop\Model\Order:
+  extensions:
+    - SilverShop\StorefrontComponents\Email\OrderEmailExtension
+SilverStripe\Control\Email\MailerSubscriber:
+  extensions:
+    - SilverShop\StorefrontComponents\Email\EmailLogoExtension
+
+---
+Name: silvershop-storefront-components-email-preview
+Except:
+  environment: 'live'
+---
+# The confirmation email of every case, without sending it: dev/order-email. Administrators only, and not on a live site.
+SilverStripe\Dev\DevelopmentAdmin:
+  controllers:
+    order-email:
+      class: 'SilverShop\StorefrontComponents\Email\Preview\EmailPreviewController'
+      description: 'See the order confirmation email for every case, or for an order of the shop. Nothing is sent.'

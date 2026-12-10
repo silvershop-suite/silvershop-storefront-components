@@ -1,0 +1,2 @@
+<%-- A line with an amount: Label, Amount, Note, and IsOpen for what is still to pay. --%>
+<tr><td class="silvershop-ink" valign="top" style="$SilverShopEmailStyle('amount-label')"><% if $IsOpen %><strong>$Label</strong><% else %>$Label<% end_if %><% if $Note %> <span class="silvershop-muted" style="$SilverShopEmailStyle('note')">$Note</span><% end_if %></td><td class="silvershop-ink" valign="top" align="right" style="$SilverShopEmailStyle('amount')"><% if $IsOpen %><strong>$Amount</strong><% else %>$Amount<% end_if %></td></tr>

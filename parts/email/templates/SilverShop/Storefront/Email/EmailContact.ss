@@ -1,0 +1,1 @@
+<%-- The shop's address in the sentence of EmailQuestions. Scope: SilverShop\StorefrontComponents\Email\EmailShop. --%><a class="silvershop-link" href="$QuestionLink" style="$SilverShopEmailStyle('link')">$Email</a>

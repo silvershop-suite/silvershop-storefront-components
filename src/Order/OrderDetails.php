@@ -6,14 +6,17 @@ namespace SilverShop\StorefrontComponents\Order;
 
 use SilverShop\Model\Address;
 use SilverShop\Model\Order;
+use SilverShop\ORM\FieldType\ShopCurrency;
 use SilverStripe\Core\Convert;
 use SilverStripe\Core\Injector\Injectable;
+use SilverStripe\Model\ModelData;
 use SilverStripe\ORM\FieldType\DBField;
 use SilverStripe\ORM\FieldType\DBHTMLText;
 
 /**
- * What the customer filled in and chose, as plain lines of text: the same in the checkout's review and on the thank-you
- * page. What an optional module adds is read through its fields and methods, so nothing breaks without it.
+ * What the customer filled in and chose, as plain lines of text: the same in the checkout's review, on the thank-you
+ * page and in the confirmation email. What an optional module adds is read through its fields and methods, so nothing
+ * breaks without it.
  */
 class OrderDetails
 {
@@ -59,6 +62,28 @@ class OrderDetails
     }
 
     /**
+     * Where the order goes. Empty for one that is picked up.
+     *
+     * @return array<int, string>
+     */
+    public function deliveryAddress(Order $order): array
+    {
+        $address = $order->ShippingAddress();
+
+        return $address->exists() && !$this->isPickup($order) ? $this->address($address) : [];
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    public function billingAddress(Order $order): array
+    {
+        $address = $order->BillingAddress();
+
+        return $address->exists() ? $this->address($address) : [];
+    }
+
+    /**
      * The billing address is the delivery address, or a copy of it.
      */
     public function hasSameAddress(Order $order): bool
@@ -79,6 +104,42 @@ class OrderDetails
 
         // "09:00–12:00" stays on one line.
         return str_replace('–', "\u{2060}–\u{2060}", $moment);
+    }
+
+    /**
+     * The customer asked for delivery as soon as possible, instead of at a chosen time.
+     */
+    public function isAsap(Order $order): bool
+    {
+        return $order->hasMethod('IsAsapDelivery') && (bool) $order->IsAsapDelivery();
+    }
+
+    /**
+     * The customer picks the order up (silvershop-suite/click-and-collect).
+     */
+    public function isPickup(Order $order): bool
+    {
+        return $order->hasMethod('IsPickup') && (bool) $order->IsPickup();
+    }
+
+    /**
+     * The store's name and address, as safe HTML, when the order is picked up.
+     */
+    public function pickupStore(Order $order): string
+    {
+        return $this->isPickup($order) && $order->hasMethod('PickupLocationSummary')
+            ? trim((string) $order->PickupLocationSummary())
+            : '';
+    }
+
+    /**
+     * The chosen method of silvershop/shipping: Name and Description.
+     */
+    public function shippingMethod(Order $order): ?ModelData
+    {
+        $method = $order->hasMethod('ShippingMethod') ? $order->ShippingMethod() : null;
+
+        return $method && $method->exists() ? $method : null;
     }
 
     /**
@@ -113,6 +174,17 @@ class OrderDetails
         }
 
         return $lines ?: [_t('SilverShop\\Storefront.CheckoutReviewGiftYes', 'Yes, this is a gift')];
+    }
+
+    /**
+     * An amount in the notation of the shop, as plain text: it goes into a sentence.
+     */
+    public function money(float $amount): string
+    {
+        /** @var ShopCurrency $money */
+        $money = DBField::create_field(ShopCurrency::class, $amount);
+
+        return html_entity_decode(strip_tags($money->Nice()));
     }
 
     /**

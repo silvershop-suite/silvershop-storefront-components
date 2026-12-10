@@ -57,6 +57,8 @@
         "silvershop-suite/usp": "The shop's own selling points on the product page.",
         "silvershop-suite/personalisation": "Fields on the product page, and their details on cart and checkout lines.",
         "silvershop-suite/order-confirmation": "The page after ordering: thank you, payment being confirmed, failed or cancelled.",
+        "silvershop-suite/withdrawal": "The right of withdrawal in the confirmation email (2.0 or later).",
+        "silvershop-suite/store-profile": "The shop's logo, address and contact details in the confirmation email.",
         "silvershop-suite/food-information": "Allergens, ingredients and nutrition on the product page.",
         "silvershop/comparison": "Product comparison page and tray.",
         "silvershop/stock": "Sold out and how many are left, on the product page and cards.",
