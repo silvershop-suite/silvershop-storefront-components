@@ -19,7 +19,7 @@
             <% loop $Choices %>
                 <label class="silvershop-ui-chip<% if $IsSoldOut %> silvershop-ui-chip--off<% end_if %>">
                     <input class="silvershop-ui-chip__input" type="radio" name="$Up.Name" id="$ID" value="$Value" required<% if $IsChosen %> checked<% end_if %>>
-                    <span class="silvershop-ui-chip__name">$Title</span>
+                    <span class="silvershop-ui-chip__name"><% if $Swatch %><% include SilverShop/Storefront/Swatch Colour=$Swatch %><% end_if %>$Title</span>
                     <% if $Note %><span class="silvershop-ui-chip__note">$Note</span><% end_if %>
                 </label>
             <% end_loop %>

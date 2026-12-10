@@ -9,7 +9,9 @@ use SilverShop\Model\Variation\AttributeType;
 use SilverShop\Model\Variation\AttributeValue;
 use SilverShop\Model\Variation\Variation;
 use SilverShop\Page\Product;
+use SilverShop\StorefrontComponents\Card\ProductStatus;
 use SilverShop\StorefrontComponents\Card\Stock;
+use SilverShop\StorefrontComponents\Card\Swatches;
 use SilverStripe\ORM\FieldType\DBCurrency;
 use SilverStripe\ORM\FieldType\DBField;
 
@@ -42,6 +44,11 @@ final class ProductChoices
      */
     private array $variations = [];
 
+    /**
+     * @var array<int, string>|null
+     */
+    private ?array $swatches = null;
+
     private function __construct(Product $product)
     {
         if (!$product->hasExtension(ProductVariationsExtension::class)) {
@@ -55,11 +62,14 @@ final class ProductChoices
         $found = [];
         $used = [];
         // Core's own order: of two variations with the same values core sells the first.
-        $variations = Variation::get()->filter('ProductID', $product->ID)->eagerLoad('AttributeValues', 'Image');
+        $variations = array_values(
+            Variation::get()->filter('ProductID', $product->ID)->eagerLoad('AttributeValues', 'Image')->toArray()
+        );
+        ProductStatus::of($product)->setVariations($variations);
         foreach ($variations as $variation) {
             // The product is already here: without this each variation looks it up for its price.
             $variation->setComponent('Product', $product);
-            $canPurchase = $variation->canPurchase();
+            $canPurchase = ProductStatus::of($variation)->canPurchase();
             if (!$canPurchase && !(Stock::isSoldOut($variation) && $variation->sellingPrice() > 0)) {
                 continue;
             }
@@ -106,6 +116,16 @@ final class ProductChoices
     public function values(int $option): array
     {
         return $this->values[$option] ?? [];
+    }
+
+    /**
+     * The colours of the values that have one (silvershop-suite/colors), by the ID of the value.
+     *
+     * @return array<int, string>
+     */
+    public function swatches(): array
+    {
+        return $this->swatches ??= Swatches::of(array_merge(...array_values($this->values)));
     }
 
     /**
@@ -161,6 +181,20 @@ final class ProductChoices
     public function hasPriceRange(): bool
     {
         return $this->lowestPrice() !== $this->highestPrice();
+    }
+
+    /**
+     * Whether a variation is on sale with its old price (see {@see ProductStatus::oldPrice()}).
+     */
+    public function hasOldPrices(): bool
+    {
+        foreach ($this->variations as $row) {
+            if (ProductStatus::of($row['variation'])->oldPrice() !== null) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     public static function price(float $amount): DBCurrency

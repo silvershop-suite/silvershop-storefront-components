@@ -1,0 +1,307 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SilverShop\StorefrontComponents\Card;
+
+use SilverShop\Currency\CurrencyService;
+use SilverShop\Discounts\Model\SpecificPrice;
+use SilverShop\Extension\ProductVariationsExtension;
+use SilverShop\Extension\ShopConfigExtension;
+use SilverShop\Model\Variation\Variation;
+use SilverShop\Page\Product;
+use SilverStripe\Core\Injector\Injector;
+use SilverStripe\Model\ArrayData;
+use SilverStripe\ORM\DataList;
+use SilverStripe\ORM\FieldType\DBDate;
+
+/**
+ * What there is to say about a product or variation besides its price: sold out, made to order, only a few left, on
+ * sale, pickup only, digital. The rules are here once, for the product card and the product page.
+ *
+ * Every fact comes from the data of an optional module; without the module there is nothing to say. Nothing depends on
+ * the visitor, so it can be cached. A product that isn't for sale has no facts.
+ */
+final class ProductStatus
+{
+    public const SOLD_OUT = 'sold-out';
+
+    public const MADE_TO_ORDER = 'made-to-order';
+
+    public const LOW_STOCK = 'low-stock';
+
+    public const SALE = 'sale';
+
+    public const PICKUP_ONLY = 'pickup-only';
+
+    public const DIGITAL = 'digital';
+
+    /**
+     * @var \WeakMap<Product|Variation, self>|null
+     */
+    private static ?\WeakMap $statuses = null;
+
+    private ?bool $canPurchase = null;
+
+    /**
+     * @var array<string, ArrayData|null>
+     */
+    private array $facts = [];
+
+    /**
+     * @var list<Variation>|null
+     */
+    private ?array $variations = null;
+
+    private function __construct(private readonly Product|Variation $buyable)
+    {
+    }
+
+    public static function of(Product|Variation $buyable): self
+    {
+        self::$statuses ??= new \WeakMap();
+
+        return self::$statuses[$buyable] ??= new self($buyable);
+    }
+
+    /**
+     * One of the facts above, or null: Type, Label (a few words, for a badge) and Text (the label with its details).
+     */
+    public function fact(string $type): ?ArrayData
+    {
+        if (!array_key_exists($type, $this->facts)) {
+            $isForSale = $this->canPurchase();
+            $this->facts[$type] = match (true) {
+                $type === self::SOLD_OUT => $this->soldOut(),
+                $type === self::MADE_TO_ORDER && $isForSale => $this->madeToOrder(),
+                $type === self::LOW_STOCK && $isForSale => $this->lowStock(),
+                $type === self::SALE && $isForSale => $this->sale(),
+                $type === self::PICKUP_ONLY && ($isForSale || $this->isSoldOut()) => $this->pickupOnly(),
+                $type === self::DIGITAL && ($isForSale || $this->isSoldOut()) => $this->digital(),
+                default => null,
+            };
+        }
+
+        return $this->facts[$type];
+    }
+
+    public function canPurchase(): bool
+    {
+        return $this->canPurchase ??= (bool) $this->buyable->canPurchase();
+    }
+
+    /**
+     * Whether stock (silvershop/stock) is why it can't be bought. What isn't for sale, or not now, is not sold out.
+     */
+    public function isSoldOut(): bool
+    {
+        if ($this->canPurchase()) {
+            return false;
+        }
+        if ($this->buyable instanceof Variation) {
+            return Stock::isSoldOut($this->buyable);
+        }
+        if (!$this->buyable->AllowPurchase || !Product::config()->get('global_allow_purchase')) {
+            return false;
+        }
+        foreach ($this->variations() ?: [$this->buyable] as $buyable) {
+            if (!Stock::isSoldOut($buyable)) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * What it costs without the reduction. Null when it isn't on sale, when the shop doesn't show old prices, in
+     * another currency than the shop's own, and for a product whose variations differ.
+     */
+    public function oldPrice(): ?float
+    {
+        if (!CardPart::config()->get('show_old_price') || !$this->fact(self::SALE)) {
+            return null;
+        }
+        $currency = Injector::inst()->get(CurrencyService::class)->getActiveCurrency();
+        if ($currency !== ShopConfigExtension::get_site_currency()) {
+            return null;
+        }
+        if ($this->variations() === []) {
+            return $this->regularPrice();
+        }
+
+        $prices = [];
+        foreach ($this->variations() as $variation) {
+            $old = self::of($variation)->oldPrice();
+            $prices[$variation->sellingPrice() . '/' . $old] = $old;
+        }
+
+        return count($prices) === 1 ? reset($prices) : null;
+    }
+
+    /**
+     * Who has the variations already passes them on, so nothing is asked twice.
+     *
+     * @param list<Variation> $variations
+     */
+    public function setVariations(array $variations): void
+    {
+        $this->variations = $variations;
+    }
+
+    /**
+     * @return list<Variation>
+     */
+    private function variations(): array
+    {
+        return $this->variations ??= $this->buyable instanceof Product
+            && $this->buyable->hasExtension(ProductVariationsExtension::class)
+                ? array_values($this->buyable->Variations()->toArray())
+                : [];
+    }
+
+    private function soldOut(): ?ArrayData
+    {
+        return $this->isSoldOut()
+            ? $this->describe(self::SOLD_OUT, _t('SilverShop\Storefront.SoldOut', 'Sold out'))
+            : null;
+    }
+
+    /**
+     * silvershop-suite/product-status, in the shop's own words.
+     */
+    private function madeToOrder(): ?ArrayData
+    {
+        $status = $this->ask('getProductStatusBadge');
+        if (!$status) {
+            return null;
+        }
+        $details = (string) $status->LeadTime;
+        $date = $status->ExpectedDate;
+        if ($details === '' && $date instanceof DBDate && $date->InFuture()) {
+            $details = _t('SilverShop\Storefront.ProductExpected', 'expected {date}', ['date' => $date->Long()]);
+        }
+
+        return $this->describe(self::MADE_TO_ORDER, (string) $status->Label, $details);
+    }
+
+    /**
+     * silvershop/stock. Not for what is made to order or downloaded: that doesn't run out.
+     */
+    private function lowStock(): ?ArrayData
+    {
+        $threshold = (int) CardPart::config()->get('low_stock_threshold');
+        if ($threshold <= 0 || $this->fact(self::MADE_TO_ORDER) || $this->fact(self::DIGITAL)) {
+            return null;
+        }
+        $left = 0;
+        foreach ($this->variations() ?: [$this->buyable] as $buyable) {
+            $number = Stock::left($buyable);
+            if ($number === null) {
+                return null;
+            }
+            $left += $number;
+        }
+
+        return $left > 0 && $left <= $threshold
+            ? $this->describe(self::LOW_STOCK, _t(
+                'SilverShop\Storefront.ProductLowStock',
+                'Only {count} left|Only {count} left',
+                ['count' => $left]
+            ))
+            : null;
+    }
+
+    private function sale(): ?ArrayData
+    {
+        $isOnSale = false;
+        foreach ($this->variations() as $variation) {
+            $isOnSale = $isOnSale || self::of($variation)->fact(self::SALE);
+        }
+
+        return $isOnSale || ($this->variations() === [] && $this->isReduced())
+            ? $this->describe(self::SALE, _t('SilverShop\Storefront.ProductSale', 'Sale'))
+            : null;
+    }
+
+    /**
+     * A lower price for everybody now (silvershop/discounts with its specific prices). Not discounts' own IsReduced():
+     * that also counts the price of one customer group and another currency, and misses a variation without a price of
+     * its own.
+     */
+    private function isReduced(): bool
+    {
+        if (!$this->buyable->hasMethod('SpecificPrices')) {
+            return false;
+        }
+        /** @var DataList<SpecificPrice> $prices */
+        $prices = $this->ask('SpecificPrices');
+
+        return SpecificPrice::filter($prices->filter('Price:LessThan', $this->regularPrice()))->exists();
+    }
+
+    /**
+     * In the shop's own currency.
+     */
+    private function regularPrice(): float
+    {
+        if ($this->buyable instanceof Product) {
+            return (float) $this->buyable->BasePrice;
+        }
+        $price = (float) $this->buyable->Price;
+        $product = $this->buyable->Product();
+
+        return $price > 0 && !$product->PriceVariationsFromBase ? $price : (float) $product->BasePrice;
+    }
+
+    /**
+     * silvershop-suite/shippability, with the shop's own reason.
+     */
+    private function pickupOnly(): ?ArrayData
+    {
+        return $this->ask('IsPickupOnly')
+            ? $this->describe(
+                self::PICKUP_ONLY,
+                _t('SilverShop\Shippability.PickupOnly', 'In-store pickup only'),
+                (string) $this->ask('getPickupOnlyReason')
+            )
+            : null;
+    }
+
+    /**
+     * silvershop-suite/downloads.
+     */
+    private function digital(): ?ArrayData
+    {
+        return $this->ask('isDigital')
+            ? $this->describe(self::DIGITAL, _t('SilverShop\Storefront.DigitalDownload', 'Digital download'))
+            : null;
+    }
+
+    private function describe(string $type, string $label, string $details = ''): ArrayData
+    {
+        return ArrayData::create([
+            'Type' => $type,
+            'Label' => $label,
+            'Text' => match (true) {
+                $details === '' => $label,
+                // A module's default text often says the same first.
+                str_starts_with($details, $label) => $details,
+                default => $label . ': ' . $details,
+            },
+        ]);
+    }
+
+    /**
+     * What a method of an optional module answers, on the variation or else its product; null without that module.
+     */
+    private function ask(string $method): mixed
+    {
+        if ($this->buyable->hasMethod($method)) {
+            return $this->buyable->{$method}();
+        }
+        $product = $this->buyable instanceof Variation ? $this->buyable->Product() : null;
+
+        return $product?->hasMethod($method) ? $product->{$method}() : null;
+    }
+}

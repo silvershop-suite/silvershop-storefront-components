@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SilverShop\StorefrontComponents\Card;
 
+use SilverStripe\Core\Config\Config;
 use SilverStripe\ORM\DataObject;
 
 /**
@@ -12,6 +13,8 @@ use SilverStripe\ORM\DataObject;
  */
 final class Stock
 {
+    private const EXTENSION = 'SilverShop\Stock\Extensions\ProductStockExtension';
+
     public static function isSoldOut(DataObject $buyable): bool
     {
         return self::isAvailable($buyable) === false;
@@ -20,6 +23,25 @@ final class Stock
     public static function isInStock(DataObject $buyable): bool
     {
         return self::isAvailable($buyable) === true;
+    }
+
+    /**
+     * How many there are. Null when the stock isn't kept or has no end, and when the shop goes on selling without any.
+     */
+    public static function left(DataObject $buyable): ?int
+    {
+        if (
+            !$buyable->hasMethod('getWarehouseStock')
+            || !$buyable->hasMethod('getWarehouseStockQuantity')
+            || !$buyable->hasMethod('hasWarehouseWithUnlimitedStock')
+            || $buyable->hasWarehouseWithUnlimitedStock()
+            || Config::inst()->get(self::EXTENSION, 'allow_out_of_stock_purchase')
+        ) {
+            return null;
+        }
+        $quantity = (int) $buyable->getWarehouseStockQuantity();
+
+        return $quantity > 0 || $buyable->getWarehouseStock()?->exists() ? max(0, $quantity) : null;
     }
 
     private static function isAvailable(DataObject $buyable): ?bool

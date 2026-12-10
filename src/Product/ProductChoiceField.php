@@ -27,6 +27,11 @@ class ProductChoiceField extends OptionsetField
     private array $soldOut = [];
 
     /**
+     * @var array<int, string> by value
+     */
+    private array $swatches = [];
+
+    /**
      * @param array<int, string> $prices by value
      */
     public function setPrices(array $prices): static
@@ -46,6 +51,16 @@ class ProductChoiceField extends OptionsetField
         return $this;
     }
 
+    /**
+     * @param array<int, string> $swatches by value
+     */
+    public function setSwatches(array $swatches): static
+    {
+        $this->swatches = $swatches;
+
+        return $this;
+    }
+
     public function IsList(): bool
     {
         return count($this->getSource()) > (int) ProductPart::config()->get('max_buttons');
@@ -53,7 +68,7 @@ class ProductChoiceField extends OptionsetField
 
     /**
      * Each value with its ID, Value, Title, Note ("Sold out", or the price when that depends on this option),
-     * IsSoldOut and IsChosen.
+     * Swatch (a colour), IsSoldOut and IsChosen.
      *
      * @return ArrayList<ArrayData>
      */
@@ -69,6 +84,7 @@ class ProductChoiceField extends OptionsetField
                 'Note' => $isSoldOut
                     ? _t('SilverShop\Storefront.SoldOut', 'Sold out')
                     : ($this->prices[$value] ?? ''),
+                'Swatch' => $this->swatches[$value] ?? '',
                 'IsSoldOut' => $isSoldOut,
                 'IsChosen' => (string) $value === (string) $this->getValue(),
             ]));

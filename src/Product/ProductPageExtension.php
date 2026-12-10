@@ -8,7 +8,9 @@ use SilverShop\Currency\CurrencyService;
 use SilverShop\Forms\VariationForm;
 use SilverShop\Page\Product;
 use SilverShop\Page\ProductController;
+use SilverShop\StorefrontComponents\Card\ProductStatus;
 use SilverShop\StorefrontComponents\Card\Stock;
+use SilverShop\StorefrontComponents\Card\Swatches;
 use SilverShop\StorefrontComponents\View\ComponentsTemplateGlobals;
 use SilverStripe\Control\Director;
 use SilverStripe\Core\Extension;
@@ -16,6 +18,7 @@ use SilverStripe\Core\Injector\Injector;
 use SilverStripe\Model\ArrayData;
 use SilverStripe\Model\List\ArrayList;
 use SilverStripe\ORM\FieldType\DBCurrency;
+use SilverStripe\ORM\FieldType\DBField;
 use SilverStripe\View\Requirements;
 
 /**
@@ -58,8 +61,8 @@ class ProductPageExtension extends Extension
     }
 
     /**
-     * State ('for-sale', 'sold-out' or 'not-for-sale'), HasPrice, Price, IsFrom (there are higher prices too), Images,
-     * Code and Data (for search engines, or null).
+     * State ('for-sale', 'sold-out' or 'not-for-sale'), HasPrice, Price, IsFrom (there are higher prices too), OldPrice
+     * (or null) and HasOldPrices (also after a choice), Images, Code and Data (for search engines, or null).
      */
     public function SilverShopProduct(): ArrayData
     {
@@ -68,13 +71,116 @@ class ProductPageExtension extends Extension
         return $this->pages[$this->getOwner()] ??= $this->describe();
     }
 
+    /**
+     * The blocks of {@see ProductPart} in one place of the page that have something to show: Name and HTML.
+     *
+     * @return ArrayList<ArrayData>
+     */
+    public function SilverShopProductBlocks(string $place): ArrayList
+    {
+        return ProductBlocks::of($this->getOwner())->in($place);
+    }
+
+    /**
+     * Whether a block is on this page, for a link to it.
+     */
+    public function SilverShopProductHasBlock(string $name): bool
+    {
+        return ProductBlocks::of($this->getOwner())->html($name) !== '';
+    }
+
+    /**
+     * One of the facts of {@see ProductStatus}, for the block of that name: Type, Text and DependsOnChoice. Without a
+     * Text it is only true for some of the variations: the script shows it after the choice.
+     */
+    public function SilverShopProductFact(string $type): ?ArrayData
+    {
+        if ($this->SilverShopProduct()->State === self::NOT_FOR_SALE) {
+            return null;
+        }
+        /** @var Product $product */
+        $product = $this->getOwner()->data();
+        $facts = ProductFacts::of($product);
+        $text = $facts->onOpening($type);
+        $dependsOnChoice = $this->SilverShopProduct()->State === self::FOR_SALE && $facts->dependsOnChoice($type);
+
+        return $text === '' && !$dependsOnChoice ? null : ArrayData::create([
+            'Type' => $type,
+            'Text' => $text,
+            'DependsOnChoice' => $dependsOnChoice,
+        ]);
+    }
+
+    /**
+     * The colours the product is made of (silvershop-suite/colors): Name and Swatch. Empty when the customer chooses a
+     * colour: those are in the form.
+     *
+     * @return ArrayList<ArrayData>
+     */
+    public function SilverShopProductColours(): ArrayList
+    {
+        /** @var Product $product */
+        $product = $this->getOwner()->data();
+        $list = ArrayList::create();
+        if (!$product->hasMethod('Colours') || ProductChoices::of($product)->swatches() !== []) {
+            return $list;
+        }
+        $colours = $product->Colours()->toArray();
+        $swatches = Swatches::of($colours);
+        foreach ($colours as $colour) {
+            $list->push(ArrayData::create([
+                'Name' => (string) $colour->Value,
+                'Swatch' => $swatches[(int) $colour->ID] ?? '',
+            ]));
+        }
+
+        return $list;
+    }
+
+    /**
+     * Variations with other ingredients or allergens than the product (silvershop-suite/food-information): Name and
+     * HTML, the module's own.
+     *
+     * @return ArrayList<ArrayData>
+     */
+    public function SilverShopProductVariationFood(): ArrayList
+    {
+        /** @var Product $product */
+        $product = $this->getOwner()->data();
+        $choices = ProductChoices::of($product);
+        $list = ArrayList::create();
+        foreach ($choices->variations() as $row) {
+            $variation = $row['variation'];
+            $food = $variation->getField('OwnFoodInformation') && $variation->hasMethod('FoodInformation')
+                ? (string) $variation->FoodInformation()
+                : '';
+            if ($food === '') {
+                continue;
+            }
+            $names = [];
+            foreach ($row['values'] as $option => $value) {
+                $names[] = (string) $choices->values($option)[$value]->Value;
+            }
+            // The module's markup has an ID, and here it is more than once on the page.
+            $food = str_replace('food-information-title', 'food-information-title-' . $variation->ID, $food);
+            $list->push(ArrayData::create([
+                'Name' => implode(', ', $names),
+                'HTML' => DBField::create_field('HTMLFragment', $food),
+            ]));
+        }
+
+        return $list;
+    }
+
     private function describe(): ArrayData
     {
         /** @var Product $product */
         $product = $this->getOwner()->data();
+        // First: it shares the variations with the card.
+        $allChoices = ProductChoices::of($product);
         $card = $product->SilverShopCard();
         $choices = is_a($this->getOwner()->getFormClass(), VariationForm::class, true)
-            ? ProductChoices::of($product)
+            ? $allChoices
             : null;
 
         $state = match (true) {
@@ -85,6 +191,7 @@ class ProductPageExtension extends Extension
         $hasPrice = $card->HasPrice && !($state === self::FOR_SALE && $product->getField('VariableAmount'));
         $price = $choices?->exist() ? ProductChoices::price($choices->lowestPrice()) : $card->Price;
         $highest = $choices?->exist() ? ProductChoices::price($choices->highestPrice()) : $price;
+        $oldPrice = ProductStatus::of($choices?->onlyVariation() ?? $product)->oldPrice();
 
         return ArrayData::create([
             'State' => $state,
@@ -92,6 +199,8 @@ class ProductPageExtension extends Extension
             'HasPrice' => $hasPrice,
             'Price' => $price,
             'IsFrom' => $choices?->exist() ? $choices->hasPriceRange() : $card->IsFrom,
+            'OldPrice' => $oldPrice === null ? null : ProductChoices::price($oldPrice),
+            'HasOldPrices' => $oldPrice !== null || $choices?->hasOldPrices(),
             'Images' => ProductImages::of($product)->list(),
             'Code' => (string) ($choices?->onlyVariation()?->InternalItemID ?: $product->InternalItemID),
             'Data' => $hasPrice && $state !== self::NOT_FOR_SALE

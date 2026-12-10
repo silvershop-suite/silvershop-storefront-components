@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace SilverShop\StorefrontComponents\Card;
 
-use SilverShop\Extension\ProductVariationsExtension;
 use SilverShop\Page\Product;
 use SilverShop\Page\ProductController;
 use SilverStripe\CMS\Controllers\ModelAsController;
 use SilverStripe\Core\Extension;
+use SilverStripe\i18n\i18n;
 use SilverStripe\Model\ArrayData;
 use SilverStripe\ORM\DataObject;
 use SilverStripe\ORM\FieldType\DBField;
@@ -25,8 +25,6 @@ class ProductCardExtension extends Extension
 
     public const ACTION_CHOOSE = 'choose';
 
-    public const BADGE_SOLD_OUT = 'sold-out';
-
     /**
      * Per product: all products share one extension object.
      *
@@ -36,13 +34,35 @@ class ProductCardExtension extends Extension
 
     /**
      * HasPrice, Price and IsFrom (the variations have different prices), CanPurchase, Action ('add', 'choose' or '')
-     * and Badge (null, or its Type and Label).
+     * and Badge (null, or its Type and Label: see {@see ProductStatus}).
      */
     public function SilverShopCard(): ArrayData
     {
         $this->cards ??= new \WeakMap();
 
         return $this->cards[$this->getOwner()] ??= $this->describe();
+    }
+
+    /**
+     * The stars of silvershop-suite/reviews: Value ("4.6"), Filled (how wide that is when a star is 24 wide) and Count.
+     * Null without an approved review.
+     */
+    public function SilverShopRating(): ?ArrayData
+    {
+        $product = $this->getOwner();
+        $count = $this->ask($product, 'ReviewsEnabled') === false ? 0 : (int) $this->ask($product, 'RatingCount');
+        $average = $count > 0 ? (float) $this->ask($product, 'AverageRating') : 0.0;
+        if ($average <= 0) {
+            return null;
+        }
+        $format = new \NumberFormatter(i18n::get_locale(), \NumberFormatter::DECIMAL);
+        $format->setAttribute(\NumberFormatter::MAX_FRACTION_DIGITS, 1);
+
+        return ArrayData::create([
+            'Value' => (string) $format->format($average),
+            'Filled' => (int) round(min(5, $average) * 24),
+            'Count' => $count,
+        ]);
     }
 
     private function describe(): ArrayData
@@ -52,7 +72,8 @@ class ProductCardExtension extends Extension
         $range = $product->hasMethod('PriceRange') ? $product->PriceRange() : null;
         $price = $range ? $range->Min : DBField::create_field('Currency', $product->sellingPrice());
         $hasPrice = (float) $price->getValue() > 0 || (bool) Product::config()->get('allow_zero_price');
-        $canPurchase = $product->canPurchase();
+        $status = ProductStatus::of($product);
+        $canPurchase = $status->canPurchase();
 
         return ArrayData::create([
             'HasPrice' => $hasPrice,
@@ -60,9 +81,7 @@ class ProductCardExtension extends Extension
             'IsFrom' => $range && $range->HasRange,
             'CanPurchase' => $canPurchase,
             'Action' => $canPurchase ? $this->action() : '',
-            'Badge' => !$canPurchase && $hasPrice && $this->isSoldOut()
-                ? $this->badge(self::BADGE_SOLD_OUT, _t('SilverShop\Storefront.SoldOut', 'Sold out'))
-                : null,
+            'Badge' => $hasPrice ? $status->fact(ProductStatus::SOLD_OUT) : null,
         ]);
     }
 
@@ -95,33 +114,6 @@ class ProductCardExtension extends Extension
 
         return !$controller instanceof ProductController
             || !in_array($controller->getFormClass(), (array) CardPart::config()->get('plain_forms'), true);
-    }
-
-    /**
-     * Whether stock (silvershop/stock) is why the product can't be bought. A product that isn't for sale, or not now,
-     * is not sold out.
-     */
-    private function isSoldOut(): bool
-    {
-        $product = $this->getOwner();
-        if (!$product->AllowPurchase || !Product::config()->get('global_allow_purchase')) {
-            return false;
-        }
-        $variations = $product->hasExtension(ProductVariationsExtension::class)
-            ? $product->Variations()->toArray()
-            : [];
-        foreach ($variations ?: [$product] as $buyable) {
-            if (!Stock::isSoldOut($buyable)) {
-                return false;
-            }
-        }
-
-        return true;
-    }
-
-    private function badge(string $type, string $label): ArrayData
-    {
-        return ArrayData::create(['Type' => $type, 'Label' => $label]);
     }
 
     /**

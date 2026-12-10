@@ -21,9 +21,12 @@
   --silvershop-line: color-mix(in srgb, currentColor 16%, transparent);
   --silvershop-line-strong: color-mix(in srgb, currentColor 55%, transparent);
   --silvershop-tint: color-mix(in srgb, currentColor 5%, transparent);
+  /* over a photo: must let it through, also on a site whose own tint doesn't */
+  --silvershop-photo-tint: color-mix(in srgb, currentColor 5%, transparent);
   --silvershop-good: var(--bs-success, #1d7a46);
   --silvershop-bad: var(--bs-danger, #b3261e);
   --silvershop-warning: #9a6700;
+  --silvershop-star: #b87900;
   --silvershop-good-text: color-mix(in srgb, var(--silvershop-good) 80%, var(--silvershop-ink));
   --silvershop-bad-text: color-mix(in srgb, var(--silvershop-bad) 80%, var(--silvershop-ink));
   --silvershop-radius: var(--bs-border-radius, 6px);
@@ -469,6 +472,54 @@
   font-size: calc(var(--silvershop-unit) * 0.8125);
   font-weight: 600;
   line-height: 1.2;
+}
+
+:where(.silvershop-ui) .silvershop-ui-badge[hidden] {
+  display: none;
+}
+
+:where(.silvershop-ui) .silvershop-ui-badge--sale {
+  background: var(--silvershop-bad);
+  color: #fff;
+}
+
+/* Rating: a row of stars, filled up to the average */
+:where(.silvershop-ui) .silvershop-ui-rating {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 0.35em;
+}
+
+:where(.silvershop-ui) .silvershop-ui-rating__stars {
+  width: 5.75em;
+  height: 1.15em;
+  flex: none;
+  /* the first star starts where the text does */
+  margin-inline-start: -0.15em;
+}
+
+:where(.silvershop-ui) .silvershop-ui-rating__empty { fill: var(--silvershop-line); }
+:where(.silvershop-ui) .silvershop-ui-rating__filled { fill: var(--silvershop-star); }
+
+:where(.silvershop-ui) .silvershop-ui-rating__value {
+  font-weight: 600;
+}
+
+/* Swatch: a dot in the colour whose name is beside it. The line keeps white visible on white */
+:where(.silvershop-ui) :has(> .silvershop-ui-swatch) {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+}
+
+:where(.silvershop-ui) .silvershop-ui-swatch {
+  width: 1em;
+  height: 1em;
+  flex: none;
+  overflow: visible;
+  stroke: var(--silvershop-line-strong);
+  stroke-width: 1;
 }
 
 /* Message */

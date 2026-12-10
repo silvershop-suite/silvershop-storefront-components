@@ -1,6 +1,7 @@
 /**
- * Product page: the price, photo, code and button follow the chosen size or colour, plus and minus for the quantity, and
- * photos that enlarge. Without this script the same choices can be made and bought; the server checks them either way.
+ * Product page: the price, photo, code, button and the lines below it (how many are left) follow the chosen size or
+ * colour, plus and minus for the quantity, and photos that enlarge. Without this script the same choices can be made and
+ * bought; the server checks them either way.
  *
  * The prices and texts come from the server (data-silvershop-product-variations on the form), none of it is about the visitor.
  */
@@ -134,6 +135,13 @@ function setUpChoices(form, announce, showPhoto) {
   const prices = [...product.querySelectorAll('[data-silvershop-product-price]')];
   const code = find('[data-silvershop-product-code]');
   const productCode = code ? code.textContent : '';
+  const oldPrice = find('[data-silvershop-product-old-price]');
+  const productOldPrice = oldPrice && !oldPrice.hidden ? oldPriceValue(oldPrice).textContent : '';
+  // What depends on the choice, like how many are left; with what is true for the product as a whole.
+  const facts = [...product.querySelectorAll('[data-silvershop-product-fact]')].map((element) => {
+    const text = element.querySelector('[data-silvershop-product-fact-text]') || element;
+    return { element, text, type: element.dataset.silvershopProductFact, productText: text.textContent.trim() };
+  });
 
   const chosen = () => choices.map((choice) => Number(choice.querySelector('input:checked, select')?.value) || 0);
   const withValues = (values) => variations.filter((variation) => (
@@ -166,6 +174,20 @@ function setUpChoices(form, announce, showPhoto) {
     });
   };
 
+  const showOldPrice = (price) => {
+    if (!oldPrice) return;
+    oldPrice.hidden = !price;
+    oldPriceValue(oldPrice).textContent = price;
+  };
+
+  const showFacts = (textOf) => {
+    facts.forEach((fact) => {
+      const text = textOf(fact) || '';
+      fact.element.hidden = !text;
+      fact.text.textContent = text;
+    });
+  };
+
   const showState = (state) => {
     buy.hidden = state !== '';
     form.querySelectorAll('[data-silvershop-product-unavailable]').forEach((element) => {
@@ -181,6 +203,8 @@ function setUpChoices(form, announce, showPhoto) {
     showPrice(matches);
     showState(isComplete ? stateOf(matches) : '');
     if (code) code.textContent = (isComplete && matches[0]?.code) || productCode;
+    showOldPrice(isComplete ? matches[0]?.oldPrice || '' : productOldPrice);
+    showFacts(isComplete ? ({ type }) => matches[0]?.facts?.[type] : ({ productText }) => productText);
     return matches;
   };
 
@@ -193,6 +217,7 @@ function setUpChoices(form, announce, showPhoto) {
     const parts = [
       ...prices.filter((element) => !element.hidden),
       ...form.querySelectorAll('[data-silvershop-product-unavailable]:not([hidden])'),
+      ...facts.map(({ element }) => element).filter((element) => !element.hidden),
     ];
     announce(parts.map((element) => element.textContent.replace(/\s+/g, ' ').trim()).join('. '));
   });
@@ -200,6 +225,10 @@ function setUpChoices(form, announce, showPhoto) {
   // Back to this page: the browser may have kept the choices.
   window.addEventListener('pageshow', update);
   update();
+}
+
+function oldPriceValue(oldPrice) {
+  return oldPrice.querySelector('[data-silvershop-product-old-price-value]');
 }
 
 function markValue(input, state, labels) {

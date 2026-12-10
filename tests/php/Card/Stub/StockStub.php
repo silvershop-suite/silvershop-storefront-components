@@ -19,6 +19,8 @@ class StockStub extends Extension implements TestOnly
      */
     public static array $stock = [];
 
+    public static bool $isUnlimited = false;
+
     public function getWarehouseStock(): ArrayList
     {
         $stock = self::$stock[$this->getOwner()->InternalItemID] ?? null;
@@ -29,6 +31,16 @@ class StockStub extends Extension implements TestOnly
     public function hasAvailableStock(int $require = 1): bool
     {
         return (self::$stock[$this->getOwner()->InternalItemID] ?? 0) >= $require;
+    }
+
+    public function getWarehouseStockQuantity(): int
+    {
+        return self::$stock[$this->getOwner()->InternalItemID] ?? 0;
+    }
+
+    public function hasWarehouseWithUnlimitedStock(): bool
+    {
+        return self::$isUnlimited;
     }
 
     public function canPurchase(mixed $member = null, int $quantity = 1): bool

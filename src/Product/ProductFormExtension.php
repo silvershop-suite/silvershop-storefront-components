@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace SilverShop\StorefrontComponents\Product;
 
+use SilverShop\Discounts\Form\GiftVoucherAmountField;
 use SilverShop\Forms\AddProductForm;
 use SilverShop\Forms\VariationForm;
 use SilverShop\Model\Variation\AttributeType;
 use SilverShop\Page\CartPageController;
 use SilverShop\Page\Product;
+use SilverShop\StorefrontComponents\Card\ProductStatus;
 use SilverShop\StorefrontComponents\Form\FormErrors;
 use SilverStripe\CMS\Controllers\ContentController;
 use SilverStripe\Control\Director;
@@ -211,7 +213,7 @@ class ProductFormExtension extends Extension
             $source,
             $choices->onlyValue((int) $option->ID)
         );
-        $field->setPrices($prices)->setSoldOut($soldOut);
+        $field->setPrices($prices)->setSoldOut($soldOut)->setSwatches($choices->swatches());
         $field->setCustomValidationMessage(_t(
             'SilverShop\Storefront.ProductChoose',
             'Choose your {option}',
@@ -223,14 +225,15 @@ class ProductFormExtension extends Extension
 
     /**
      * An amount the customer fills in (a gift voucher) as a number, so a phone shows its number keys and a comma is
-     * read the way the browser shows it: Silverstripe's own field takes "25,50" for 2550.
+     * read the way the browser shows it: Silverstripe's own field takes "25,50" for 2550. Since 4.2.1
+     * silvershop/discounts has a field of its own, which reads a number from this one just as well.
      */
     private function showAmounts(): void
     {
         $product = $this->product();
         $fields = $this->getOwner()->Fields();
         foreach ($fields->dataFields() as $name => $field) {
-            if (!$field instanceof CurrencyField) {
+            if (!$field instanceof CurrencyField && !$field instanceof GiftVoucherAmountField) {
                 continue;
             }
             $amount = NumericField::create($name, $field->Title())
@@ -287,14 +290,15 @@ class ProductFormExtension extends Extension
     }
 
     /**
-     * For the script: what each variation is made of, with its price, code, photo and whether it is sold out. Nothing
-     * in it is about the visitor, so the page can be cached.
+     * For the script: what each variation is made of, with its price, code, photo, whether it is sold out, and the
+     * facts that depend on it. Nothing in it is about the visitor, so the page can be cached.
      */
     private function variationData(Product $product): string
     {
         $images = ProductImages::of($product);
         $variations = [];
         foreach (ProductChoices::of($product)->variations() as $row) {
+            $oldPrice = ProductStatus::of($row['variation'])->oldPrice();
             $variations[] = array_filter([
                 'values' => array_values($row['values']),
                 'amount' => $row['price'],
@@ -302,7 +306,9 @@ class ProductFormExtension extends Extension
                 'code' => (string) $row['variation']->InternalItemID,
                 'image' => $images->number((int) $row['variation']->getField('ImageID')),
                 'soldOut' => $row['isSoldOut'],
-            ], static fn (mixed $value): bool => !in_array($value, ['', 0, false], true));
+                'oldPrice' => $oldPrice === null ? '' : $this->plain($oldPrice),
+                'facts' => ProductFacts::of($product)->ofVariation($row['variation']),
+            ], static fn (mixed $value): bool => !in_array($value, ['', 0, false, []], true));
         }
 
         return (string) json_encode([

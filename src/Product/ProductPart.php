@@ -48,6 +48,107 @@ class ProductPart implements TemplateGlobalProvider
      */
     private static bool $structured_data = true;
 
+    /**
+     * What modules and the site show on the page, by name. The page has five places: `above-title`, `below-title`,
+     * `below-price`, `below-button` and `sections` (under the photos and the form, over the full width).
+     *
+     * - `place`: one of those.
+     * - `sort`: the order within the place, from low to high.
+     * - `template`: shows the block, in the scope of the product page. It also gets `$BlockName`. A block that shows
+     *   nothing leaves nothing behind, so a heading belongs in the template.
+     * - `when`: optional, a method or field of the product or the page that must have a value, as in `<% if $Brand %>`.
+     *   A module that isn't installed doesn't have it, so its block is skipped.
+     *
+     * A module adds its block with its own settings file. A site changes a value (`sort: 5`), or leaves a block out
+     * with false. What the customer fills in isn't a block: that goes into core's form (updateAddProductForm).
+     *
+     * @var array<string, array{place: string, sort?: int, template: string, when?: string}|false|null>
+     */
+    private static array $blocks = [
+        // silvershop-suite/brands
+        'brand' => [
+            'place' => 'above-title',
+            'sort' => 10,
+            'when' => 'Brand',
+            'template' => 'SilverShop/Storefront/Product/ProductBrand',
+        ],
+        // silvershop-suite/reviews
+        'rating' => [
+            'place' => 'below-title',
+            'sort' => 10,
+            'when' => 'SilverShopRating',
+            'template' => 'SilverShop/Storefront/Product/ProductRating',
+        ],
+        // silvershop/discounts, with its specific prices
+        'sale' => [
+            'place' => 'below-price',
+            'sort' => 10,
+            'template' => 'SilverShop/Storefront/Product/ProductSale',
+        ],
+        // silvershop-suite/product-status
+        'made-to-order' => [
+            'place' => 'below-button',
+            'sort' => 10,
+            'template' => 'SilverShop/Storefront/Product/ProductFact',
+        ],
+        // silvershop/stock
+        'low-stock' => [
+            'place' => 'below-button',
+            'sort' => 20,
+            'template' => 'SilverShop/Storefront/Product/ProductFact',
+        ],
+        // silvershop-suite/shippability
+        'pickup-only' => [
+            'place' => 'below-button',
+            'sort' => 30,
+            'template' => 'SilverShop/Storefront/Product/ProductFact',
+        ],
+        // silvershop-suite/downloads
+        'digital' => [
+            'place' => 'below-button',
+            'sort' => 40,
+            'template' => 'SilverShop/Storefront/Product/ProductFact',
+        ],
+        // silvershop-suite/colors, for a product without colours to choose from
+        'colours' => [
+            'place' => 'below-button',
+            'sort' => 60,
+            'when' => 'Colours',
+            'template' => 'SilverShop/Storefront/Product/ProductColours',
+        ],
+        // silvershop-suite/usp
+        'selling-points' => [
+            'place' => 'below-button',
+            'sort' => 70,
+            'template' => 'SilverShop/Storefront/Product/ProductSellingPoints',
+        ],
+        // The product's own text
+        'description' => [
+            'place' => 'sections',
+            'sort' => 10,
+            'template' => 'SilverShop/Storefront/Product/ProductDescription',
+        ],
+        // silvershop-suite/food-information
+        'food' => [
+            'place' => 'sections',
+            'sort' => 30,
+            'template' => 'SilverShop/Storefront/Product/ProductFood',
+        ],
+        // silvershop-suite/related-products
+        'up-sells' => [
+            'place' => 'sections',
+            'sort' => 40,
+            'when' => 'UpSells',
+            'template' => 'SilverShop/Storefront/Product/ProductUpSells',
+        ],
+        'related' => [
+            'place' => 'sections',
+            'sort' => 60,
+            'when' => 'RelatedItems',
+            'template' => 'SilverShop/Storefront/Product/ProductRelated',
+        ],
+    ];
+
     public static function isEnabled(): bool
     {
         $enabled = static::config()->get('enabled');

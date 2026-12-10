@@ -43,6 +43,18 @@ class CardPart implements TemplateGlobalProvider
     private static array $choice_products = ['SilverShop\Discounts\Page\GiftVoucherProduct'];
 
     /**
+     * Say how many are left from this number down, on the product page, with silvershop/stock. 0: never, because not
+     * every shop wants to show its stock.
+     */
+    private static int $low_stock_threshold = 0;
+
+    /**
+     * Show the old price, crossed out, of a product that is on sale, on the product page. Off, because the law may ask
+     * for another price: in the EU the lowest one of the last 30 days, and the shop doesn't keep those.
+     */
+    private static bool $show_old_price = false;
+
+    /**
      * @return array<string, string>
      */
     public static function get_template_global_variables(): array

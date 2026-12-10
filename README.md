@@ -248,6 +248,8 @@ form. Bundles, courses and gift vouchers use the same page. Turn it on with a th
   swipe, and open large. Without a photo there is a tile with an icon, or the shop's default product image.
 - Fields that other modules add to core's form (engraving) come below the choices, with their hint and error at the field.
 - The server checks every option and required field, whatever the browser does, and refuses a quantity of 0.
+- Optional modules show their piece in one of five places, see [below](#blocks-on-the-product-page). What they say about
+  one variation (only 2 left, sale, pickup only) follows the choice.
 - Data for search engines (schema.org) with the price, currency and, when the stock is kept, the availability.
 - Everything can be bought without JavaScript. Nothing on the page is about the visitor, so it can be cached.
 
@@ -256,11 +258,87 @@ form. Bundles, courses and gift vouchers use the same page. Turn it on with a th
 | `enabled` | `null` | `null`: follow the theme entry; `true` / `false` forces it |
 | `css`, `js` | `true` | Load the part's stylesheet / script |
 | `max_buttons` | `10` | An option with more values than this is a list |
+| `blocks` | see below | What modules and the site show on the page |
 | `structured_data` | `true` | Data for search engines; left out when silvershop-suite/seo is installed |
 
 The text about VAT next to the price is the cart's (`tax_note`). Templates live in
 `parts/product/templates/SilverShop/Storefront/Product/`. `ProductExtra.ss` is empty and meant for your own lines under the
 button, like delivery and returns.
+
+A site that shows the product in a template of its own (a content block, for example) needs one include:
+
+```ss
+<div class="silvershop-ui silvershop-product-page $SilverShopContainerClass" data-silvershop-product>
+    <% include SilverShop/Storefront/Product/ProductPageBody %>
+</div>
+```
+
+#### Blocks on the product page
+
+| Block | Place, sort | Shows | Module |
+|---|---|---|---|
+| `brand` | `above-title` 10 | Name, with a link to its page | silvershop-suite/brands |
+| `rating` | `below-title` 10 | Stars, average and number of approved reviews | silvershop-suite/reviews |
+| `sale` | `below-price` 10 | "Sale", for a lower price that everybody gets now | silvershop/discounts with `SpecificPricingExtension` |
+| `made-to-order` | `below-button` 10 | The status with its lead time | silvershop-suite/product-status |
+| `low-stock` | `below-button` 20 | "Only 3 left", once `low_stock_threshold` is set | silvershop/stock |
+| `pickup-only` | `below-button` 30 | "In-store pickup only", with the shop's reason | silvershop-suite/shippability |
+| `digital` | `below-button` 40 | "Digital download" | silvershop-suite/downloads |
+| `colours` | `below-button` 60 | The colours it is made of; colours to choose have a dot in the form | silvershop-suite/colors |
+| `selling-points` | `below-button` 70 | The shop's own points for the product page | silvershop-suite/usp |
+| `description` | `sections` 10 | The product's text | |
+| `food` | `sections` 30 | Ingredients and allergens, also of a variation with its own | silvershop-suite/food-information |
+| `up-sells`, `related` | `sections` 40 and 60 | Product cards | silvershop-suite/related-products |
+
+Without the module, or with nothing to show, a block leaves nothing behind. A site changes the list in its own settings:
+
+```yaml
+SilverShop\StorefrontComponents\Product\ProductPart:
+  blocks:
+    related: false            # leave one out
+    low-stock:
+      place: below-price      # move one
+    size-guide:               # add one: app/templates/App/Product/SizeGuide.ss
+      place: below-button
+      sort: 50
+      when: SizeGuide         # a field or method of the product or the page; skipped without a value
+      template: 'App/Product/SizeGuide'
+```
+
+A module adds its own block the same way, in its own `_config`. That does nothing on a site without this package:
+
+```yaml
+---
+Name: silvershop-warranty-product-page
+---
+SilverShop\StorefrontComponents\Product\ProductPart:
+  blocks:
+    warranty:
+      place: sections
+      sort: 35
+      when: WarrantyText
+      template: 'SilverShop/Warranty/Includes/ProductWarranty'
+```
+
+The template has the product page as its scope, and `$BlockName`. Markup for a section that looks like the others:
+
+```ss
+<section class="silvershop-product-section" aria-labelledby="warranty">
+    <h2 class="silvershop-product-section__title" id="warranty">Warranty</h2>
+    <div class="silvershop-product-section__text">$WarrantyText</div>
+</section>
+```
+
+A block called `reviews` with `id="reviews"` in its markup gets a link from the stars. Fields that the customer fills in
+are not blocks: add them to core's form with `updateAddProductForm`. Keep everything about the visitor out of a block when
+the page is cached.
+
+Two settings on `SilverShop\StorefrontComponents\Card\CardPart` say what the page may claim:
+
+| Setting | Default | |
+|---|---|---|
+| `low_stock_threshold` | `0` | Say how many are left from this number down, e.g. `5`. `0`: never, because not every shop wants to show its stock |
+| `show_old_price` | `false` | The old price, crossed out, on sale. Check the law first: in the EU it has to be the lowest price of the last 30 days, and the shop doesn't keep those |
 
 ## Optional modules
 
@@ -269,18 +347,22 @@ Each part below appears only when its module is installed. Without the module th
 | Module | Adds |
 |---|---|
 | silvershop-suite/product-gallery | Image gallery with zoom and video on the product page |
-| silvershop-suite/colors | Colour swatches for colour variations |
+| silvershop-suite/colors | Colour swatches for colour variations, and the colours of a product |
 | silvershop-suite/brands | Brand on the product page, brand pages |
 | silvershop-suite/reviews | Reviews and star ratings on the product page and cards |
 | silvershop-suite/related-products | Related products and upsells |
 | silvershop-suite/product-bundles | What's in a bundle |
 | silvershop-suite/food-information | Allergens, ingredients and nutrition on the product page |
 | silvershop-suite/shippability | Pickup-only notices on the product page and in the cart |
+| silvershop-suite/product-status | "Made to order" with the lead time on the product page |
+| silvershop-suite/downloads | "Digital download" on the product page |
+| silvershop-suite/usp | The shop's own selling points on the product page |
 | silvershop-suite/personalisation | Personalisation details on cart, side cart and checkout lines |
 | silvershop-suite/order-confirmation | The page after ordering: thank you, payment being confirmed, failed or cancelled |
 | silvershop-suite/search | Search page with facets |
 | silvershop-suite/wishlist | Wishlist in the account and on the product page |
 | silvershop/comparison | Comparison page and tray |
+| silvershop/stock | "Sold out" on the product page and cards, "Only 3 left" on the product page |
 
 ## Customising
 

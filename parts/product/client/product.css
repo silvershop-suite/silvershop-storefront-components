@@ -24,6 +24,12 @@
   overflow-wrap: anywhere;
 }
 
+.silvershop-product-page__head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--silvershop-space-2);
+}
+
 /* In one column a photo never takes the whole height of a low, wide window */
 .silvershop-product-page__images {
   width: 100%;
@@ -79,7 +85,7 @@
   content: "";
   position: absolute;
   inset: 0;
-  background: var(--silvershop-tint);
+  background: var(--silvershop-photo-tint);
   pointer-events: none;
 }
 
@@ -201,7 +207,7 @@
   inset: 0;
   border: 1px solid transparent;
   border-radius: inherit;
-  background: var(--silvershop-tint);
+  background: var(--silvershop-photo-tint);
 }
 
 .silvershop-product-images__thumb-link[aria-current="true"]::after {
@@ -237,6 +243,150 @@
 
 .silvershop-product-price__note {
   margin: 0;
+  color: var(--silvershop-muted);
+  font-size: var(--silvershop-text-small);
+}
+
+.silvershop-product-price__old {
+  color: var(--silvershop-muted);
+  font-size: calc(var(--silvershop-unit) * 1.125);
+}
+
+.silvershop-product-price__old[hidden] {
+  display: none;
+}
+
+/* What modules and the site add (ProductPart.blocks). Beside the price when there is room, like the badge */
+.silvershop-product-page__price {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--silvershop-space-2) var(--silvershop-space-3);
+}
+
+.silvershop-product-place {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--silvershop-space-2);
+  min-width: 0;
+}
+
+.silvershop-product-place > [hidden] {
+  display: none;
+}
+
+/* Nothing in it now: no gap either */
+.silvershop-product-place:not(:has(> :not([hidden]))),
+.silvershop-product-page__price:not(:has(> *)) {
+  display: none;
+}
+
+.silvershop-product-place--sections {
+  display: block;
+}
+
+.silvershop-product-brand,
+.silvershop-product-rating {
+  margin: 0;
+}
+
+.silvershop-product-brand {
+  color: var(--silvershop-muted);
+}
+
+:is(.silvershop-product-brand__link, .silvershop-product-rating__link, .silvershop-product-points__link) {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--silvershop-line-strong);
+  text-underline-offset: 0.2em;
+}
+
+:is(.silvershop-product-brand__link, .silvershop-product-rating__link, .silvershop-product-points__link):hover {
+  color: inherit;
+  text-decoration-color: currentColor;
+}
+
+:is(.silvershop-product-brand__link, .silvershop-product-rating__link, .silvershop-product-points__link):focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+/* Under the button: short lines with an icon, quieter than the form */
+.silvershop-product-fact,
+.silvershop-product-points__item {
+  display: flex;
+  gap: var(--silvershop-space-2);
+  margin: 0;
+  padding: 0;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.silvershop-product-fact > .silvershop-ui-icon,
+.silvershop-product-points__icon {
+  flex: none;
+  width: 1.25em;
+  height: 1.25em;
+  /* centred on the first line */
+  margin-top: calc((1lh - 1.25em) / 2);
+}
+
+.silvershop-product-fact > .silvershop-ui-icon {
+  color: var(--silvershop-muted);
+}
+
+.silvershop-product-colours {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--silvershop-space-1) var(--silvershop-space-3);
+  margin: 0;
+}
+
+.silvershop-product-colours > :is(dt, dd) {
+  margin: 0;
+  font-weight: 400;
+}
+
+.silvershop-product-colours__title {
+  color: var(--silvershop-muted);
+}
+
+.silvershop-product-colours__title::after {
+  content: ":";
+}
+
+/* The shop's own selling points: apart from what is said about this product */
+.silvershop-product-points {
+  display: grid;
+  gap: var(--silvershop-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+:not([hidden]) ~ .silvershop-product-points {
+  margin-top: var(--silvershop-space-2);
+  padding-top: var(--silvershop-space-4);
+  border-top: 1px solid var(--silvershop-line);
+}
+
+.silvershop-product-points__item::before {
+  content: none;
+}
+
+.silvershop-product-points__icon {
+  color: var(--silvershop-muted);
+}
+
+.silvershop-product-points__icon > * {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.silvershop-product-points__more {
+  display: block;
   color: var(--silvershop-muted);
   font-size: var(--silvershop-text-small);
 }
@@ -396,6 +546,80 @@
   padding: var(--silvershop-space-2) var(--silvershop-space-5) var(--silvershop-space-2) 0;
   border-bottom: 1px solid var(--silvershop-line);
   text-align: start;
+}
+
+/* Food information: the module's own markup, without any styling of its own */
+.silvershop-product-food > section {
+  max-width: 45em;
+}
+
+.silvershop-product-food :is(h2, h3) {
+  margin: 0 0 var(--silvershop-space-3);
+}
+
+.silvershop-product-food h3 {
+  margin-top: var(--silvershop-space-5);
+  font-size: var(--silvershop-unit);
+  font-weight: 600;
+}
+
+.silvershop-product-food table {
+  width: 100%;
+  max-width: 28em;
+  margin-top: var(--silvershop-space-5);
+  border-collapse: collapse;
+}
+
+.silvershop-product-food caption {
+  padding: 0 0 var(--silvershop-space-2);
+  color: inherit;
+  font-weight: 600;
+  text-align: start;
+  caption-side: top;
+}
+
+.silvershop-product-food :is(th, td) {
+  padding: var(--silvershop-space-2) 0;
+  border-bottom: 1px solid var(--silvershop-line);
+  font-size: inherit;
+  font-weight: 400;
+  text-align: start;
+}
+
+.silvershop-product-food td {
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+
+.silvershop-product-food dl {
+  display: grid;
+  grid-template-columns: minmax(0, auto) minmax(0, 1fr);
+  gap: var(--silvershop-space-1) var(--silvershop-space-4);
+  margin: var(--silvershop-space-5) 0 0;
+}
+
+.silvershop-product-food :is(dt, dd) {
+  margin: 0;
+}
+
+.silvershop-product-food dl ~ p {
+  margin: var(--silvershop-space-3) 0 0;
+}
+
+.silvershop-product-food dt {
+  color: var(--silvershop-muted);
+  font-weight: 400;
+}
+
+.silvershop-product-food__variation {
+  margin-top: var(--silvershop-space-3);
+  border-top: 1px solid var(--silvershop-line);
+}
+
+.silvershop-product-food__summary {
+  padding-block: var(--silvershop-space-3);
+  font-weight: 600;
+  cursor: pointer;
 }
 
 /* Enlarged photos */
