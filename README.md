@@ -199,7 +199,7 @@ npm run build           # client/src/scss/components-standalone.scss -> client/d
 
 ## Requirements
 
-Silverstripe CMS 6, SilverShop core ^6.3, PHP 8.3+.
+Silverstripe CMS 6, SilverShop core ^6.4, PHP 8.3+.
 
 ## Licence
 
