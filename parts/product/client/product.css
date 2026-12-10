@@ -68,7 +68,7 @@
   }
 }
 
-/* Photos: the same tile as on the card, but the whole photo. One photo fills the strip, the others are beside it */
+/* Photos and videos: the same tile as on the card, but the whole photo. One fills the strip, the others are beside it */
 .silvershop-product-images {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -116,6 +116,40 @@
 .silvershop-product-images__link {
   display: block;
   cursor: zoom-in;
+}
+
+.silvershop-product-images__link--video {
+  position: relative;
+  color: var(--silvershop-ink);
+  cursor: pointer;
+}
+
+/* A video, and where it comes from: above the tint of the tile */
+.silvershop-product-images__play {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  width: calc(var(--silvershop-unit) * 4.5);
+  height: calc(var(--silvershop-unit) * 4.5);
+  margin: auto;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--silvershop-surface);
+  font-size: calc(var(--silvershop-unit) * 1.75);
+}
+
+.silvershop-product-images__link--video:hover > .silvershop-product-images__play {
+  background: var(--silvershop-ink);
+  color: var(--silvershop-surface);
+}
+
+:is(.silvershop-product-images__play, .silvershop-product-images__thumb-play) > .silvershop-ui-icon {
+  fill: currentColor;
+}
+
+.silvershop-product-images__source {
+  position: absolute;
+  inset: auto auto var(--silvershop-space-3) var(--silvershop-space-3);
 }
 
 .silvershop-product-images__image,
@@ -221,6 +255,18 @@
   aspect-ratio: 1;
 }
 
+.silvershop-product-images__thumb-play {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  width: 1.75em;
+  height: 1.75em;
+  margin: auto;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--silvershop-surface);
+}
+
 .silvershop-product-images__link:focus-visible,
 .silvershop-product-images__thumb-link:focus-visible {
   outline: 2px solid currentColor;
@@ -239,6 +285,12 @@
 
 .silvershop-product-price > [hidden] {
   display: none;
+}
+
+/* Waiting for the price with the new choice: only to be seen when that takes a while */
+.silvershop-product-price[aria-busy] {
+  opacity: 0.5;
+  transition: opacity 0.2s 0.25s;
 }
 
 .silvershop-product-price__note {
@@ -427,7 +479,7 @@
   display: grid;
 }
 
-.silvershop-product-choice :is(input, select) {
+:is(.silvershop-product-choice, .silvershop-product-options, .silvershop-product-field) :is(input, select, textarea) {
   scroll-margin-top: calc(var(--silvershop-sticky-top, calc(var(--silvershop-sticky-header, 0px) + var(--silvershop-space-5))) + 2lh);
 }
 
@@ -441,6 +493,81 @@
 
 .silvershop-product-form > [hidden] {
   display: none;
+}
+
+/* The dates of a course: long names, so one below the other */
+.silvershop-product-choice--dates .silvershop-ui-chip {
+  flex: 1 0 100%;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--silvershop-space-1) var(--silvershop-space-3);
+  align-items: center;
+  justify-items: start;
+  text-align: start;
+}
+
+/* Choices of another module: its own words, so one below the other with the box in sight */
+.silvershop-product-options {
+  min-width: 0;
+  margin: 0 0 var(--silvershop-space-5);
+  padding: 0;
+  border: 0;
+}
+
+.silvershop-product-options__hint {
+  margin-top: calc(var(--silvershop-space-1) * -1);
+  margin-bottom: var(--silvershop-space-2);
+}
+
+.silvershop-product-options__hint[hidden] {
+  display: none;
+}
+
+.silvershop-product-options__list {
+  border: 1px solid var(--silvershop-line-strong);
+  border-radius: var(--silvershop-radius);
+  background: var(--silvershop-surface);
+}
+
+.silvershop-product-options[aria-invalid="true"] > .silvershop-product-options__list {
+  border-color: var(--silvershop-bad);
+}
+
+.silvershop-product-options > .silvershop-ui-error {
+  margin-top: var(--silvershop-space-2);
+}
+
+.silvershop-product-option {
+  display: flex;
+  gap: var(--silvershop-space-3);
+  align-items: center;
+  min-height: var(--silvershop-control);
+  margin: 0;
+  padding: var(--silvershop-space-2) var(--silvershop-space-3);
+  font-weight: 400;
+  line-height: 1.35;
+  cursor: pointer;
+}
+
+.silvershop-product-option + .silvershop-product-option {
+  border-top: 1px solid var(--silvershop-line);
+}
+
+.silvershop-product-option--off {
+  color: var(--silvershop-muted);
+  cursor: default;
+}
+
+.silvershop-product-options .silvershop-product-option__input {
+  flex: none;
+  width: calc(var(--silvershop-unit) * 1.25);
+  height: calc(var(--silvershop-unit) * 1.25);
+  margin: 0;
+  accent-color: var(--silvershop-accent);
+}
+
+.silvershop-product-option__name {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .silvershop-product-form__fields div.silvershop-product-field {
@@ -462,6 +589,25 @@
 @media (scripting: enabled) {
   .silvershop-product-quantity .silvershop-ui-quantity__step + .silvershop-ui-quantity__input {
     width: calc(var(--silvershop-unit) * 2.25);
+  }
+
+  .silvershop-product-quantity--measure .silvershop-ui-quantity__step + .silvershop-ui-quantity__input {
+    width: calc(var(--silvershop-unit) * 3.5);
+  }
+}
+
+.silvershop-product-quantity .silvershop-ui-quantity__unit {
+  padding-inline: 0 var(--silvershop-space-1);
+}
+
+/* Inside its own space: the unit is right beside it */
+.silvershop-product-quantity--measure .silvershop-ui-quantity__input:focus-visible {
+  outline-offset: -2px;
+}
+
+@media (scripting: none) {
+  .silvershop-product-quantity .silvershop-ui-quantity__unit {
+    padding-inline-end: var(--silvershop-space-3);
   }
 }
 
@@ -492,6 +638,86 @@
   background: var(--silvershop-tint);
   font-weight: 600;
   line-height: 1.35;
+}
+
+/* When it's back: a size that is sold out, so right below that. Quieter than the button to buy */
+.silvershop-product-alert {
+  container: silvershop-product-alert / inline-size;
+  display: grid;
+  gap: var(--silvershop-space-3);
+  margin: 0 0 var(--silvershop-space-3);
+  padding: var(--silvershop-space-4);
+  border: 1px solid var(--silvershop-line);
+  border-radius: var(--silvershop-radius);
+  scroll-margin-top: var(--silvershop-sticky-top, calc(var(--silvershop-sticky-header, var(--silvershop-unit) * 5) + var(--silvershop-space-5)));
+}
+
+.silvershop-product-alert[hidden] {
+  display: none;
+}
+
+/* Until the script shows it for a size that is sold out. Without one it has a list to choose that from */
+@media (scripting: enabled) {
+  .silvershop-product-alert[data-silvershop-product-alert="waiting"] {
+    display: none;
+  }
+}
+
+.silvershop-product-alert > :is(.silvershop-ui-message, .silvershop-product-alert__title) {
+  margin: 0;
+}
+
+.silvershop-product-alert__title {
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.silvershop-product-alert__fields {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--silvershop-space-3);
+}
+
+.silvershop-product-alert :is(.silvershop-product-alert__fields, .silvershop-product-alert__field)[hidden] {
+  display: none;
+}
+
+.silvershop-product-alert__field {
+  display: grid;
+  flex: 1 1 calc(var(--silvershop-unit) * 13);
+  gap: var(--silvershop-space-1);
+  min-width: 0;
+}
+
+.silvershop-product-alert__field > label {
+  margin: 0;
+  font-size: var(--silvershop-text-small);
+  font-weight: 400;
+}
+
+.silvershop-product-alert__field > .silvershop-ui-select {
+  display: grid;
+}
+
+.silvershop-product-alert__submit {
+  flex: none;
+}
+
+/* Beside the field, level with it: the label above it is as high as a line of small text */
+@container silvershop-product-alert (min-width: 24em) {
+  .silvershop-product-alert__submit {
+    margin-top: calc(var(--silvershop-text-small) * 1.5 + var(--silvershop-space-1));
+  }
+}
+
+.silvershop-product-alert__hint {
+  flex-basis: 100%;
+}
+
+/* The module's own button. Its dark grey text can't be read on a dark site */
+.silvershop-product-wishlist button {
+  color: inherit;
 }
 
 /* Product code */
@@ -539,6 +765,105 @@
 
 .silvershop-product-section__text > :last-child {
   margin-bottom: 0;
+}
+
+/* What is in a bundle */
+.silvershop-product-bundle {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 18em), 1fr));
+  gap: var(--silvershop-space-3) var(--silvershop-space-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.silvershop-product-bundle__title {
+  margin: var(--silvershop-space-5) 0 var(--silvershop-space-3);
+  font-size: var(--silvershop-unit);
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.silvershop-product-bundle__hint {
+  color: var(--silvershop-muted);
+  font-weight: 400;
+}
+
+.silvershop-product-bundle__hint::before {
+  content: "· ";
+}
+
+.silvershop-product-bundle__item {
+  display: flex;
+  gap: var(--silvershop-space-3);
+  align-items: center;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+}
+
+.silvershop-product-bundle__item::before {
+  content: none;
+}
+
+.silvershop-product-bundle__tile {
+  position: relative;
+  display: grid;
+  flex: none;
+  width: calc(var(--silvershop-unit) * 4.25);
+  aspect-ratio: 1;
+  place-items: center;
+  border-radius: var(--silvershop-radius);
+  overflow: clip;
+}
+
+.silvershop-product-bundle__tile::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--silvershop-photo-tint);
+}
+
+.silvershop-product-bundle__image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.silvershop-product-bundle__text {
+  display: grid;
+  min-width: 0;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.silvershop-product-bundle__link {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--silvershop-line-strong);
+  text-underline-offset: 0.2em;
+}
+
+.silvershop-product-bundle__link:hover {
+  color: inherit;
+  text-decoration-color: currentColor;
+}
+
+.silvershop-product-bundle__link:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+.silvershop-product-bundle__price {
+  color: var(--silvershop-muted);
+  font-size: var(--silvershop-text-small);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Reviews: the module's own look. A link to them, or to a form that was sent, stops below the site's sticky header */
+.silvershop-product-reviews :is([id="reviews"], [id="questions"], form) {
+  scroll-margin-top: var(--silvershop-sticky-top, calc(var(--silvershop-sticky-header, var(--silvershop-unit) * 5) + var(--silvershop-space-5)));
 }
 
 /* A size chart: readable on a site without a style for tables */
@@ -666,6 +991,59 @@
   width: 100%;
   height: 100%;
   object-fit: contain;
+}
+
+/* A video: its picture with a button over it, then the video in the same place */
+.silvershop-product-video {
+  position: relative;
+  display: grid;
+  width: min(100%, (100dvh - var(--silvershop-control) * 3) * 16 / 9);
+  height: 100%;
+  margin-inline: auto;
+  align-items: center;
+}
+
+.silvershop-product-video > * {
+  grid-area: 1 / 1;
+}
+
+.silvershop-product-video__poster,
+.silvershop-product-video__frame {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border: 0;
+  border-radius: var(--silvershop-radius);
+  background: var(--silvershop-tint);
+  object-fit: cover;
+}
+
+.silvershop-product-video__frame {
+  position: relative;
+  background: #000;
+}
+
+.silvershop-product-video__panel {
+  position: relative;
+  display: grid;
+  gap: var(--silvershop-space-3);
+  justify-items: center;
+  justify-self: center;
+  max-width: calc(100% - var(--silvershop-space-4) * 2);
+  padding: var(--silvershop-space-4);
+  border-radius: var(--silvershop-radius);
+  background: var(--silvershop-surface);
+  text-align: center;
+}
+
+.silvershop-product-video__note {
+  max-width: 28em;
+  margin: 0;
+  font-size: var(--silvershop-text-small);
+}
+
+.silvershop-product-video__panel > [hidden] {
+  display: none;
 }
 
 .silvershop-product-zoom__button {

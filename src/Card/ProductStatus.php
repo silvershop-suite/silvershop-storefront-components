@@ -87,7 +87,9 @@ final class ProductStatus
 
     public function canPurchase(): bool
     {
-        return $this->canPurchase ??= (bool) $this->buyable->canPurchase();
+        return $this->canPurchase ??= $this->buyable->canPurchase()
+            && $this->hasDateLeft()
+            && $this->bundle()?->hasEnoughToChoose() !== false;
     }
 
     /**
@@ -103,6 +105,9 @@ final class ProductStatus
         }
         if (!$this->buyable->AllowPurchase || !Product::config()->get('global_allow_purchase')) {
             return false;
+        }
+        if ($this->bundle()?->isSoldOut()) {
+            return true;
         }
         foreach ($this->variations() ?: [$this->buyable] as $buyable) {
             if (!Stock::isSoldOut($buyable)) {
@@ -154,10 +159,35 @@ final class ProductStatus
      */
     private function variations(): array
     {
-        return $this->variations ??= $this->buyable instanceof Product
-            && $this->buyable->hasExtension(ProductVariationsExtension::class)
-                ? array_values($this->buyable->Variations()->toArray())
-                : [];
+        return $this->variations ??= match (true) {
+            !$this->buyable instanceof Product => [],
+            CourseDates::of($this->buyable) !== null => CourseDates::of($this->buyable),
+            $this->buyable->hasExtension(ProductVariationsExtension::class)
+                => array_values($this->buyable->Variations()->toArray()),
+            default => [],
+        };
+    }
+
+    /**
+     * For a course: whether one of the dates to come can be booked. Core also counts the ones that have been.
+     */
+    private function hasDateLeft(): bool
+    {
+        if (!$this->buyable instanceof Product || CourseDates::of($this->buyable) === null) {
+            return true;
+        }
+        foreach ($this->variations() as $date) {
+            if (self::of($date)->canPurchase()) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private function bundle(): ?Bundle
+    {
+        return $this->buyable instanceof Product ? Bundle::of($this->buyable) : null;
     }
 
     private function soldOut(): ?ArrayData
@@ -203,13 +233,19 @@ final class ProductStatus
             $left += $number;
         }
 
-        return $left > 0 && $left <= $threshold
-            ? $this->describe(self::LOW_STOCK, _t(
-                'SilverShop\Storefront.ProductLowStock',
-                'Only {count} left|Only {count} left',
-                ['count' => $left]
-            ))
-            : null;
+        if ($left < 1 || $left > $threshold) {
+            return null;
+        }
+
+        return $this->describe(self::LOW_STOCK, CourseDates::isOne($this->buyable) ? _t(
+            'SilverShop\Storefront.ProductPlacesLeft',
+            'Only {count} place left|Only {count} places left',
+            ['count' => $left]
+        ) : _t(
+            'SilverShop\Storefront.ProductLowStock',
+            'Only {count} left|Only {count} left',
+            ['count' => $left]
+        ));
     }
 
     private function sale(): ?ArrayData

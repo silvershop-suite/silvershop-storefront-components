@@ -7,7 +7,7 @@
     <div class="silvershop-cart-page__layout">
         <div class="silvershop-cart-page__main">
             $CartForm
-            <% with $Cart %><% loop $Items %><% if $IsDecimalLine %><form id="silvershop-decimal-$ID" method="post" action="$DecimalSetLink"></form><% end_if %><% end_loop %><% end_with %>
+            <% with $Cart %><% loop $Items %><% if $IsDecimalLine %><form id="silvershop-decimal-$ID" method="post" action="$SilverShopMeasureLink"></form><% end_if %><% end_loop %><% end_with %>
         </div>
         <aside class="silvershop-cart-page__aside" aria-labelledby="silvershop-cart-summary-title">
             <% include SilverShop/Storefront/Cart/CartSummary %>

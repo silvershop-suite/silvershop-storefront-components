@@ -108,6 +108,18 @@ class ProductChoicesTest extends ProductTestCase
         $this->assertStringContainsString('data-silvershop-product-code>S</dd>', $body);
     }
 
+    public function testTooLongAnEngravingIsRefusedAndKept(): void
+    {
+        $this->product(['InternalItemID' => 'engraved'], ['S' => ['Price' => 12], 'M' => ['Price' => 12]]);
+        $this->send($this->choice('M') + ['Engraving' => 'Much longer than a mug is']);
+
+        $this->assertNull($this->cart());
+        $body = $this->body();
+        $this->assertMatchesRegularExpression('#name="Engraving" value="Much longer than a mug is"#', $body);
+        $this->assertMatchesRegularExpression('#_Engraving_error">[^<]*12[^<]*</p>#', $body);
+        $this->assertSame(1, preg_match_all('/type="radio"[^>]+ checked>/', $body));
+    }
+
     public function testValuesAreInTheOrderOfTheShop(): void
     {
         $this->product([], ['M' => ['Price' => 12], 'L' => ['Price' => 12], 'S' => ['Price' => 12]]);

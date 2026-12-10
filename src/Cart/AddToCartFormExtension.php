@@ -24,8 +24,15 @@ class AddToCartFormExtension extends Extension
 {
     protected function updateAddProductForm(): void
     {
+        $form = $this->getOwner();
         if (CartPart::isEnabled()) {
-            $this->getOwner()->setAttribute('data-silvershop-cart-add', 'true');
+            $form->setAttribute('data-silvershop-cart-add', 'true');
+        }
+        $controller = $form->getController();
+        if ($controller instanceof Controller && CartFragments::singleton()->isRequested($controller->getRequest())) {
+            // The script sends a form again after a refused security token. It shows the answer itself, so the message
+            // of the first try must not turn up on the next page.
+            $form->clearMessage();
         }
     }
 

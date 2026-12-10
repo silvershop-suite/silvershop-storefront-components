@@ -1,13 +1,16 @@
 /**
- * Product page: the price, photo, code, button and the lines below it (how many are left) follow the chosen size or
- * colour, plus and minus for the quantity, and photos that enlarge. Without this script the same choices can be made and
- * bought; the server checks them either way.
+ * Product page: the price, photo, code, button and the lines below it (how many are left) follow the chosen size, colour
+ * or date, the price of a bundle follows what is chosen in it, plus and minus for the quantity, photos that enlarge and
+ * videos that play, saving to the wishlist without losing the choices, and the form for who wants to know when something is
+ * back. Without this script the same choices can be made and bought; the server checks them either way.
  *
- * The prices and texts come from the server (data-silvershop-product-variations on the form), none of it is about the visitor.
+ * The prices and texts come from the server (data-silvershop-product-variations on the form, or an answer to
+ * data-silvershop-product-price-link), none of it is about the visitor.
  */
 
 const product = document.querySelector('[data-silvershop-product]');
 const find = (selector) => product.querySelector(selector);
+const textOf = (element) => element.textContent.replace(/\s+/g, ' ').trim();
 
 // ---------------------------------------------------------------------------------------------------------------
 // Photos
@@ -59,26 +62,101 @@ function setUpPhotos() {
   return strip.show;
 }
 
+// ---------------------------------------------------------------------------------------------------------------
+// Videos: nothing is loaded from YouTube or Vimeo before a click
+// ---------------------------------------------------------------------------------------------------------------
+
+/** The group of cookies a video belongs to, for the modules that ask the visitor for consent. */
+const VIDEO_CONSENT = 'marketing';
+
+/**
+ * Whether a video may play right after a click on it. On a site that asks for consent the visitor first reads where it comes
+ * from, until that group is allowed. A site with another tool for consent decides with this event (preventDefault: ask first).
+ */
+function mayPlay() {
+  if (window.SilverShopConsent) return window.SilverShopConsent.has(VIDEO_CONSENT);
+  // xddesigners/silverstripe-cookieconsent keeps the allowed groups in its cookie.
+  if (window.CookieConsent) return /(?:^|;\s*)CookieConsent=[^;]*Marketing/.test(document.cookie);
+  return document.dispatchEvent(new CustomEvent('silvershop:product:video', { cancelable: true }));
+}
+
+/** A video in the enlarged view: its picture with a button, and the video itself after a click on that. */
+function videoStage(link, template) {
+  const stage = template.content.firstElementChild.cloneNode(true);
+  const panel = stage.firstElementChild;
+  const always = panel.querySelector('[data-silvershop-product-video-always]');
+  const image = link.querySelector('img');
+  if (image) {
+    const poster = new Image();
+    poster.className = 'silvershop-product-video__poster';
+    poster.alt = '';
+    poster.src = image.currentSrc || image.src;
+    stage.prepend(poster);
+  }
+
+  // A click beside a photo closes the view; by then the button of the video is gone from the page.
+  stage.addEventListener('click', (event) => event.stopPropagation());
+  const play = () => {
+    if (!panel.isConnected) return;
+    const frame = document.createElement('iframe');
+    const source = new URL(link.dataset.silvershopProductVideo);
+    source.searchParams.set('autoplay', '1');
+    frame.className = 'silvershop-product-video__frame';
+    frame.title = image ? image.alt : '';
+    frame.allow = 'autoplay; encrypted-media; fullscreen; picture-in-picture';
+    frame.allowFullscreen = true;
+    // YouTube doesn't play on a page it can't see the name of.
+    frame.referrerPolicy = 'strict-origin-when-cross-origin';
+    frame.src = source;
+    panel.replaceWith(frame);
+    frame.focus();
+  };
+  const stop = () => stage.querySelector('iframe')?.replaceWith(panel);
+  const showChoice = () => { always.hidden = !window.SilverShopConsent || mayPlay(); };
+
+  panel.querySelector('[data-silvershop-product-video-play]').addEventListener('click', play);
+  always.addEventListener('click', () => {
+    window.SilverShopConsent.save([...window.SilverShopConsent.granted(), VIDEO_CONSENT]);
+    play();
+  });
+  showChoice();
+  document.addEventListener('consentchange', showChoice);
+
+  return { stage, play, stop };
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Enlarged view
+// ---------------------------------------------------------------------------------------------------------------
+
 function setUpZoom(photos) {
   const dialog = find('[data-silvershop-product-zoom]');
   const links = [...product.querySelectorAll('[data-silvershop-product-enlarge]')];
   if (!dialog) return;
   const strip = photoStrip(dialog.querySelector('[data-silvershop-product-zoom-strip]'));
   const steps = [...dialog.querySelectorAll('[data-silvershop-product-zoom-step]')];
+  const videos = new Map();
   let last = 0;
 
   const mark = () => {
     if (!dialog.open) return;
     last = strip.current();
+    // Out of view it doesn't play on.
+    videos.forEach((video, index) => { if (index !== last) video.stop(); });
     steps.forEach((button) => {
       const next = last + Number(button.dataset.silvershopProductZoomStep);
       button.setAttribute('aria-disabled', String(next < 0 || next >= links.length));
     });
   };
   const fill = () => {
-    strip.element.replaceChildren(...links.map((link) => {
+    strip.element.replaceChildren(...links.map((link, index) => {
       const item = document.createElement('li');
       item.className = 'silvershop-product-zoom__item';
+      if (link.dataset.silvershopProductVideo) {
+        videos.set(index, videoStage(link, dialog.querySelector('[data-silvershop-product-video-panel]')));
+        item.append(videos.get(index).stage);
+        return item;
+      }
       const image = document.createElement('img');
       image.className = 'silvershop-product-zoom__image';
       image.loading = 'lazy';
@@ -99,6 +177,8 @@ function setUpZoom(photos) {
       dialog.querySelector('[data-silvershop-product-zoom-close]').focus();
       strip.show(index, 'instant');
       mark();
+      // The click was on the video, which says where it comes from.
+      if (mayPlay()) videos.get(index)?.play();
     });
   });
   strip.element.addEventListener('scroll', mark, { passive: true });
@@ -115,6 +195,7 @@ function setUpZoom(photos) {
   });
   // Back on the page at the photo that was last in view; a closed dialog has no size to measure.
   dialog.addEventListener('close', () => {
+    videos.forEach((video) => video.stop());
     photos.show(last, 'instant');
     links[last].focus({ preventScroll: true });
   });
@@ -125,14 +206,84 @@ function isNewTab(event) {
 }
 
 // ---------------------------------------------------------------------------------------------------------------
+// Price
+// ---------------------------------------------------------------------------------------------------------------
+
+/** The price on the page: "From" and the exact one, or only that when nothing that has to be chosen changes it. */
+function priceTag() {
+  const prices = [...product.querySelectorAll('[data-silvershop-product-price]')];
+  return {
+    show: (price, isFrom) => prices.forEach((element) => {
+      if (prices.length > 1) element.hidden = (element.dataset.silvershopProductPrice === 'from') !== isFrom;
+      element.querySelector('.silvershop-ui-price__value').textContent = price;
+    }),
+    shown: () => prices.filter((element) => !element.hidden),
+    hasRange: prices.length > 1,
+  };
+}
+
+/** A bundle: the server adds up what is chosen, as it does in the cart. */
+function setUpBundle(form, announce) {
+  const tag = priceTag();
+  const separately = find('[data-silvershop-product-separately]');
+  const [first] = tag.shown();
+  if (!first) return;
+  const onOpening = {
+    price: first.querySelector('.silvershop-ui-price__value').textContent.trim(),
+    isFrom: tag.hasRange,
+    separately: separately ? separately.textContent : '',
+  };
+  let last = '';
+  let request = null;
+
+  const show = (answer) => {
+    tag.show(answer.price, answer.isFrom);
+    if (!separately) return;
+    separately.textContent = answer.separately;
+    separately.hidden = !answer.separately;
+  };
+  const update = async (isAnnounced) => {
+    const url = new URL(form.dataset.silvershopProductPriceLink, document.baseURI);
+    form.querySelectorAll('[data-silvershop-product-options] input:checked').forEach((input) => {
+      url.searchParams.append(input.name, input.value);
+    });
+    if (url.search === last) return;
+    last = url.search;
+    request?.abort();
+    request = new AbortController();
+    const { signal } = request;
+    first.parentElement.setAttribute('aria-busy', 'true');
+    let answer = onOpening;
+    try {
+      const response = url.search ? await fetch(url, { signal, headers: { Accept: 'application/json' } }) : null;
+      if (response?.ok) answer = await response.json();
+      else if (response) last = '';
+    } catch (error) { last = signal.aborted ? last : ''; }
+    // A newer choice has its own answer. Without one the page says what it said without the script.
+    if (signal.aborted) return;
+    first.parentElement.removeAttribute('aria-busy');
+    show(answer);
+    if (!isAnnounced) return;
+    const parts = [...tag.shown(), ...(separately && !separately.hidden ? [separately] : [])];
+    announce(parts.map(textOf).join('. '));
+  };
+
+  form.addEventListener('change', (event) => {
+    if (event.target.closest('[data-silvershop-product-options]')) update(true);
+  });
+  // Back to this page, or the page again after an error: the choices are still there.
+  window.addEventListener('pageshow', () => update(false));
+}
+
+// ---------------------------------------------------------------------------------------------------------------
 // Choices
 // ---------------------------------------------------------------------------------------------------------------
 
-function setUpChoices(form, announce, showPhoto) {
+function setUpChoices(form, announce, showPhoto, alert) {
   const { variations, labels } = JSON.parse(form.dataset.silvershopProductVariations);
   const choices = [...form.querySelectorAll('[data-silvershop-product-choice]')];
   const buy = form.querySelector('[data-silvershop-product-buy]');
-  const prices = [...product.querySelectorAll('[data-silvershop-product-price]')];
+  const tag = priceTag();
   const code = find('[data-silvershop-product-code]');
   const productCode = code ? code.textContent : '';
   const oldPrice = find('[data-silvershop-product-old-price]');
@@ -166,12 +317,7 @@ function setUpChoices(form, announce, showPhoto) {
   const showPrice = (matches) => {
     const left = matches.length ? matches : variations;
     const lowest = left.reduce((low, variation) => (variation.amount < low.amount ? variation : low));
-    const isFrom = left.some((variation) => variation.amount !== lowest.amount);
-    if (prices.length < 2) return;
-    prices.forEach((element) => {
-      element.hidden = (element.dataset.silvershopProductPrice === 'from') !== isFrom;
-      element.querySelector('.silvershop-ui-price__value').textContent = lowest.price;
-    });
+    if (tag.hasRange) tag.show(lowest.price, left.some((variation) => variation.amount !== lowest.amount));
   };
 
   const showOldPrice = (price) => {
@@ -180,9 +326,9 @@ function setUpChoices(form, announce, showPhoto) {
     oldPriceValue(oldPrice).textContent = price;
   };
 
-  const showFacts = (textOf) => {
+  const showFacts = (factText) => {
     facts.forEach((fact) => {
-      const text = textOf(fact) || '';
+      const text = factText(fact) || '';
       fact.element.hidden = !text;
       fact.text.textContent = text;
     });
@@ -205,6 +351,7 @@ function setUpChoices(form, announce, showPhoto) {
     if (code) code.textContent = (isComplete && matches[0]?.code) || productCode;
     showOldPrice(isComplete ? matches[0]?.oldPrice || '' : productOldPrice);
     showFacts(isComplete ? ({ type }) => matches[0]?.facts?.[type] : ({ productText }) => productText);
+    alert.follow(isComplete, (isComplete && matches[0]?.id) || 0);
     return matches;
   };
 
@@ -215,11 +362,11 @@ function setUpChoices(form, announce, showPhoto) {
     // A colour often has one photo for all its sizes: then it is clear before the size is chosen.
     if (images.size === 1 && !images.has(0)) showPhoto([...images][0] - 1);
     const parts = [
-      ...prices.filter((element) => !element.hidden),
+      ...tag.shown(),
       ...form.querySelectorAll('[data-silvershop-product-unavailable]:not([hidden])'),
       ...facts.map(({ element }) => element).filter((element) => !element.hidden),
     ];
-    announce(parts.map((element) => element.textContent.replace(/\s+/g, ' ').trim()).join('. '));
+    announce(parts.map(textOf).join('. '));
   });
 
   // Back to this page: the browser may have kept the choices.
@@ -258,10 +405,10 @@ function markValue(input, state, labels) {
 
 /** Where the error of a field goes: at an option it is already there, at other fields it is made. Null: not our markup. */
 function errorPlace(input) {
-  const choice = input.closest('[data-silvershop-product-choice]');
+  const choice = input.closest('[data-silvershop-product-choice], [data-silvershop-product-options]');
   if (choice) {
     return {
-      described: input.type === 'radio' ? choice : input,
+      described: input instanceof HTMLSelectElement ? input : choice,
       error: choice.querySelector('[data-silvershop-product-choice-error]'),
     };
   }
@@ -278,14 +425,17 @@ function errorPlace(input) {
   // In the language of the page when there is a text for it, else in that of the browser.
   const text = (input.validity.valueMissing && input.dataset.silvershopProductMissing)
     || (input.validity.rangeUnderflow && input.dataset.silvershopProductLow)
+    || (input.validity.rangeOverflow && input.dataset.silvershopProductHigh)
+    || (input.validity.typeMismatch && input.dataset.silvershopProductMissing)
     || input.validationMessage;
   return { described: input, error, text };
 }
 
-function showError(input, isShown) {
+function showError(input, isShown, message = '') {
   const place = errorPlace(input);
   if (!place) return false;
-  const { described, error, text } = place;
+  const { described, error } = place;
+  const text = message || place.text;
   const ids = (described.getAttribute('aria-describedby') || '').split(' ').filter((id) => id && id !== error.id);
   if (isShown) {
     if (text) error.textContent = text;
@@ -315,26 +465,90 @@ function setUpErrors(form) {
   form.addEventListener('input', (event) => showError(event.target, false));
 }
 
+/** A group to choose some from (the contents of a bundle): how many is checked like a field that is empty. */
+function setUpGroups(form) {
+  form.querySelectorAll('[data-silvershop-product-options]').forEach((group) => {
+    const boxes = [...group.querySelectorAll('input[type="checkbox"]:not(:disabled)')];
+    const minimum = Number(group.dataset.silvershopProductMinimum) || 0;
+    const maximum = Number(group.dataset.silvershopProductMaximum) || Infinity;
+    if (!boxes.length) return;
+    const check = () => {
+      const count = boxes.filter((box) => box.checked).length;
+      const isWrong = count < minimum || count > maximum;
+      boxes[0].setCustomValidity(isWrong ? group.querySelector('[data-silvershop-product-choice-error]').textContent : '');
+      // One too many is said at once, one too few when the customer is done.
+      if (count > maximum) showError(boxes[0], true);
+    };
+    group.addEventListener('change', check);
+    window.addEventListener('pageshow', check);
+    check();
+  });
+}
+
 // ---------------------------------------------------------------------------------------------------------------
 // Quantity
 // ---------------------------------------------------------------------------------------------------------------
+
+/** A whole number: the browser knows its limits. */
+function wholeNumber(input) {
+  return {
+    isAtLimit: (direction) => {
+      const limit = direction < 0 ? input.min : input.max;
+      if (limit === '') return false;
+      return direction < 0 ? Number(input.value) <= Number(limit) : Number(input.value) >= Number(limit);
+    },
+    step: (direction) => (direction < 0 ? input.stepDown() : input.stepUp()),
+    check: () => {},
+  };
+}
+
+/** Metres or kilos: "1,5" and "1.5" are the same, whatever the language of the browser. The server has the same rules. */
+function measure(input) {
+  const { step, minimum, maximum, decimals, mark, texts } = JSON.parse(input.dataset.silvershopProductMeasure);
+  const highest = maximum === null ? Infinity : Math.floor(maximum / step + 0.001) * step;
+  const read = () => {
+    const text = input.value.replace(/\s/g, '').replaceAll(',', '.');
+    const isNumber = /^(\d+\.?\d*|\.\d+)$/.test(text) && (text.split('.')[1] || '').length <= decimals;
+    return isNumber ? Number(text) : NaN;
+  };
+  const error = () => {
+    const amount = read();
+    if (input.value.trim() === '') return '';
+    if (Number.isNaN(amount)) return texts.wrong;
+    if (amount < minimum) return texts.low;
+    if (maximum !== null && amount > maximum) return texts.high;
+    return Math.abs(amount / step - Math.round(amount / step)) > 0.001 ? texts.step : '';
+  };
+  const check = () => input.setCustomValidity(error());
+  return {
+    isAtLimit: (direction) => (direction < 0 ? read() <= minimum : read() >= highest),
+    step: (direction) => {
+      const steps = (read() || 0) / step;
+      // From something in between to the next step.
+      const next = direction < 0 ? Math.ceil(steps - 0.001) - 1 : Math.floor(steps + 0.001) + 1;
+      const amount = Math.min(highest, Math.max(minimum, next * step));
+      input.value = String(Number(amount.toFixed(4))).replace('.', mark);
+      check();
+    },
+    check,
+  };
+}
 
 function setUpQuantity(form, announce) {
   const buttons = [...form.querySelectorAll('[data-silvershop-product-step]')];
   const input = form.elements.namedItem('Quantity');
   if (!buttons.length || !input) return;
+  const amount = input.dataset.silvershopProductMeasure ? measure(input) : wholeNumber(input);
   const mark = () => {
+    amount.check();
     buttons.forEach((button) => {
-      const isLess = Number(button.dataset.silvershopProductStep) < 0;
-      const limit = isLess ? input.min : input.max;
-      const isAtLimit = limit !== '' && (isLess ? Number(input.value) <= Number(limit) : Number(input.value) >= Number(limit));
-      button.setAttribute('aria-disabled', String(isAtLimit));
+      button.setAttribute('aria-disabled', String(amount.isAtLimit(Number(button.dataset.silvershopProductStep))));
     });
   };
   buttons.forEach((button) => {
     button.addEventListener('click', () => {
-      if (Number(button.dataset.silvershopProductStep) < 0) input.stepDown();
-      else input.stepUp();
+      const direction = Number(button.dataset.silvershopProductStep);
+      if (!amount.isAtLimit(direction)) amount.step(direction);
       showError(input, false);
       mark();
       announce(input.value);
@@ -346,10 +560,228 @@ function setUpQuantity(form, announce) {
 }
 
 // ---------------------------------------------------------------------------------------------------------------
+// Other forms on the page: the choices stay
+// ---------------------------------------------------------------------------------------------------------------
+
+const KEPT = 'silvershop-product-choices';
+const KEPT_MINUTES = 10;
+
+/** A form that loads this page again (a review, a question) would empty the product form: it is filled in again then. */
+function keepChoices(form) {
+  const isBox = (field) => field.type === 'checkbox' || field.type === 'radio';
+  const fields = form ? [...form.elements].filter((field) => (
+    field.name && !field.disabled && !['hidden', 'submit', 'button', 'file', 'password'].includes(field.type)
+  )) : [];
+  const keyOf = (field) => JSON.stringify([field.name, isBox(field) ? field.value : '']);
+
+  const keep = () => {
+    const values = fields.map((field) => [keyOf(field), isBox(field) ? field.checked : field.value]);
+    try {
+      window.sessionStorage.setItem(KEPT, JSON.stringify({ page: window.location.pathname, time: Date.now(), values }));
+    } catch (error) { /* Storage is off: the page opens without choices, as without the script. */ }
+  };
+  try {
+    const { page, time, values } = JSON.parse(window.sessionStorage.getItem(KEPT)) || {};
+    window.sessionStorage.removeItem(KEPT);
+    if (page === window.location.pathname && Date.now() - time < KEPT_MINUTES * 60000) {
+      const kept = new Map(values);
+      fields.filter((field) => kept.has(keyOf(field))).forEach((field) => {
+        field[isBox(field) ? 'checked' : 'value'] = kept.get(keyOf(field));
+      });
+    }
+  } catch (error) { /* As above. */ }
+
+  // On the window: by then a script that sends its form itself has said so.
+  window.addEventListener('submit', (event) => {
+    if (!event.defaultPrevented && event.target !== form && event.target.method === 'post') keep();
+  });
+  return keep;
+}
+
+/**
+ * The heart of silvershop-suite/wishlist: its form is sent in the background, and the button of the page that comes back takes
+ * the place of this one. The module's own script for more than one list does its own work.
+ */
+function setUpWishlist(keep) {
+  const WISHLIST = '[data-silvershop-product-wishlist]';
+  const block = find(WISHLIST);
+  if (!block) return;
+  const status = find('[data-silvershop-product-wishlist-status]');
+  let isSending = false;
+
+  const post = (form) => fetch(form.action, { method: 'POST', body: new FormData(form), credentials: 'same-origin' });
+  const send = async (form) => {
+    const response = await post(form);
+    if (response.ok) return response;
+    const token = await ownToken();
+    const input = token && form.elements.namedItem(token.name);
+    if (!input || input.value === token.value) return response;
+    input.value = token.value;
+    return post(form);
+  };
+
+  block.addEventListener('submit', async (event) => {
+    const form = event.target;
+    if (event.defaultPrevented || form.closest('[data-wishlist-multi]')) return;
+    event.preventDefault();
+    if (isSending) return;
+    isSending = true;
+    let response = null;
+    let answer = null;
+    try {
+      response = await send(form);
+      const page = new DOMParser().parseFromString(await response.text(), 'text/html');
+      answer = response.ok ? page.querySelector(WISHLIST) : null;
+    } catch (error) { answer = null; }
+    isSending = false;
+    const button = answer?.querySelector('button');
+    if (button) {
+      block.replaceChildren(...answer.childNodes);
+      button.focus({ preventScroll: true });
+      status.textContent = button.classList.contains('is-saved') ? status.dataset.saved : status.dataset.removed;
+      return;
+    }
+    keep();
+    // Another page, like the one to log in. Sending it again could undo what was just done.
+    if (response?.redirected) window.location.assign(response.url);
+    else form.submit();
+  });
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Back in stock
+// ---------------------------------------------------------------------------------------------------------------
+
+/** A cached page holds the security token of someone else. The cart part, when it is on, knows this visitor's. */
+async function ownToken() {
+  const settings = document.getElementById('silvershop-cart-settings');
+  if (!settings) return null;
+  const response = await fetch(JSON.parse(settings.textContent).fragments, {
+    credentials: 'same-origin',
+    headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'X-Silvershop-Cart': 'token' },
+  });
+  return (await response.json()).token;
+}
+
+/** Sends the form; the answer is a list of errors, a message, or null when only the page itself has it. */
+async function sendAlert(form, submitter) {
+  const response = await fetch(form.action, {
+    method: 'POST',
+    body: new FormData(form, submitter),
+    credentials: 'same-origin',
+    redirect: 'manual',
+    headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+  });
+  return response.ok ? response.json() : null;
+}
+
+/** The form for who wants to know when a product, size or date is back: for the chosen one when that is sold out. */
+function setUpAlert(keep) {
+  const form = find('[data-silvershop-product-alert]');
+  if (!form) return { follow: () => {} };
+  const fields = form.querySelector('[data-silvershop-product-alert-fields]');
+  const which = form.querySelector('[data-silvershop-product-alert-which]');
+  const isWaiting = form.dataset.silvershopProductAlert === 'waiting';
+  form.hidden = isWaiting;
+  form.dataset.silvershopProductAlert = '';
+  let variation = 0;
+  let isSending = false;
+  setUpErrors(form);
+
+  const say = (text, type) => {
+    form.querySelector('.silvershop-ui-message')?.remove();
+    if (!text) return;
+    const message = document.createElement('p');
+    message.className = `silvershop-ui-message${type === 'good' ? ' silvershop-ui-message--good' : ''}`;
+    message.textContent = text;
+    message.tabIndex = -1;
+    fields.before(message);
+    // The button that had the focus is gone.
+    message.focus();
+  };
+
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    // Some sites turn the browser's own check off.
+    if (isSending || !form.checkValidity()) return;
+    isSending = true;
+    let answer = null;
+    try {
+      answer = await sendAlert(form, event.submitter);
+      const token = answer ? null : await ownToken();
+      const input = token && form.elements.namedItem(token.name);
+      if (input && input.value !== token.value) {
+        input.value = token.value;
+        answer = await sendAlert(form, event.submitter);
+      }
+    } catch (error) { answer = null; }
+    isSending = false;
+    if (Array.isArray(answer)) {
+      const inputs = answer.map(({ fieldName, message }) => {
+        const input = form.elements.namedItem(fieldName) || form.elements.namedItem('Email');
+        showError(input, true, message);
+        return input;
+      });
+      inputs[0]?.focus();
+    } else if (answer) {
+      fields.hidden = true;
+      say(answer.message, answer.type);
+    } else {
+      // Without the script: the page comes back with the answer.
+      keep();
+      form.submit();
+    }
+  });
+
+  return {
+    follow: (isComplete, id) => {
+      // After sending without the script the page opens with nothing but the answer: that stays until the next choice.
+      form.hidden = id ? !fields : isComplete || isWaiting;
+      if (!id || !fields) return;
+      which.hidden = true;
+      which.querySelector('select').value = String(id);
+      if (id !== variation) {
+        fields.hidden = false;
+        say('');
+      }
+      variation = id;
+    },
+  };
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+
+/** To the reviews on this page, whatever is behind the address in the bar. */
+function setUpJumps() {
+  product.querySelectorAll('[data-silvershop-product-jump]').forEach((link) => {
+    link.addEventListener('click', (event) => {
+      if (isNewTab(event) || !document.getElementById(link.dataset.silvershopProductJump)) return;
+      event.preventDefault();
+      window.location.hash = link.dataset.silvershopProductJump;
+    });
+  });
+}
+
+/** After sending a review the page opens at that form, with the answer. The module folds the form away again: unfold it. */
+function showSentForm() {
+  const form = window.location.hash && document.getElementById(window.location.hash.slice(1));
+  const folded = form && product.contains(form) && form.closest('[hidden]');
+  if (!folded) return;
+  folded.hidden = false;
+  const button = folded.parentElement.querySelector('[data-review-toggle]');
+  if (button) button.hidden = true;
+  form.scrollIntoView();
+}
 
 if (product) {
-  const showPhoto = setUpPhotos();
   const form = find('form.silvershop-product-form');
+  // First: what follows looks at what is chosen.
+  const keep = keepChoices(form);
+  const showPhoto = setUpPhotos();
+  const alert = setUpAlert(keep);
+  setUpWishlist(keep);
+  setUpJumps();
+  showSentForm();
   if (form) {
     const status = form.querySelector('[data-silvershop-product-status]');
     let timer = 0;
@@ -359,7 +791,9 @@ if (product) {
       timer = window.setTimeout(() => { status.textContent = text; }, 400);
     };
     setUpErrors(form);
+    setUpGroups(form);
     setUpQuantity(form, announce);
-    if (form.dataset.silvershopProductVariations) setUpChoices(form, announce, showPhoto);
+    if (form.dataset.silvershopProductVariations) setUpChoices(form, announce, showPhoto, alert);
+    if (form.dataset.silvershopProductPriceLink) setUpBundle(form, announce);
   }
 }

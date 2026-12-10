@@ -7,20 +7,23 @@ namespace SilverShop\StorefrontComponents\Product;
 use SilverShop\Discounts\Form\GiftVoucherAmountField;
 use SilverShop\Forms\AddProductForm;
 use SilverShop\Forms\VariationForm;
-use SilverShop\Model\Variation\AttributeType;
 use SilverShop\Page\CartPageController;
 use SilverShop\Page\Product;
+use SilverShop\StorefrontComponents\Card\CourseDates;
+use SilverShop\StorefrontComponents\Card\Measure;
 use SilverShop\StorefrontComponents\Card\ProductStatus;
 use SilverShop\StorefrontComponents\Form\FormErrors;
 use SilverStripe\CMS\Controllers\ContentController;
 use SilverStripe\Control\Director;
 use SilverStripe\Control\HTTPRequest;
 use SilverStripe\Core\Extension;
+use SilverStripe\Forms\CheckboxSetField;
 use SilverStripe\Forms\CurrencyField;
 use SilverStripe\Forms\DropdownField;
 use SilverStripe\Forms\Form;
 use SilverStripe\Forms\FormField;
 use SilverStripe\Forms\NumericField;
+use SilverStripe\Forms\OptionsetField;
 use SilverStripe\Forms\TextareaField;
 use SilverStripe\Forms\TextField;
 use SilverStripe\Forms\Validation\RequiredFieldsValidator;
@@ -39,14 +42,25 @@ class ProductFormExtension extends Extension
 
     public const FIELD_TEMPLATE = 'SilverShop/Storefront/Product/ProductField';
 
+    public const OPTIONS_TEMPLATE = 'SilverShop/Storefront/Product/ProductOptions';
+
+    public const OPTIONS_LIST_TEMPLATE = 'SilverShop/Storefront/Product/ProductOptionsList';
+
     private const QUANTITY = 'Quantity';
 
     /**
-     * For the script: what to say at a field that is empty, or has a number below its minimum.
+     * For the script: what to say at a field that is empty, or has a number below its minimum or above its maximum.
      */
-    private const TEXT_MISSING = 'data-silvershop-product-missing';
+    public const TEXT_MISSING = 'data-silvershop-product-missing';
 
-    private const TEXT_LOW = 'data-silvershop-product-low';
+    public const TEXT_LOW = 'data-silvershop-product-low';
+
+    public const TEXT_HIGH = 'data-silvershop-product-high';
+
+    /**
+     * What a whole number in the quantity field stands for, like metre.
+     */
+    public const UNIT = 'data-silvershop-product-unit';
 
     protected function updateAddProductForm(): void
     {
@@ -67,9 +81,11 @@ class ProductFormExtension extends Extension
                     ->setAttribute(self::TEXT_LOW, $minimum);
             }
         }
-        if ($form instanceof VariationForm) {
-            $this->addChoices(ProductChoices::of($product));
+        if ($this->choices()) {
+            $this->addChoices($this->choices());
+            $this->useWholeUnits();
         }
+        ProductBundle::of($product)?->updateForm($form);
         $validator = $form->getValidator();
         if ($validator instanceof RequiredFieldsValidator) {
             $form->setValidator(ProductFormValidator::create($validator));
@@ -93,8 +109,13 @@ class ProductFormExtension extends Extension
         FormErrors::showAtFields($form);
         $this->describeFields();
         $product = $this->product();
-        if ($form instanceof VariationForm && $product) {
+        if ($this->choices() && $product) {
             $form->setAttribute('data-silvershop-product-variations', $this->variationData($product));
+        }
+        $controller = $form->getController();
+        if ($product && $controller instanceof ContentController && ProductBundle::of($product)?->hasPricedChoices()) {
+            // Where the script asks for the price with the choices: there are too many combinations to send along.
+            $form->setAttribute('data-silvershop-product-price-link', $controller->Link('SilverShopBundlePrice'));
         }
 
         return $form->addExtraClass('silvershop-product-form')->setTemplate(self::TEMPLATE);
@@ -167,6 +188,45 @@ class ProductFormExtension extends Extension
     }
 
     /**
+     * The variations, or the dates of a course, when this form is the one to choose them in.
+     */
+    private function choices(): ?ProductChoices
+    {
+        $product = $this->product();
+        $choices = $product ? ProductChoices::of($product) : null;
+        $isHere = $choices?->areDates()
+            ? $this->getOwner()->Fields()->dataFieldByName(CourseDates::FIELD) !== null
+            : $this->getOwner() instanceof VariationForm;
+
+        return $isHere ? $choices : null;
+    }
+
+    /**
+     * Variations of a product sold by measure: whole metres, from the first that is enough.
+     */
+    private function useWholeUnits(): void
+    {
+        $product = $this->product();
+        $measure = $product ? Measure::of($product) : null;
+        $quantity = $this->getOwner()->Fields()->dataFieldByName(self::QUANTITY);
+        if (!$measure || !$quantity instanceof NumericField) {
+            return;
+        }
+        $minimum = (int) ceil($measure->minimum);
+        $quantity->setAttribute('min', (string) $minimum)
+            ->setAttribute(self::UNIT, $measure->unit)
+            ->setValue($minimum);
+        if ($minimum > 1) {
+            $quantity->setAttribute(self::TEXT_MISSING, $measure->textLow())
+                ->setAttribute(self::TEXT_LOW, $measure->textLow());
+        }
+        if ($measure->maximum !== null) {
+            $quantity->setAttribute('max', (string) floor($measure->maximum))
+                ->setAttribute(self::TEXT_HIGH, $measure->textHigh());
+        }
+    }
+
+    /**
      * Our own fields under core's names. Core leaves out variations without a price of their own, although they sell
      * for the product's price.
      */
@@ -175,14 +235,14 @@ class ProductFormExtension extends Extension
         $fields = $this->getOwner()->Fields();
         $fields->removeByName('VariationOptions');
         foreach ($fields->dataFields() as $name => $field) {
-            if (str_starts_with((string) $name, 'ProductAttributes[')) {
+            if (str_starts_with((string) $name, 'ProductAttributes[') || $name === CourseDates::FIELD) {
                 $fields->removeByName($name);
             }
         }
 
         $validator = $this->getOwner()->getValidator();
-        foreach ($choices->options() as $option) {
-            $field = $this->choiceField($choices, $option);
+        foreach ($choices->options() as $option => $label) {
+            $field = $this->choiceField($choices, $option, $label);
             $field->setForm($this->getOwner());
             $fields->push($field);
             if ($validator instanceof RequiredFieldsValidator) {
@@ -191,33 +251,29 @@ class ProductFormExtension extends Extension
         }
     }
 
-    private function choiceField(ProductChoices $choices, AttributeType $option): ProductChoiceField
+    private function choiceField(ProductChoices $choices, int $option, string $label): ProductChoiceField
     {
-        $source = [];
+        $source = $choices->values($option);
         $soldOut = [];
-        foreach ($choices->values((int) $option->ID) as $id => $value) {
-            $source[$id] = (string) $value->Value;
-            $soldOut[$id] = $choices->isValueSoldOut((int) $option->ID, $id);
+        foreach (array_keys($source) as $value) {
+            $soldOut[$value] = $choices->isValueSoldOut($option, $value);
         }
         $prices = [];
         // With one option each value is one variation, so it can say what it costs.
         if (count($choices->options()) === 1 && $choices->hasPriceRange()) {
             foreach ($choices->variations() as $row) {
-                $prices[$row['values'][(int) $option->ID]] = $this->plain($row['price']);
+                $prices[$row['values'][$option]] = ProductChoices::plain($row['price']);
             }
         }
 
-        $field = ProductChoiceField::create(
-            sprintf('ProductAttributes[%d]', $option->ID),
-            (string) $option->Label,
-            $source,
-            $choices->onlyValue((int) $option->ID)
-        );
+        $name = $choices->fieldName($option);
+        $field = ProductChoiceField::create($name, $label, $source, $choices->onlyValue($option));
         $field->setPrices($prices)->setSoldOut($soldOut)->setSwatches($choices->swatches());
-        $field->setCustomValidationMessage(_t(
+        $field->setIsDate($choices->areDates());
+        $field->setCustomValidationMessage($choices->areDates() ? $label : _t(
             'SilverShop\Storefront.ProductChoose',
             'Choose your {option}',
-            ['option' => $this->inSentence((string) $option->Label)]
+            ['option' => $this->inSentence($label)]
         ));
 
         return $field;
@@ -247,7 +303,7 @@ class ProductFormExtension extends Extension
                 $text = _t(
                     'SilverShop\Storefront.ProductMinimumAmount',
                     'At least {amount}',
-                    ['amount' => $this->plain($minimum)]
+                    ['amount' => ProductChoices::plain($minimum)]
                 );
                 $amount->setAttribute('min', number_format($minimum, 2, '.', ''))
                     ->setAttribute(self::TEXT_LOW, $text)
@@ -258,12 +314,17 @@ class ProductFormExtension extends Extension
     }
 
     /**
-     * A field with one input gets our own holder, so its hint and error are read out with it. Another kind (a set of
-     * checkboxes), or one with a template of its own, keeps its markup.
+     * A field with one input gets our own holder, so its hint and error are read out with it, and so does a list of
+     * choices. Another kind, or one with a template of its own, keeps its markup.
      */
     private function describeFields(): void
     {
         foreach ($this->getOwner()->Fields()->dataFields() as $field) {
+            $hasOptions = $field instanceof OptionsetField || $field instanceof CheckboxSetField;
+            if ($hasOptions && !$field->getFieldHolderTemplate() && !$field->getTemplate()) {
+                $field->setFieldHolderTemplate(self::OPTIONS_TEMPLATE)->setTemplate(self::OPTIONS_LIST_TEMPLATE);
+                continue;
+            }
             $hasOneInput = $field instanceof TextField
                 || $field instanceof TextareaField
                 || $field instanceof DropdownField;
@@ -302,11 +363,13 @@ class ProductFormExtension extends Extension
             $variations[] = array_filter([
                 'values' => array_values($row['values']),
                 'amount' => $row['price'],
-                'price' => $this->plain($row['price']),
+                'price' => ProductChoices::plain($row['price']),
                 'code' => (string) $row['variation']->InternalItemID,
-                'image' => $images->number((int) $row['variation']->getField('ImageID')),
+                'image' => $images->number($row['variation']),
                 'soldOut' => $row['isSoldOut'],
-                'oldPrice' => $oldPrice === null ? '' : $this->plain($oldPrice),
+                // To be told when it is back.
+                'id' => $row['isSoldOut'] ? (int) $row['variation']->ID : 0,
+                'oldPrice' => $oldPrice === null ? '' : ProductChoices::plain($oldPrice),
                 'facts' => ProductFacts::of($product)->ofVariation($row['variation']),
             ], static fn (mixed $value): bool => !in_array($value, ['', 0, false, []], true));
         }
@@ -318,14 +381,6 @@ class ProductFormExtension extends Extension
                 'missing' => _t('SilverShop\Storefront.ProductNotCombined', 'Not in this combination'),
             ],
         ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
-    }
-
-    /**
-     * A price as plain text.
-     */
-    private function plain(float $amount): string
-    {
-        return html_entity_decode(strip_tags(ProductChoices::price($amount)->Nice()), ENT_QUOTES | ENT_HTML5);
     }
 
     /**

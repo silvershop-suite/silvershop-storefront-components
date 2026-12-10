@@ -47,6 +47,7 @@ async function send(url, options = {}) {
   const { names = parts(), ...init } = options;
   const { response, text, data, ours } = await request(url, names, init);
   if (ours && data.fragments) return data;
+  if (response.type === 'opaqueredirect') return { redirected: true };
   // Silverstripe answers a form that doesn't validate with a list of messages.
   const messages = Array.isArray(data) ? [...new Set(data.map((item) => item.message).filter(Boolean))] : [];
   // Another module's cart action answers "1" (done) or nothing at all (refused).
@@ -56,12 +57,7 @@ async function send(url, options = {}) {
   }
   // Done, or refused with a reason, but without the cart in the answer: get it.
   const { data: cart } = await request(settings.fragments, names);
-  return {
-    ...cart,
-    ...(ours ? data : {}),
-    ...(text.trim() === '1' ? { messageType: 'good' } : {}),
-    redirected: !ours && response.redirected,
-  };
+  return { ...cart, ...(ours ? data : {}), ...(text.trim() === '1' ? { messageType: 'good' } : {}) };
 }
 
 /** A cached page holds the security token of someone else: ask for this visitor's. */
@@ -184,7 +180,9 @@ function quantityUrl(input) {
 function commit(input) {
   const value = Number.parseFloat(input.value);
   const minimum = Number.parseFloat(input.min) || 0;
-  if (Number.isNaN(value) || value < minimum || value <= 0) {
+  // An amount by measure ("1,5") is read by the server, which says what is wrong with it.
+  const isMeasure = input.type === 'text';
+  if (isMeasure ? !input.value.trim() : Number.isNaN(value) || value < minimum || value <= 0) {
     input.value = input.defaultValue;
     return;
   }
@@ -326,7 +324,8 @@ function post(form, submitter, token = null) {
     if (url.searchParams.has(token.name)) url.searchParams.set(token.name, token.value);
     if (body.has(token.name)) body.set(token.name, token.value);
   }
-  return send(url, { method: 'POST', body, names: parts(settings.sideCart) });
+  // A redirect isn't followed: the message for the customer is on that page, and it is only shown once.
+  return send(url, { method: 'POST', body, names: parts(settings.sideCart), redirect: 'manual' });
 }
 
 async function add(form, submitter) {
@@ -343,6 +342,12 @@ async function add(form, submitter) {
       // Silverstripe answers a form with someone else's token with the page again: then nothing was added yet.
       const token = await freshToken();
       if (hasOtherToken(form, token)) data = await post(form, submitter, token);
+    }
+    if (data.redirected) {
+      // Another module's answer, like a bundle with a wrong choice: only the page itself says what happened. Not sent
+      // again, that could add the product twice.
+      window.location.reload();
+      return;
     }
     if (!data.success) {
       apply(data);

@@ -33,7 +33,8 @@ class ProductCardExtension extends Extension
     private ?\WeakMap $cards = null;
 
     /**
-     * HasPrice, Price and IsFrom (the variations have different prices), CanPurchase, Action ('add', 'choose' or '')
+     * HasPrice, Price and IsFrom (the variations have different prices, or what has to be chosen for a bundle has),
+     * CanPurchase, Action ('add', 'choose' or '')
      * and Badge (null, or its Type and Label: see {@see ProductStatus}).
      */
     public function SilverShopCard(): ArrayData
@@ -44,8 +45,8 @@ class ProductCardExtension extends Extension
     }
 
     /**
-     * The stars of silvershop-suite/reviews: Value ("4.6"), Filled (how wide that is when a star is 24 wide) and Count.
-     * Null without an approved review.
+     * The stars of silvershop-suite/reviews: Value (in the customer's notation, "4,6"), Average (for search engines,
+     * "4.6"), Filled (how wide that is when a star is 24 wide) and Count. Null without an approved review.
      */
     public function SilverShopRating(): ?ArrayData
     {
@@ -60,6 +61,7 @@ class ProductCardExtension extends Extension
 
         return ArrayData::create([
             'Value' => (string) $format->format($average),
+            'Average' => (string) round($average, 1),
             'Filled' => (int) round(min(5, $average) * 24),
             'Count' => $count,
         ]);
@@ -71,6 +73,10 @@ class ProductCardExtension extends Extension
         // The same price as on the product page.
         $range = $product->hasMethod('PriceRange') ? $product->PriceRange() : null;
         $price = $range ? $range->Min : DBField::create_field('Currency', $product->sellingPrice());
+        $bundle = Bundle::of($product)?->price();
+        if ($bundle) {
+            $price = DBField::create_field('Currency', $bundle['price']);
+        }
         $hasPrice = (float) $price->getValue() > 0 || (bool) Product::config()->get('allow_zero_price');
         $status = ProductStatus::of($product);
         $canPurchase = $status->canPurchase();
@@ -78,7 +84,7 @@ class ProductCardExtension extends Extension
         return ArrayData::create([
             'HasPrice' => $hasPrice,
             'Price' => $price,
-            'IsFrom' => $range && $range->HasRange,
+            'IsFrom' => $bundle ? $bundle['price'] < $bundle['highest'] : $range && $range->HasRange,
             'CanPurchase' => $canPurchase,
             'Action' => $canPurchase ? $this->action() : '',
             'Badge' => $hasPrice ? $status->fact(ProductStatus::SOLD_OUT) : null,

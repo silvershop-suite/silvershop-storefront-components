@@ -31,6 +31,8 @@ class ProductChoiceField extends OptionsetField
      */
     private array $swatches = [];
 
+    private bool $isDate = false;
+
     /**
      * @param array<int, string> $prices by value
      */
@@ -59,6 +61,21 @@ class ProductChoiceField extends OptionsetField
         $this->swatches = $swatches;
 
         return $this;
+    }
+
+    public function setIsDate(bool $isDate): static
+    {
+        $this->isDate = $isDate;
+
+        return $this;
+    }
+
+    /**
+     * Whether the values are the dates of a course: long names, so each on a line of its own.
+     */
+    public function IsDate(): bool
+    {
+        return $this->isDate;
     }
 
     public function IsList(): bool

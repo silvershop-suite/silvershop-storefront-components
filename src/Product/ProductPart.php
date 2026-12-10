@@ -85,6 +85,20 @@ class ProductPart implements TemplateGlobalProvider
             'sort' => 10,
             'template' => 'SilverShop/Storefront/Product/ProductSale',
         ],
+        // silvershop-suite/product-bundles
+        'bundle-price' => [
+            'place' => 'below-price',
+            'sort' => 20,
+            'when' => 'SilverShopProductBundle',
+            'template' => 'SilverShop/Storefront/Product/ProductBundlePrice',
+        ],
+        // silvershop-suite/stock-alerts
+        'back-in-stock' => [
+            'place' => 'below-button',
+            'sort' => 5,
+            'when' => 'SilverShopProductAlert',
+            'template' => 'SilverShop/Storefront/Product/ProductAlert',
+        ],
         // silvershop-suite/product-status
         'made-to-order' => [
             'place' => 'below-button',
@@ -109,6 +123,13 @@ class ProductPart implements TemplateGlobalProvider
             'sort' => 40,
             'template' => 'SilverShop/Storefront/Product/ProductFact',
         ],
+        // silvershop-suite/wishlist, with its own button
+        'wishlist' => [
+            'place' => 'below-button',
+            'sort' => 50,
+            'when' => 'WishlistEnabled',
+            'template' => 'SilverShop/Storefront/Product/ProductWishlist',
+        ],
         // silvershop-suite/colors, for a product without colours to choose from
         'colours' => [
             'place' => 'below-button',
@@ -128,6 +149,13 @@ class ProductPart implements TemplateGlobalProvider
             'sort' => 10,
             'template' => 'SilverShop/Storefront/Product/ProductDescription',
         ],
+        // silvershop-suite/product-bundles
+        'bundle' => [
+            'place' => 'sections',
+            'sort' => 20,
+            'when' => 'SilverShopProductBundle',
+            'template' => 'SilverShop/Storefront/Product/ProductBundle',
+        ],
         // silvershop-suite/food-information
         'food' => [
             'place' => 'sections',
@@ -141,6 +169,13 @@ class ProductPart implements TemplateGlobalProvider
             'when' => 'UpSells',
             'template' => 'SilverShop/Storefront/Product/ProductUpSells',
         ],
+        // silvershop-suite/reviews, with its own list, forms and questions
+        'reviews' => [
+            'place' => 'sections',
+            'sort' => 50,
+            'template' => 'SilverShop/Storefront/Product/ProductReviews',
+        ],
+        // silvershop-suite/related-products
         'related' => [
             'place' => 'sections',
             'sort' => 60,

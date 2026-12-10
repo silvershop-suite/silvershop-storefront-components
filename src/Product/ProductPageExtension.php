@@ -8,13 +8,19 @@ use SilverShop\Currency\CurrencyService;
 use SilverShop\Forms\VariationForm;
 use SilverShop\Page\Product;
 use SilverShop\Page\ProductController;
+use SilverShop\StorefrontComponents\Card\Bundle;
+use SilverShop\StorefrontComponents\Card\Measure;
 use SilverShop\StorefrontComponents\Card\ProductStatus;
 use SilverShop\StorefrontComponents\Card\Stock;
 use SilverShop\StorefrontComponents\Card\Swatches;
 use SilverShop\StorefrontComponents\View\ComponentsTemplateGlobals;
 use SilverStripe\Control\Director;
+use SilverStripe\Control\HTTPRequest;
+use SilverStripe\Control\HTTPResponse;
+use SilverStripe\Control\Middleware\HTTPCacheControlMiddleware;
 use SilverStripe\Core\Extension;
 use SilverStripe\Core\Injector\Injector;
+use SilverStripe\Forms\Form;
 use SilverStripe\Model\ArrayData;
 use SilverStripe\Model\List\ArrayList;
 use SilverStripe\ORM\FieldType\DBCurrency;
@@ -44,6 +50,19 @@ class ProductPageExtension extends Extension
      */
     private ?\WeakMap $pages = null;
 
+    /**
+     * @var \WeakMap<ProductController, ProductAlertForm|null>|null
+     */
+    private ?\WeakMap $alertForms = null;
+
+    /**
+     * @var list<string>
+     */
+    private static array $allowed_actions = [
+        ProductAlertForm::NAME,
+        'SilverShopBundlePrice',
+    ];
+
     protected function onAfterInit(): void
     {
         if (!ProductPart::isEnabled()) {
@@ -61,8 +80,9 @@ class ProductPageExtension extends Extension
     }
 
     /**
-     * State ('for-sale', 'sold-out' or 'not-for-sale'), HasPrice, Price, IsFrom (there are higher prices too), OldPrice
-     * (or null) and HasOldPrices (also after a choice), Images, Code and Data (for search engines, or null).
+     * State ('for-sale', 'sold-out' or 'not-for-sale'), HasPrice, Price, IsFrom (there are higher prices too), Unit
+     * (what the price is for, like kg), OldPrice (or null) and HasOldPrices (also after a choice), Images, Code,
+     * HasNoDates (a course without a date to come) and Data (for search engines, or null).
      */
     public function SilverShopProduct(): ArrayData
     {
@@ -87,6 +107,14 @@ class ProductPageExtension extends Extension
     public function SilverShopProductHasBlock(string $name): bool
     {
         return ProductBlocks::of($this->getOwner())->html($name) !== '';
+    }
+
+    /**
+     * Whether a module is there with the template that a block shows as it is.
+     */
+    public function SilverShopProductHasTemplate(string $template): bool
+    {
+        return ProductBlocks::isTemplate($template);
     }
 
     /**
@@ -157,19 +185,97 @@ class ProductPageExtension extends Extension
             if ($food === '') {
                 continue;
             }
-            $names = [];
-            foreach ($row['values'] as $option => $value) {
-                $names[] = (string) $choices->values($option)[$value]->Value;
-            }
             // The module's markup has an ID, and here it is more than once on the page.
             $food = str_replace('food-information-title', 'food-information-title-' . $variation->ID, $food);
             $list->push(ArrayData::create([
-                'Name' => implode(', ', $names),
+                'Name' => $choices->nameOf($row['values']),
                 'HTML' => DBField::create_field('HTMLFragment', $food),
             ]));
         }
 
         return $list;
+    }
+
+    /**
+     * What is in the bundle (silvershop-suite/product-bundles): Contents and Choices, whether it is cheaper than the
+     * same products one by one (HasSavings) and what those cost (Separately, empty while that depends on the choice).
+     * See {@see ProductBundle}. Null for another product.
+     */
+    public function SilverShopProductBundle(): ?ArrayData
+    {
+        /** @var Product $product */
+        $product = $this->getOwner()->data();
+        $bundle = ProductBundle::of($product);
+
+        return $bundle ? ArrayData::create([
+            'Contents' => $bundle->contents(),
+            'Choices' => $bundle->choices(),
+            'Separately' => $bundle->price()['separately'],
+            'HasSavings' => $bundle->hasSavings(),
+        ]) : null;
+    }
+
+    /**
+     * For the script: what the bundle costs with the choices in the address, worked out as in the cart. Any visitor
+     * may ask, also from a cached page: it changes nothing.
+     */
+    public function SilverShopBundlePrice(HTTPRequest $request): HTTPResponse
+    {
+        $product = $this->getOwner()->data();
+        $bundle = ProductPart::isEnabled() && $product instanceof Product ? ProductBundle::of($product) : null;
+        if (!$bundle) {
+            return $this->getOwner()->httpError(404);
+        }
+        HTTPCacheControlMiddleware::singleton()->disableCache(true);
+        $price = (string) json_encode($bundle->price($request->getVars()), JSON_UNESCAPED_UNICODE);
+
+        return HTTPResponse::create($price)->addHeader('Content-Type', 'application/json; charset=utf-8');
+    }
+
+    /**
+     * To be told when a product, size or date that is sold out can be ordered again (silvershop-suite/stock-alerts).
+     * Null when nothing is.
+     */
+    public function SilverShopProductAlert(): ?ProductAlertForm
+    {
+        $form = $this->SilverShopAlertForm();
+
+        return $form?->hasSoldOut() && $this->SilverShopProduct()->State !== self::NOT_FOR_SALE ? $form : null;
+    }
+
+    /**
+     * The same form, also for who sends it when it is just back.
+     */
+    public function SilverShopAlertForm(): ?ProductAlertForm
+    {
+        $page = $this->getOwner();
+        $this->alertForms ??= new \WeakMap();
+        if (!isset($this->alertForms[$page]) && ProductPart::isEnabled() && ProductAlertForm::isAvailable($page)) {
+            $this->alertForms[$page] = ProductAlertForm::create($page);
+        }
+
+        return $this->alertForms[$page] ?? null;
+    }
+
+    /**
+     * The forms of silvershop-suite/reviews are far down the page, and the module goes back to the top of it after
+     * sending. A browser keeps the last part of the address it sent to, so this brings it to the form with the answer.
+     */
+    protected function updateReviewForm(Form $form): void
+    {
+        $this->answerAtForm($form);
+    }
+
+    protected function updateQuestionForm(Form $form): void
+    {
+        $this->answerAtForm($form);
+    }
+
+    private function answerAtForm(Form $form): void
+    {
+        if (ProductPart::isEnabled()) {
+            $form->setFormAction($form->FormAction() . '#' . $form->FormName());
+        }
     }
 
     private function describe(): ArrayData
@@ -179,7 +285,7 @@ class ProductPageExtension extends Extension
         // First: it shares the variations with the card.
         $allChoices = ProductChoices::of($product);
         $card = $product->SilverShopCard();
-        $choices = is_a($this->getOwner()->getFormClass(), VariationForm::class, true)
+        $choices = $allChoices->areDates() || is_a($this->getOwner()->getFormClass(), VariationForm::class, true)
             ? $allChoices
             : null;
 
@@ -190,8 +296,15 @@ class ProductPageExtension extends Extension
         };
         $hasPrice = $card->HasPrice && !($state === self::FOR_SALE && $product->getField('VariableAmount'));
         $price = $choices?->exist() ? ProductChoices::price($choices->lowestPrice()) : $card->Price;
-        $highest = $choices?->exist() ? ProductChoices::price($choices->highestPrice()) : $price;
-        $oldPrice = ProductStatus::of($choices?->onlyVariation() ?? $product)->oldPrice();
+        $highest = match (true) {
+            (bool) $choices?->exist() => ProductChoices::price($choices->highestPrice()),
+            Bundle::of($product) !== null => ProductChoices::price(Bundle::of($product)->price()['highest']),
+            default => $price,
+        };
+        $oldPrice = ProductBundle::of($product)?->hasPricedChoices()
+            // The price includes what is chosen, the old one doesn't.
+            ? null
+            : ProductStatus::of($choices?->onlyVariation() ?? $product)->oldPrice();
 
         return ArrayData::create([
             'State' => $state,
@@ -199,20 +312,28 @@ class ProductPageExtension extends Extension
             'HasPrice' => $hasPrice,
             'Price' => $price,
             'IsFrom' => $choices?->exist() ? $choices->hasPriceRange() : $card->IsFrom,
+            'Unit' => (string) Measure::of($product)?->unit,
             'OldPrice' => $oldPrice === null ? null : ProductChoices::price($oldPrice),
             'HasOldPrices' => $oldPrice !== null || $choices?->hasOldPrices(),
             'Images' => ProductImages::of($product)->list(),
             'Code' => (string) ($choices?->onlyVariation()?->InternalItemID ?: $product->InternalItemID),
-            'Data' => $hasPrice && $state !== self::NOT_FOR_SALE
-                ? $this->structuredData($product, $state, $price, $highest)
-                : null,
+            'HasNoDates' => $allChoices->areDates() && !$allChoices->exist(),
+            'Data' => $this->structuredData(
+                $product,
+                $hasPrice && $state !== self::NOT_FOR_SALE ? $this->offer($product, $state, $price, $highest) : null
+            ),
         ]);
     }
 
-    private function structuredData(Product $product, string $state, DBCurrency $price, DBCurrency $highest): ?ArrayData
+    /**
+     * One product with everything about it. The reviews module has a second one with only its rating: that isn't shown.
+     */
+    private function structuredData(Product $product, ?ArrayData $offer): ?ArrayData
     {
+        $rating = $product->SilverShopRating();
         if (
-            !ProductPart::config()->get('structured_data')
+            (!$offer && !$rating)
+            || !ProductPart::config()->get('structured_data')
             || ComponentsTemplateGlobals::moduleExists('silvershop-suite/seo')
         ) {
             return null;
@@ -220,13 +341,23 @@ class ProductPageExtension extends Extension
 
         $images = ArrayList::create();
         foreach (ProductImages::of($product)->list() as $image) {
-            $images->push(ArrayData::create(['URL' => $image->Image->FitMax(1200, 1200)->getAbsoluteURL()]));
+            if (!$image->Video) {
+                $images->push(ArrayData::create(['URL' => $image->Image->FitMax(1200, 1200)->getAbsoluteURL()]));
+            }
         }
 
         return ArrayData::create([
             'URL' => Director::absoluteURL((string) $product->Link()),
             'Images' => $images,
             'Description' => $product->MetaDescription ?: $product->dbObject('Content')->Summary(60),
+            'Offer' => $offer,
+            'Rating' => $rating,
+        ]);
+    }
+
+    private function offer(Product $product, string $state, DBCurrency $price, DBCurrency $highest): ArrayData
+    {
+        return ArrayData::create([
             'Currency' => Injector::inst()->get(CurrencyService::class)->getActiveCurrency(),
             'Price' => number_format((float) $price->getValue(), 2, '.', ''),
             'HighestPrice' => $price->getValue() < $highest->getValue()

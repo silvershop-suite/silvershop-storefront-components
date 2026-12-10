@@ -1,4 +1,4 @@
-<%-- One option (size, colour): buttons, or a list when there are many values. The line under it says what is wrong, after the
+<%-- One option (size, colour, the date of a course): buttons, or a list when there are many values. The line under it says what is wrong, after the
      server or the script refused the form. Scope: a ProductChoiceField. --%>
 <% if $IsList %>
     <div class="silvershop-product-choice" id="$HolderID" data-silvershop-product-choice>
@@ -13,7 +13,7 @@
         <p class="silvershop-ui-error" id="{$ID}_error" data-silvershop-product-choice-error<% if not $Message %> hidden<% end_if %>><% if $Message %>$Message<% else %>$CustomValidationMessage<% end_if %></p>
     </div>
 <% else %>
-    <fieldset class="silvershop-product-choice" id="$HolderID" role="radiogroup" aria-required="true"<% if $Message %> aria-invalid="true" aria-describedby="{$ID}_error"<% end_if %> data-silvershop-product-choice>
+    <fieldset class="silvershop-product-choice<% if $IsDate %> silvershop-product-choice--dates<% end_if %>" id="$HolderID" role="radiogroup" aria-required="true"<% if $Message %> aria-invalid="true" aria-describedby="{$ID}_error"<% end_if %> data-silvershop-product-choice>
         <legend class="silvershop-product-choice__title">$Title</legend>
         <div class="silvershop-ui-chips" id="$ID">
             <% loop $Choices %>

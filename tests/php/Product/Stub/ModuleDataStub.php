@@ -33,6 +33,19 @@ class ModuleDataStub extends Extension implements TestOnly
         return self::$data['ReviewsEnabled'] ?? true;
     }
 
+    public function QnaEnabled(): bool
+    {
+        return self::$data['QnaEnabled'] ?? false;
+    }
+
+    /**
+     * The second product for search engines that the reviews module has.
+     */
+    public function ReviewsSchemaOrg(): mixed
+    {
+        return DBField::create_field('HTMLFragment', '<script type="application/ld+json">{"@type":"Product"}</script>');
+    }
+
     public function RatingCount(): int
     {
         return self::$data['RatingCount'] ?? 0;

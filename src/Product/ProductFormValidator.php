@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace SilverShop\StorefrontComponents\Product;
 
-use SilverShop\Forms\VariationForm;
+use SilverShop\Forms\AddProductForm;
 use SilverShop\Model\Variation\Variation;
+use SilverShop\Page\ProductController;
+use SilverShop\StorefrontComponents\Card\ProductStatus;
 use SilverShop\StorefrontComponents\Card\Stock;
 use SilverStripe\Forms\Form;
 use SilverStripe\Forms\Validation\RequiredFieldsValidator;
@@ -40,8 +42,16 @@ class ProductFormValidator extends RequiredFieldsValidator
         if (!parent::php($data)) {
             return false;
         }
-        if ((int) ($data['Quantity'] ?? 1) < 1) {
-            $this->validationError('Quantity', _t('SilverShop\Storefront.ProductQuantityMinimum', 'Choose at least 1'));
+        $errors = $this->bundle()?->errors($data) ?? [];
+        foreach ($errors as $name => $error) {
+            $this->validationError($name, $error);
+        }
+        if ($errors !== []) {
+            return false;
+        }
+        $error = $this->quantityError((int) ($data['Quantity'] ?? 1));
+        if ($error !== '') {
+            $this->validationError('Quantity', $error);
 
             return false;
         }
@@ -53,7 +63,7 @@ class ProductFormValidator extends RequiredFieldsValidator
         }
 
         $variation = $this->variation();
-        if ($variation && !$variation->canPurchase() && Stock::isSoldOut($variation)) {
+        if ($variation && !ProductStatus::of($variation)->canPurchase() && Stock::isSoldOut($variation)) {
             $this->validationError('', _t('SilverShop\Storefront.ProductChoiceSoldOut', 'This choice is sold out'));
 
             return false;
@@ -62,10 +72,41 @@ class ProductFormValidator extends RequiredFieldsValidator
         return true;
     }
 
+    /**
+     * Also what only the browser checks: the lowest and highest number of the field.
+     */
+    private function quantityError(int $quantity): string
+    {
+        $field = $this->getForm()->Fields()->dataFieldByName('Quantity');
+        // An amount by measure has its own check.
+        if ($field instanceof ProductMeasureField) {
+            return '';
+        }
+        $maximum = (int) $field?->getAttribute('max');
+
+        return match (true) {
+            $quantity < max(1, (int) $field?->getAttribute('min')) =>
+                (string) $field?->getAttribute(ProductFormExtension::TEXT_LOW)
+                    ?: _t('SilverShop\Storefront.ProductQuantityMinimum', 'Choose at least 1'),
+            $maximum > 0 && $quantity > $maximum => (string) $field->getAttribute(ProductFormExtension::TEXT_HIGH),
+            default => '',
+        };
+    }
+
+    private function bundle(): ?ProductBundle
+    {
+        $controller = $this->getForm()->getController();
+
+        return $controller instanceof ProductController ? ProductBundle::of($controller->data()) : null;
+    }
+
+    /**
+     * The chosen size, colour or date.
+     */
     private function variation(): ?Variation
     {
         $form = $this->getForm();
-        $buyable = $form instanceof VariationForm
+        $buyable = $form instanceof AddProductForm
             ? $form->getBuyable($form->getController()->getRequest()->postVars())
             : null;
 

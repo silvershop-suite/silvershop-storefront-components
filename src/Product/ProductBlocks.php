@@ -75,6 +75,11 @@ final class ProductBlocks
         return $this->blocks[$name] ??= $this->render($name, self::settings()[$name] ?? []);
     }
 
+    public static function isTemplate(string $template): bool
+    {
+        return SSViewer::create($template)->getTemplateEngine()->hasTemplate($template);
+    }
+
     /**
      * @param array<string, mixed> $settings
      */
@@ -85,7 +90,7 @@ final class ProductBlocks
         if (
             $template === ''
             || ($when !== '' && !$this->has($when))
-            || !SSViewer::create($template)->getTemplateEngine()->hasTemplate($template)
+            || !self::isTemplate($template)
         ) {
             return '';
         }

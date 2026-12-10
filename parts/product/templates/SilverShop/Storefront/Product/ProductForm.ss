@@ -16,7 +16,7 @@
         <% loop $Actions %>
             <% if $Name == 'action_addtocart' %><button class="silvershop-ui-button silvershop-ui-button--primary silvershop-product-form__submit" type="submit" name="$Name" id="$ID" value="1"><%t SilverShop\Storefront.AddToCart "Add to cart" %></button><% else %>$Field<% end_if %>
         <% end_loop %>
-        <% with $Fields.dataFieldByName('Quantity') %><% if $Message %><p class="silvershop-ui-error silvershop-product-form__error" id="{$ID}_error">$Message</p><% end_if %><% end_with %>
+        <% with $Fields.dataFieldByName('Quantity') %><% if $Message %><p class="silvershop-ui-error silvershop-product-form__error" id="{$ID}_error">$Message</p><% end_if %><% if $Description %><p class="silvershop-ui-hint silvershop-product-form__error" id="{$ID}_hint">$Description</p><% end_if %><% end_with %>
     </div>
     <% if $SilverShopProductChoices %>
         <p class="silvershop-product-availability" data-silvershop-product-unavailable="soldOut" hidden><%t SilverShop\Storefront.ProductChoiceSoldOut "This choice is sold out" %></p>

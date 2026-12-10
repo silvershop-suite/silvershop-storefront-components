@@ -1,8 +1,9 @@
 <%-- Quantity of one line. The minus and plus are real links, so they work without a script; a typed quantity is sent
-     with the cart form (or, for a product sold by measure, with its own form). Scope: an order item. --%>
+     with the cart form (or, for a product sold by measure, with its own form). An amount by measure is text: a number field
+     shows it in the notation of the browser, not of the shop. Scope: an order item. --%>
 <% if $IsDecimalLine %>
     <div class="silvershop-ui-quantity" role="group" aria-label="<%t SilverShop\Storefront.QuantityFor "Quantity for {title}" title=$TableTitle %>">
-        <input class="silvershop-ui-quantity__input" type="number" name="quantitydecimal" value="$Quantity" min="$DecimalQuantityMin" step="$DecimalQuantityStep"<% if $DecimalQuantityMax %> max="$DecimalQuantityMax"<% end_if %> inputmode="decimal" aria-label="<%t SilverShop\Model\Order.Quantity "Quantity" %>"<% if $InForm %> form="silvershop-decimal-$ID"<% end_if %> data-silvershop-cart-quantity="$DecimalSetLink" data-silvershop-cart-parameter="quantitydecimal" data-silvershop-cart-key="quantity-$ID">
+        <input class="silvershop-ui-quantity__input" type="text" name="quantitydecimal" value="$SilverShopQuantity" inputmode="decimal" autocomplete="off" aria-label="<%t SilverShop\Model\Order.Quantity "Quantity" %>"<% if $InForm %> form="silvershop-decimal-$ID"<% end_if %> data-silvershop-cart-quantity="$SilverShopMeasureLink" data-silvershop-cart-parameter="quantitydecimal" data-silvershop-cart-key="quantity-$ID">
         <% if $DecimalQuantityUnit %><span class="silvershop-ui-quantity__unit">$DecimalQuantityUnit</span><% end_if %>
     </div>
     <% if $InForm %><button class="silvershop-ui-button" type="submit" form="silvershop-decimal-$ID" data-silvershop-cart-update><%t SilverShop\Storefront.Update "Update" %></button><% end_if %>

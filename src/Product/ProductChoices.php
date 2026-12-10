@@ -9,6 +9,7 @@ use SilverShop\Model\Variation\AttributeType;
 use SilverShop\Model\Variation\AttributeValue;
 use SilverShop\Model\Variation\Variation;
 use SilverShop\Page\Product;
+use SilverShop\StorefrontComponents\Card\CourseDates;
 use SilverShop\StorefrontComponents\Card\ProductStatus;
 use SilverShop\StorefrontComponents\Card\Stock;
 use SilverShop\StorefrontComponents\Card\Swatches;
@@ -17,7 +18,8 @@ use SilverStripe\ORM\FieldType\DBField;
 
 /**
  * What there is to choose for a product with variations: its options (size, colour) with their values, and each
- * variation with the price it sells for and whether it is sold out. Goes through the variations once per product.
+ * variation with the price it sells for and whether it is sold out. Goes through the variations once per product. The
+ * dates of a course are variations too: one option, with a value per date.
  *
  * A variation is here when it can be bought or is sold out. One that isn't for sale, or that misses a value for one of
  * the options, can't be chosen.
@@ -25,19 +27,29 @@ use SilverStripe\ORM\FieldType\DBField;
 final class ProductChoices
 {
     /**
+     * The option of a course; the others have the ID of their type.
+     */
+    private const DATE = 0;
+
+    /**
      * @var \WeakMap<Product, self>|null
      */
     private static ?\WeakMap $products = null;
 
     /**
-     * @var array<int, AttributeType> by ID
+     * @var array<int, string> name by ID
      */
     private array $options = [];
 
     /**
-     * @var array<int, array<int, AttributeValue>> per option, by ID
+     * @var array<int, array<int, string>> per option, name by ID
      */
     private array $values = [];
+
+    /**
+     * @var array<int, AttributeValue> by ID
+     */
+    private array $records = [];
 
     /**
      * @var array<string, array{variation: Variation, values: array<int, int>, price: float, isSoldOut: bool}>
@@ -51,6 +63,12 @@ final class ProductChoices
 
     private function __construct(Product $product)
     {
+        $dates = CourseDates::of($product);
+        if ($dates !== null) {
+            $this->addDates($product, $dates);
+
+            return;
+        }
         if (!$product->hasExtension(ProductVariationsExtension::class)) {
             return;
         }
@@ -69,8 +87,7 @@ final class ProductChoices
         foreach ($variations as $variation) {
             // The product is already here: without this each variation looks it up for its price.
             $variation->setComponent('Product', $product);
-            $canPurchase = ProductStatus::of($variation)->canPurchase();
-            if (!$canPurchase && !(Stock::isSoldOut($variation) && $variation->sellingPrice() > 0)) {
+            if (!$this->isOffered($variation)) {
                 continue;
             }
             $values = [];
@@ -80,12 +97,15 @@ final class ProductChoices
                 }
             }
             $used += $values;
-            $found[] = [$variation, $values, !$canPurchase];
+            $found[] = [$variation, $values];
         }
 
-        $this->options = array_intersect_key($types, $used);
-        foreach ($found as [$variation, $values, $isSoldOut]) {
-            $this->add($variation, $values, $isSoldOut);
+        $this->options = array_map(
+            static fn (AttributeType $type): string => (string) $type->Label,
+            array_intersect_key($types, $used)
+        );
+        foreach ($found as [$variation, $values]) {
+            $this->add($variation, $values);
         }
         $this->sort();
     }
@@ -102,8 +122,13 @@ final class ProductChoices
         return $this->variations !== [];
     }
 
+    public function areDates(): bool
+    {
+        return isset($this->options[self::DATE]);
+    }
+
     /**
-     * @return array<int, AttributeType> by ID
+     * @return array<int, string> name by ID
      */
     public function options(): array
     {
@@ -111,7 +136,30 @@ final class ProductChoices
     }
 
     /**
-     * @return array<int, AttributeValue> by ID
+     * The name of an option in the form: core's, or that of the course form.
+     */
+    public function fieldName(int $option): string
+    {
+        return $option === self::DATE ? CourseDates::FIELD : sprintf('ProductAttributes[%d]', $option);
+    }
+
+    /**
+     * What a variation is called: "M, Red".
+     *
+     * @param array<int, int> $values by option
+     */
+    public function nameOf(array $values): string
+    {
+        $names = [];
+        foreach ($values as $option => $value) {
+            $names[] = $this->values[$option][$value];
+        }
+
+        return implode(', ', $names);
+    }
+
+    /**
+     * @return array<int, string> name by ID
      */
     public function values(int $option): array
     {
@@ -125,7 +173,7 @@ final class ProductChoices
      */
     public function swatches(): array
     {
-        return $this->swatches ??= Swatches::of(array_merge(...array_values($this->values)));
+        return $this->swatches ??= Swatches::of($this->records);
     }
 
     /**
@@ -152,6 +200,11 @@ final class ProductChoices
         $values = $this->values($option);
 
         return count($values) === 1 ? array_key_first($values) : null;
+    }
+
+    public function areSoldOut(): bool
+    {
+        return $this->exist() && !in_array(false, array_column($this->variations, 'isSoldOut'), true);
     }
 
     /**
@@ -206,14 +259,22 @@ final class ProductChoices
     }
 
     /**
+     * A price as plain text.
+     */
+    public static function plain(float $amount): string
+    {
+        return html_entity_decode(strip_tags(self::price($amount)->Nice()), ENT_QUOTES | ENT_HTML5);
+    }
+
+    /**
      * The values in the shop's order, and the variations in the order of their values.
      */
     private function sort(): void
     {
         $places = [];
         foreach (array_keys($this->values) as $option) {
-            uasort($this->values[$option], static fn (AttributeValue $a, AttributeValue $b): int
-                => [(int) $a->Sort, (int) $a->ID] <=> [(int) $b->Sort, (int) $b->ID]);
+            uksort($this->values[$option], fn (int $a, int $b): int
+                => [(int) $this->records[$a]->Sort, $a] <=> [(int) $this->records[$b]->Sort, $b]);
             $places += array_flip(array_keys($this->values[$option]));
         }
         $place = static fn (array $row): array => array_map(
@@ -223,13 +284,35 @@ final class ProductChoices
         uasort($this->variations, static fn (array $a, array $b): int => $place($a) <=> $place($b));
     }
 
+    private function isOffered(Variation $variation): bool
+    {
+        return ProductStatus::of($variation)->canPurchase()
+            || (Stock::isSoldOut($variation) && $variation->sellingPrice() > 0);
+    }
+
+    /**
+     * @param list<Variation> $dates
+     */
+    private function addDates(Product $product, array $dates): void
+    {
+        foreach ($dates as $date) {
+            $date->setComponent('Product', $product);
+            if ($this->isOffered($date)) {
+                $id = (int) $date->ID;
+                $this->values[self::DATE][$id] = CourseDates::name($date);
+                $this->addRow((string) $id, $date, [self::DATE => $id]);
+            }
+        }
+        $this->options[self::DATE] = CourseDates::title();
+    }
+
     /**
      * @param array<int, AttributeValue> $values by option
      */
-    private function add(Variation $variation, array $values, bool $isSoldOut): void
+    private function add(Variation $variation, array $values): void
     {
         $ids = [];
-        foreach ($this->options as $option => $type) {
+        foreach (array_keys($this->options) as $option) {
             if (!isset($values[$option])) {
                 return;
             }
@@ -241,13 +324,22 @@ final class ProductChoices
         }
 
         foreach ($ids as $option => $id) {
-            $this->values[$option][$id] = $values[$option];
+            $this->values[$option][$id] = (string) $values[$option]->Value;
+            $this->records[$id] = $values[$option];
         }
+        $this->addRow($key, $variation, $ids);
+    }
+
+    /**
+     * @param array<int, int> $values by option
+     */
+    private function addRow(string $key, Variation $variation, array $values): void
+    {
         $this->variations[$key] = [
             'variation' => $variation,
-            'values' => $ids,
+            'values' => $values,
             'price' => $variation->sellingPrice(),
-            'isSoldOut' => $isSoldOut,
+            'isSoldOut' => !ProductStatus::of($variation)->canPurchase(),
         ];
     }
 }

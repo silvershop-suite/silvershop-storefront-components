@@ -9,3 +9,6 @@ SilverShop\Page\ProductController:
 SilverShop\Forms\AddProductForm:
   extensions:
     - SilverShop\StorefrontComponents\Product\ProductFormExtension
+SilverShop\Page\Product:
+  extensions:
+    - SilverShop\StorefrontComponents\Product\ProductMeasureExtension

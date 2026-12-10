@@ -57,8 +57,11 @@ class ProductImagesTest extends ProductTestCase
         $images = ProductImages::of(Product::get()->byID($product->ID));
         // The red photo is of both sizes, the blue one of one.
         $this->assertSame(['Mug', 'Mug, Red', 'Mug, M, Blue'], $images->list()->column('Alt'));
-        $this->assertSame(2, $images->number((int) $red->ID));
-        $this->assertSame(0, $images->number(0));
+        $numbers = [];
+        foreach ($product->Variations() as $variation) {
+            $numbers[$variation->InternalItemID] = $images->number($variation);
+        }
+        $this->assertEquals(['S Red' => 2, 'M Red' => 2, 'M Blue' => 3, 'L Blue' => 0], $numbers);
 
         $body = $this->body();
         $this->assertSame(3, substr_count($body, 'data-silvershop-product-thumb'));
@@ -93,6 +96,19 @@ class ProductImagesTest extends ProductTestCase
         $names = array_map(static fn ($image) => $image->Image->Name, $images->toArray());
         $this->assertSame(['front.png', 'side.png', 'back.png'], $names);
         $this->assertSame([1, 2, 3], $images->column('Number'));
+    }
+
+    public function testOwnPhotoOfAGalleryIsNotTheDefaultOne(): void
+    {
+        Product::add_extension(GalleryStub::class);
+        GalleryStub::$images = [$this->image('own')];
+        $product = $this->product([], ['S' => ['Price' => 12, 'ImageID' => $this->image('small')->ID]]);
+
+        $images = ProductImages::of(Product::get()->byID($product->ID))->list();
+        $this->assertSame(
+            ['own.png', 'small.png'],
+            array_map(static fn ($image) => $image->Image->Name, $images->toArray())
+        );
     }
 
     public function testDamagedFileIsNotShown(): void

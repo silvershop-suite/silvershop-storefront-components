@@ -54,6 +54,8 @@ class ProductBlocksTest extends ProductTestCase
         VariationDataStub::$pickupOnly = [];
         SwatchStub::$colours = [];
         SSViewer::set_themes(['$public', self::THEME, ProductPart::THEME, self::PAGE, '$default']);
+        // Silverstripe also finds the template that stands in for this module in another test.
+        $this->blocks(['reviews' => false]);
     }
 
     public static function tearDownAfterClass(): void

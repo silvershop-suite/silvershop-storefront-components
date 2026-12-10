@@ -18,7 +18,8 @@ class EngravingStub extends Extension implements TestOnly
     {
         $form = $this->getOwner();
         if (str_starts_with((string) $form->getController()->data()->InternalItemID, 'engraved')) {
-            $form->Fields()->push(TextField::create('Engraving', 'Name')->setDescription('At most 12 letters'));
+            $field = TextField::create('Engraving', 'Name')->setDescription('At most 12 letters')->setMaxLength(12);
+            $form->Fields()->push($field);
             $form->getValidator()->addRequiredField('Engraving');
         }
     }

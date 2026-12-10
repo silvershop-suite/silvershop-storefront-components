@@ -9,15 +9,19 @@ use SilverShop\Discounts\Checkout\AppliedCouponCodes;
 use SilverShop\Discounts\Form\CouponForm;
 use SilverShop\Forms\CartEditField;
 use SilverShop\Forms\CartForm;
+use SilverShop\Model\Buyable;
 use SilverShop\Model\Order;
 use SilverShop\Page\CartPageController;
+use SilverShop\StorefrontComponents\Card\Measure;
 use SilverStripe\Control\HTTPRequest;
 use SilverStripe\Control\HTTPResponse;
 use SilverStripe\Core\Extension;
 use SilverStripe\Forms\Form;
 use SilverStripe\Model\ArrayData;
 use SilverStripe\Model\List\ArrayList;
+use SilverStripe\ORM\DataObject;
 use SilverStripe\ORM\FieldType\DBField;
+use SilverStripe\Security\SecurityToken;
 
 /**
  * Renders core's cart form with this part's templates and answers the script with the updated cart, in the same
@@ -34,6 +38,7 @@ class CartPageControllerExtension extends Extension
 
     private static array $allowed_actions = [
         'fragments',
+        'measure',
         'CouponForm',
     ];
 
@@ -47,6 +52,53 @@ class CartPageControllerExtension extends Extension
         }
 
         return CartFragments::singleton()->response($this->getOwner(), $request);
+    }
+
+    /**
+     * Another amount for a line sold by measure (silvershop-suite/decimal-quantity): cart page link + `/measure/ID`,
+     * with the same rules and texts as the product page. "1,5" and "1.5" are the same here. The module's own address
+     * takes "1,5" for 1, rounds what doesn't fit without saying so, and doesn't know an engraved line from a plain one.
+     */
+    public function measure(HTTPRequest $request): HTTPResponse|string
+    {
+        $page = $this->getOwner();
+        $line = CartPart::isEnabled() ? ShoppingCart::curr()?->Items()->byID((int) $request->param('ID')) : null;
+        $buyable = $line?->Buyable();
+        $measure = $buyable instanceof DataObject ? Measure::of($buyable) : null;
+        if (!$buyable instanceof Buyable || !$measure) {
+            return $page->httpError(404);
+        }
+        if (
+            SecurityToken::is_enabled()
+            && !CartPageController::config()->get('disable_security_token')
+            && !SecurityToken::inst()->checkRequest($request)
+        ) {
+            return $page->httpError(400);
+        }
+
+        $amount = $measure->read((string) $request->requestVar('quantitydecimal'));
+        $error = $measure->error($amount);
+        if ($error === '') {
+            // The module keeps the exact amount under this name; core counts whole ones, for the stock too.
+            ShoppingCart::singleton()->setQuantity(
+                $buyable,
+                (int) max(1, ceil((float) $amount)),
+                ['quantitydecimal' => $amount] + $line->uniquedata()
+            );
+        }
+        $fragments = CartFragments::singleton();
+        if ($fragments->isRequested($request)) {
+            $refused = ['success' => false, 'message' => $error, 'messageType' => 'bad'];
+
+            return $fragments->response($page, $request, $error === '' ? [] : $refused);
+        }
+        $cart = ShoppingCart::singleton();
+        $message = $cart->getMessageType() === 'bad' ? (string) $cart->getMessage() : '';
+        if ($error . $message !== '') {
+            $page->CartForm()->sessionMessage($error ?: $message, 'bad');
+        }
+
+        return $page->redirect($page->Link());
     }
 
     /**

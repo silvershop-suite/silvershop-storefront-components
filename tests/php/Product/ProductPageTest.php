@@ -204,6 +204,18 @@ class ProductPageTest extends ProductTestCase
         $this->assertSame(3, $data['count']);
     }
 
+    public function testNothingIsLeftOfATryBeforeTheScriptSentItAgain(): void
+    {
+        Config::modify()->set(CartPart::class, 'enabled', true);
+        $this->product();
+        foreach ([1, 0] as $quantity) {
+            $this->send(['Quantity' => 0]);
+            $headers = ['X-Requested-With' => 'XMLHttpRequest', 'X-Silvershop-Cart' => 'side'];
+            $this->send(['Quantity' => $quantity], $headers + ['Accept' => 'application/json']);
+            $this->assertStringNotContainsString('Choose at least 1</p>', $this->body());
+        }
+    }
+
     public function testShopThatGoesToTheCartKeepsDoingThat(): void
     {
         Config::modify()->set(CartPageController::class, 'direct_to_cart_page', true);

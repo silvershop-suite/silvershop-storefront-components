@@ -187,8 +187,8 @@ product cards and page numbers. Turn it on with a theme entry, like the cart:
 `'silvershop-suite/storefront-components:/parts/category'`.
 
 - One to four columns by the space the page gets, so it also fits next to a sidebar and with larger text.
-- The card has the image (or the shop's default product image), title, price ("From" when variations differ) and one
-  button:
+- The card has the image (or the shop's default product image), title, price ("From" when variations differ, or what has
+  to be chosen for a bundle) and one button:
 
   | Product | Card shows |
   |---|---|
@@ -243,15 +243,28 @@ form. Bundles, courses and gift vouchers use the same page. Turn it on with a th
   | Sold out (silvershop/stock) | "Sold out" on the photo and in the place of the form |
   | Not for sale, not now, or without a price | "Can't be ordered online", with the price if there is one |
   | Gift voucher with a free amount | The amount as a number field with its minimum, instead of a price |
+  | Bundle (silvershop-suite/product-bundles) | What is in it and its choices, with how many to choose at each. "From" with the lowest price it can be ordered for: the cheapest of what has to be chosen, without what is sold out. Sold out when too little is left to choose from |
+  | Sold by measure (silvershop-suite/decimal-quantity) | The price per unit, and one field for the amount with its unit, steps, minimum and maximum. "1,5" and "1.5" are the same. With variations it is sold per whole unit |
+  | Course (silvershop-suite/courses) | The dates to come as choices; a full one can't be booked |
 
+- The price of a bundle follows the choices. The server works it out, the same way as the cart: the script asks for it at
+  the product's address + `/SilverShopBundlePrice`. What the same products cost separately is only shown when it is clear
+  which ones they are.
+- Saving to the wishlist happens in the background, so the choices stay. After a form that loads the page again (a review, a
+  question) the product form is filled in as it was; the browser keeps that for the tab, for ten minutes at most.
 - The photos are the product's own (all of them with silvershop-suite/product-gallery) and those of its variations. They
   swipe, and open large. Without a photo there is a tile with an icon, or the shop's default product image.
+- Videos of the gallery are between the photos. Nothing is loaded from YouTube or Vimeo before a click. On a site with
+  silvershop-suite/cookieconsent or xddesigners/silverstripe-cookieconsent the visitor first reads where the video comes
+  from, until marketing cookies are allowed. With another tool for consent, listen to the event `silvershop:product:video`
+  on the document and call `preventDefault()` while there is no consent.
 - Fields that other modules add to core's form (engraving) come below the choices, with their hint and error at the field.
 - The server checks every option and required field, whatever the browser does, and refuses a quantity of 0.
 - Optional modules show their piece in one of five places, see [below](#blocks-on-the-product-page). What they say about
   one variation (only 2 left, sale, pickup only) follows the choice.
 - Data for search engines (schema.org) with the price, currency and, when the stock is kept, the availability.
-- Everything can be bought without JavaScript. Nothing on the page is about the visitor, so it can be cached.
+- Everything can be bought without JavaScript. Nothing of this part is about the visitor, so the page can be cached, with
+  two exceptions: see [below](#cached-pages).
 
 | Setting on `SilverShop\StorefrontComponents\Product\ProductPart` | Default | |
 |---|---|---|
@@ -280,15 +293,20 @@ A site that shows the product in a template of its own (a content block, for exa
 | `brand` | `above-title` 10 | Name, with a link to its page | silvershop-suite/brands |
 | `rating` | `below-title` 10 | Stars, average and number of approved reviews | silvershop-suite/reviews |
 | `sale` | `below-price` 10 | "Sale", for a lower price that everybody gets now | silvershop/discounts with `SpecificPricingExtension` |
+| `bundle-price` | `below-price` 20 | "Separately €47", when the same products cost more one by one | silvershop-suite/product-bundles |
+| `back-in-stock` | `below-button` 5 | "Notify me when it's back", for the product, size or date that is sold out | silvershop-suite/stock-alerts with silvershop/stock |
 | `made-to-order` | `below-button` 10 | The status with its lead time | silvershop-suite/product-status |
 | `low-stock` | `below-button` 20 | "Only 3 left", once `low_stock_threshold` is set | silvershop/stock |
 | `pickup-only` | `below-button` 30 | "In-store pickup only", with the shop's reason | silvershop-suite/shippability |
 | `digital` | `below-button` 40 | "Digital download" | silvershop-suite/downloads |
+| `wishlist` | `below-button` 50 | The module's own button | silvershop-suite/wishlist |
 | `colours` | `below-button` 60 | The colours it is made of; colours to choose have a dot in the form | silvershop-suite/colors |
 | `selling-points` | `below-button` 70 | The shop's own points for the product page | silvershop-suite/usp |
 | `description` | `sections` 10 | The product's text | |
+| `bundle` | `sections` 20 | What is in the bundle and what there is to choose, with a photo and link | silvershop-suite/product-bundles |
 | `food` | `sections` 30 | Ingredients and allergens, also of a variation with its own | silvershop-suite/food-information |
 | `up-sells`, `related` | `sections` 40 and 60 | Product cards | silvershop-suite/related-products |
+| `reviews` | `sections` 50 | The module's own list, form and questions; the stars below the title link to it | silvershop-suite/reviews |
 
 Without the module, or with nothing to show, a block leaves nothing behind. A site changes the list in its own settings:
 
@@ -333,6 +351,22 @@ A block called `reviews` with `id="reviews"` in its markup gets a link from the 
 are not blocks: add them to core's form with `updateAddProductForm`. Keep everything about the visitor out of a block when
 the page is cached.
 
+##### Cached pages
+
+The wishlist button says whether this visitor saved the product, and the review and question forms of a customer who is
+logged in hold that customer's name and email address. Both are the modules' own markup. Silverstripe never caches a page
+with these forms by itself. A site that does that anyway, for logged-in visitors too, leaves the blocks out:
+
+```yaml
+SilverShop\StorefrontComponents\Product\ProductPart:
+  blocks:
+    wishlist: false
+    reviews: false
+```
+
+The back-in-stock form never fills in an address. With the cart part on, it also works on a page that was cached with the
+security token of someone else.
+
 Two settings on `SilverShop\StorefrontComponents\Card\CardPart` say what the page may claim:
 
 | Setting | Default | |
@@ -346,18 +380,21 @@ Each part below appears only when its module is installed. Without the module th
 
 | Module | Adds |
 |---|---|
-| silvershop-suite/product-gallery | Image gallery with zoom and video on the product page |
+| silvershop-suite/product-gallery | More photos and videos on the product page, also per variation |
 | silvershop-suite/colors | Colour swatches for colour variations, and the colours of a product |
 | silvershop-suite/brands | Brand on the product page, brand pages |
 | silvershop-suite/reviews | Reviews and star ratings on the product page and cards |
 | silvershop-suite/related-products | Related products and upsells |
-| silvershop-suite/product-bundles | What's in a bundle |
+| silvershop-suite/product-bundles | What's in a bundle, its choices and the price with them; from 1.2 also what was chosen on cart, checkout and order lines |
+| silvershop-suite/decimal-quantity | Sold by the metre or kilo: price per unit and an amount with decimals, in the notation of the shop's prices (`ShopCurrency.decimal_delimiter`) from the product page to the order. "1,5" and "1.5" are both understood |
+| silvershop-suite/courses | The dates of a course as choices |
+| silvershop-suite/stock-alerts | "Notify me when it's back" for what is sold out |
 | silvershop-suite/food-information | Allergens, ingredients and nutrition on the product page |
 | silvershop-suite/shippability | Pickup-only notices on the product page and in the cart |
 | silvershop-suite/product-status | "Made to order" with the lead time on the product page |
 | silvershop-suite/downloads | "Digital download" on the product page |
 | silvershop-suite/usp | The shop's own selling points on the product page |
-| silvershop-suite/personalisation | Personalisation details on cart, side cart and checkout lines |
+| silvershop-suite/personalisation | Fields on the product page, and their details on cart, side cart and checkout lines |
 | silvershop-suite/order-confirmation | The page after ordering: thank you, payment being confirmed, failed or cancelled |
 | silvershop-suite/search | Search page with facets |
 | silvershop-suite/wishlist | Wishlist in the account and on the product page |
