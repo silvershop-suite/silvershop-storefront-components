@@ -15,6 +15,9 @@ SilverShop\Model\Modifiers\OrderModifier:
 SilverShop\Forms\AddProductForm:
   extensions:
     - SilverShop\StorefrontComponents\Cart\AddToCartFormExtension
+SilverShop\Model\Order:
+  extensions:
+    - SilverShop\StorefrontComponents\Cart\CartStockExtension
 SilverShop\Model\OrderItem:
   extensions:
     - SilverShop\StorefrontComponents\Order\OrderLineExtension

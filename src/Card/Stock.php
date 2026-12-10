@@ -26,7 +26,8 @@ final class Stock
     }
 
     /**
-     * How many there are. Null when the stock isn't kept or has no end, and when the shop goes on selling without any.
+     * How many can be ordered. Null when the stock isn't kept or has no end, and when the shop goes on selling without
+     * any.
      */
     public static function left(DataObject $buyable): ?int
     {
@@ -40,6 +41,10 @@ final class Stock
             return null;
         }
         $quantity = (int) $buyable->getWarehouseStockQuantity();
+        if ($quantity > 0 && $buyable->hasMethod('getTotalStockInCarts')) {
+            // The module doesn't sell what is in somebody else's cart.
+            $quantity -= (int) $buyable->getTotalStockInCarts();
+        }
 
         return $quantity > 0 || $buyable->getWarehouseStock()?->exists() ? max(0, $quantity) : null;
     }

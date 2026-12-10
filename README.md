@@ -260,6 +260,8 @@ form. Bundles, courses and gift vouchers use the same page. Turn it on with a th
   on the document and call `preventDefault()` while there is no consent.
 - Fields that other modules add to core's form (engraving) come below the choices, with their hint and error at the field.
 - The server checks every option and required field, whatever the browser does, and refuses a quantity of 0.
+- With silvershop/stock, who wants more than there are hears how many are left, here and in the cart. What is in somebody
+  else's cart doesn't count as left (`ProductStockExtension.pending_cart_max_age_mins` of that module says for how long).
 - Optional modules show their piece in one of five places, see [below](#blocks-on-the-product-page). What they say about
   one variation (only 2 left, sale, pickup only) follows the choice.
 - Data for search engines (schema.org) with the price, currency and, when the stock is kept, the availability.

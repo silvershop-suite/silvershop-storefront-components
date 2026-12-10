@@ -44,6 +44,7 @@ class ProductStatusTest extends SapphireTest
         parent::setUp();
         StockStub::$stock = [];
         StockStub::$isUnlimited = false;
+        StockStub::$inCarts = [];
         ModuleDataStub::$data = [];
         Config::modify()->set(CardPart::class, 'low_stock_threshold', 5);
     }
@@ -51,6 +52,7 @@ class ProductStatusTest extends SapphireTest
     protected function tearDown(): void
     {
         StockStub::$isUnlimited = false;
+        StockStub::$inCarts = [];
         parent::tearDown();
     }
 
@@ -85,6 +87,17 @@ class ProductStatusTest extends SapphireTest
             'variations not all kept' => [['v0' => 2], [10, 10], null],
             'plenty of variations together' => [['v0' => 3, 'v1' => 3], [10, 10], null],
         ];
+    }
+
+    public function testWhatIsInOtherCartsIsNotLeft(): void
+    {
+        StockStub::$stock = ['mug' => 8];
+        StockStub::$inCarts = ['mug' => 5];
+        $this->assertSame('Only 3 left', $this->text($this->product(), ProductStatus::LOW_STOCK));
+
+        StockStub::$inCarts = ['mug' => 8];
+        $this->assertNull($this->text($this->product(), ProductStatus::LOW_STOCK));
+        $this->assertSame('Sold out', $this->text($this->product(), ProductStatus::SOLD_OUT));
     }
 
     public function testLowStockIsTheShopsChoice(): void

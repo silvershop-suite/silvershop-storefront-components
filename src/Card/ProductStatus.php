@@ -119,6 +119,22 @@ final class ProductStatus
     }
 
     /**
+     * What to say to who wants this many when there are fewer (silvershop/stock): how many there are. Empty when the
+     * stock isn't why it is refused.
+     */
+    public function shortage(int $quantity): string
+    {
+        $left = Stock::left($this->buyable);
+
+        return match (true) {
+            $left === null || $left >= $quantity => '',
+            $this->isSoldOut() => _t('SilverShop\Storefront.SoldOut', 'Sold out'),
+            $this->canPurchase() => $this->textLeft($left),
+            default => '',
+        };
+    }
+
+    /**
      * What it costs without the reduction. Null when it isn't on sale, when the shop doesn't show old prices, in
      * another currency than the shop's own, and for a product whose variations differ.
      */
@@ -233,11 +249,12 @@ final class ProductStatus
             $left += $number;
         }
 
-        if ($left < 1 || $left > $threshold) {
-            return null;
-        }
+        return $left < 1 || $left > $threshold ? null : $this->describe(self::LOW_STOCK, $this->textLeft($left));
+    }
 
-        return $this->describe(self::LOW_STOCK, CourseDates::isOne($this->buyable) ? _t(
+    private function textLeft(int $left): string
+    {
+        return CourseDates::isOne($this->buyable) ? _t(
             'SilverShop\Storefront.ProductPlacesLeft',
             'Only {count} place left|Only {count} places left',
             ['count' => $left]
@@ -245,7 +262,7 @@ final class ProductStatus
             'SilverShop\Storefront.ProductLowStock',
             'Only {count} left|Only {count} left',
             ['count' => $left]
-        ));
+        );
     }
 
     private function sale(): ?ArrayData

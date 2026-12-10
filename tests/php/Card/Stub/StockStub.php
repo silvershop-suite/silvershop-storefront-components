@@ -21,6 +21,11 @@ class StockStub extends Extension implements TestOnly
 
     public static bool $isUnlimited = false;
 
+    /**
+     * @var array<string, int> in the carts of other customers
+     */
+    public static array $inCarts = [];
+
     public function getWarehouseStock(): ArrayList
     {
         $stock = self::$stock[$this->getOwner()->InternalItemID] ?? null;
@@ -30,7 +35,12 @@ class StockStub extends Extension implements TestOnly
 
     public function hasAvailableStock(int $require = 1): bool
     {
-        return (self::$stock[$this->getOwner()->InternalItemID] ?? 0) >= $require;
+        return (self::$stock[$this->getOwner()->InternalItemID] ?? 0) - $this->getTotalStockInCarts() >= $require;
+    }
+
+    public function getTotalStockInCarts(): int
+    {
+        return self::$inCarts[$this->getOwner()->InternalItemID] ?? 0;
     }
 
     public function getWarehouseStockQuantity(): int

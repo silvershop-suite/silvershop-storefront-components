@@ -46,6 +46,7 @@ abstract class ProductTestCase extends FunctionalTest
         SecurityToken::disable();
         ShoppingCart::singleton()->clear();
         StockStub::$stock = [];
+        StockStub::$inCarts = [];
         SSViewer::set_themes(['$public', ProductPart::THEME, self::PAGE, '$default']);
 
         $cart = CartPage::create(['Title' => 'Cart', 'URLSegment' => 'cart']);
