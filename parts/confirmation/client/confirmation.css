@@ -1,0 +1,309 @@
+/*
+ * SilverShop storefront: the page after ordering, in every state. Needs base.css and checkout.css: the order lines, the
+ * details and the payment methods look like the checkout the customer comes from.
+ */
+
+.silvershop-confirmation {
+  container: silvershop-confirmation silvershop-checkout / inline-size;
+  padding-block: var(--silvershop-space-6) var(--silvershop-space-7);
+}
+
+/* The site's own container class (container_class) decides the width when it has one, so this has no weight */
+:where(.silvershop-confirmation) {
+  max-width: var(--silvershop-page-width);
+  margin-inline: auto;
+  padding-inline: var(--silvershop-space-4);
+}
+
+.silvershop-confirmation__layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--silvershop-space-6);
+  align-items: start;
+}
+
+.silvershop-confirmation__main,
+.silvershop-confirmation__more {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--silvershop-space-6);
+}
+
+/* The order beside the rest, where the checkout has it; on a small screen right after what happens next */
+@container silvershop-confirmation (min-width: 52em) {
+  .silvershop-confirmation__layout {
+    grid-template-columns: minmax(0, 1fr) minmax(0, calc(var(--silvershop-unit) * 22));
+    grid-template-rows: auto 1fr;
+    column-gap: var(--silvershop-space-7);
+  }
+
+  .silvershop-confirmation__order {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
+}
+
+.silvershop-confirmation__title {
+  margin: 0 0 var(--silvershop-space-3);
+  font-size: var(--silvershop-text-large);
+}
+
+.silvershop-confirmation__content {
+  max-width: 45em;
+}
+
+.silvershop-confirmation__content > :first-child {
+  margin-top: 0;
+}
+
+.silvershop-confirmation__content > :last-child {
+  margin-bottom: 0;
+}
+
+/* What happened */
+.silvershop-confirmation-head {
+  --silvershop-confirmation-tone: var(--silvershop-ink);
+
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--silvershop-space-4);
+}
+
+.silvershop-confirmation-head--good { --silvershop-confirmation-tone: var(--silvershop-good); }
+.silvershop-confirmation-head--bad { --silvershop-confirmation-tone: var(--silvershop-bad); }
+
+.silvershop-confirmation-head__icon {
+  display: grid;
+  place-items: center;
+  width: calc(var(--silvershop-unit) * 3.5);
+  height: calc(var(--silvershop-unit) * 3.5);
+  border: 2px solid var(--silvershop-confirmation-tone);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--silvershop-confirmation-tone) 8%, transparent);
+  color: var(--silvershop-confirmation-tone);
+  font-size: calc(var(--silvershop-unit) * 1.5);
+}
+
+.silvershop-confirmation-head__title {
+  margin: 0;
+}
+
+.silvershop-confirmation-head__intro {
+  max-width: 40em;
+  margin: var(--silvershop-space-2) 0 0;
+  overflow-wrap: break-word;
+}
+
+.silvershop-confirmation-head__facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--silvershop-space-2) var(--silvershop-space-6);
+  margin: var(--silvershop-space-4) 0 0;
+}
+
+.silvershop-confirmation-head__facts :is(dt, dd) {
+  margin: 0;
+}
+
+.silvershop-confirmation-head__facts dt {
+  color: var(--silvershop-muted);
+  font-size: var(--silvershop-text-small);
+  font-weight: 400;
+}
+
+.silvershop-confirmation-head__facts dd {
+  font-weight: 700;
+}
+
+@container silvershop-confirmation (min-width: 34em) {
+  .silvershop-confirmation-head {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: var(--silvershop-space-5);
+  }
+}
+
+/* While the payment is being confirmed */
+.silvershop-confirmation-waiting {
+  display: flex;
+  gap: var(--silvershop-space-3);
+  align-items: baseline;
+  margin: 0;
+}
+
+.silvershop-confirmation-waiting__dot {
+  flex: none;
+  width: calc(var(--silvershop-unit) * 0.625);
+  height: calc(var(--silvershop-unit) * 0.625);
+  border-radius: 50%;
+  background: var(--silvershop-accent);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .silvershop-confirmation-waiting__dot {
+    animation: silvershop-confirmation-waiting 1.6s ease-in-out infinite;
+  }
+}
+
+@keyframes silvershop-confirmation-waiting {
+  50% { opacity: 0.25; }
+}
+
+.silvershop-confirmation-waiting--done .silvershop-confirmation-waiting__dot {
+  animation: none;
+}
+
+/* What happens next, or the way to pay after all: a card like the details */
+.silvershop-confirmation-steps,
+.silvershop-confirmation-retry {
+  padding: var(--silvershop-space-4) var(--silvershop-space-5) var(--silvershop-space-5);
+  border: 1px solid var(--silvershop-line);
+  border-radius: var(--silvershop-radius);
+}
+
+.silvershop-confirmation__main > .silvershop-ui-message {
+  margin: 0;
+}
+
+.silvershop-confirmation-retry__text {
+  margin: 0;
+}
+
+.silvershop-confirmation-retry__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--silvershop-space-3) var(--silvershop-space-5);
+  margin-top: var(--silvershop-space-4);
+}
+
+.silvershop-confirmation-retry__actions [aria-disabled="true"] {
+  cursor: progress;
+  opacity: 0.7;
+}
+
+.silvershop-confirmation-steps__list {
+  display: grid;
+  gap: var(--silvershop-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: silvershop-confirmation-step;
+}
+
+.silvershop-confirmation-steps__item {
+  display: flex;
+  gap: var(--silvershop-space-3);
+  align-items: baseline;
+  margin: 0;
+  padding: 0;
+  counter-increment: silvershop-confirmation-step;
+}
+
+.silvershop-confirmation-steps__item::before {
+  content: counter(silvershop-confirmation-step);
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: calc(var(--silvershop-unit) * 1.75);
+  height: calc(var(--silvershop-unit) * 1.75);
+  border: 1px solid var(--silvershop-line-strong);
+  border-radius: 50%;
+  font-size: var(--silvershop-text-small);
+  font-weight: 600;
+}
+
+/* A single sentence needs no number */
+.silvershop-confirmation-steps__item:only-child::before {
+  content: none;
+}
+
+/* The order */
+.silvershop-confirmation-order {
+  gap: 0;
+}
+
+.silvershop-confirmation-order__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--silvershop-space-1) var(--silvershop-space-3);
+  margin: 0;
+  color: inherit;
+  font: inherit;
+}
+
+/* A long shipping method name wraps; its price stays on the first line */
+.silvershop-confirmation .silvershop-ui-totals__row {
+  flex-wrap: nowrap;
+}
+
+/* Very narrow (or very large text): more room for the names */
+@container silvershop-confirmation (max-width: 18em) {
+  .silvershop-confirmation :is(.silvershop-confirmation-steps, .silvershop-confirmation-retry, .silvershop-confirmation-order, .silvershop-confirmation-details) {
+    padding-inline: var(--silvershop-space-4);
+  }
+
+  .silvershop-confirmation .silvershop-checkout-line {
+    grid-template-columns: calc(var(--silvershop-unit) * 3) minmax(0, 1fr) auto;
+  }
+}
+
+/* Details */
+.silvershop-confirmation-details {
+  margin: 0;
+}
+
+.silvershop-confirmation-details dd {
+  overflow-wrap: anywhere;
+}
+
+/* Where to go from here */
+.silvershop-confirmation-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--silvershop-space-3) var(--silvershop-space-5);
+  margin: 0;
+}
+
+.silvershop-confirmation-account > p {
+  margin: 0 0 var(--silvershop-space-3);
+}
+
+/* On paper: smaller, without buttons, borders and colour areas, and no row split over two pages */
+@media print {
+  .silvershop-confirmation {
+    padding-block: calc(var(--silvershop-unit) * 3) 0;
+    font-size: 10pt;
+  }
+
+  .silvershop-confirmation__layout,
+  .silvershop-confirmation__main,
+  .silvershop-confirmation__more {
+    gap: var(--silvershop-space-5);
+  }
+
+  .silvershop-confirmation :is(.silvershop-confirmation-links, .silvershop-confirmation-account, .silvershop-confirmation-waiting, .silvershop-confirmation-retry__actions) {
+    display: none;
+  }
+
+  .silvershop-confirmation :is(.silvershop-confirmation-steps, .silvershop-confirmation-order, .silvershop-confirmation-details) {
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+
+  .silvershop-confirmation .silvershop-checkout-line__quantity {
+    border: 1px solid #000;
+    background: #fff;
+    color: #000;
+  }
+
+  .silvershop-confirmation :is(.silvershop-checkout-line, .silvershop-checkout-review__row, .silvershop-ui-totals, .silvershop-confirmation-steps) {
+    break-inside: avoid;
+  }
+
+  .silvershop-confirmation :is(h1, h2) {
+    break-after: avoid;
+  }
+}

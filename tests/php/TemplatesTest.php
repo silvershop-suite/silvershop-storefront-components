@@ -106,7 +106,10 @@ class TemplatesTest extends SapphireTest
         ];
         $dirs = [$this->templatesDir()];
         foreach (ModuleLoader::inst()->getManifest()->getModules() as $module) {
-            $dirs[] = $module->getPath() . '/templates';
+            // Modules that are only here for the tests count as not installed.
+            if ($module->getName() === 'silvershop/core' || str_starts_with($module->getName(), 'silverstripe/')) {
+                $dirs[] = $module->getPath() . '/templates';
+            }
         }
         foreach ($dirs as $dir) {
             foreach ($candidates as $candidate) {

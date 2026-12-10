@@ -1,0 +1,10 @@
+---
+Name: silvershop-storefront-components-confirmation
+After:
+  - '#silvershop-extensions'
+Only:
+  classexists: 'SilverShop\OrderConfirmation\Extension\OrderConfirmationExtension'
+---
+SilverShop\Page\CheckoutPageController:
+  extensions:
+    - SilverShop\StorefrontComponents\Confirmation\ConfirmationControllerExtension

@@ -1,4 +1,5 @@
-<%-- Sub-total, the order's other lines (shipping, discount, tax) and the total. Scope: the checkout page. --%>
+<%-- Sub-total, the order's other lines (shipping, discount, tax) and the total. Scope: the checkout page (or Cart=$Order, for a
+     placed order). --%>
 <dl class="silvershop-ui-totals silvershop-checkout-totals">
     <div class="silvershop-ui-totals__row"><dt><%t SilverShop\Model\Order.SubTotal "Sub-total" %></dt><dd>$Cart.SubTotal.Nice</dd></div>
     <% with $Cart %><% loop $Modifiers %><% if $ShowInTable %>

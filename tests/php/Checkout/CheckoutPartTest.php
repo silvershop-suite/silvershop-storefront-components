@@ -273,7 +273,8 @@ class CheckoutPartTest extends FunctionalTest
         $again = $this->post($action, $data);
         $this->assertSame(302, $again->getStatusCode(), 'no error');
         $this->assertSame((string) $first->getHeader('Location'), (string) $again->getHeader('Location'));
-        $this->assertStringContainsString('checkout/order/', (string) $again->getHeader('Location'));
+        // where silvershop-suite/order-confirmation shows a placed order
+        $this->assertStringContainsString('checkout/complete/', (string) $again->getHeader('Location'));
     }
 
     public function testAnUnfinishedPaymentShowsANotice(): void

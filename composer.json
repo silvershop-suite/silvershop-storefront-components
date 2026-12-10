@@ -29,7 +29,9 @@
     },
     "require-dev": {
         "cambis/silverstan": "^2.1",
+        "omnipay/dummy": "^3.0",
         "omnipay/manual": "^3.0",
+        "silvershop-suite/order-confirmation": "^1.2",
         "silvershop/discounts": "^4.1",
         "silvershop/shipping": "^3.2",
         "silverstripe/recipe-testing": "^4",
@@ -48,7 +50,7 @@
         "silvershop-suite/wishlist": "Wishlist in the account and on the product page.",
         "silvershop-suite/shippability": "Pickup-only notices on the product page and in the cart.",
         "silvershop-suite/personalisation": "Personalisation details on cart and checkout lines.",
-        "silvershop-suite/order-confirmation": "Create-an-account offer on the order confirmation page.",
+        "silvershop-suite/order-confirmation": "The page after ordering: thank you, payment being confirmed, failed or cancelled.",
         "silvershop-suite/food-information": "Allergens, ingredients and nutrition on the product page.",
         "silvershop/comparison": "Product comparison page and tray.",
         "silvershop/discounts": "Discount codes on the cart page.",
@@ -69,7 +71,8 @@
             "parts/card/client",
             "parts/cart/client",
             "parts/category/client",
-            "parts/checkout/client"
+            "parts/checkout/client",
+            "parts/confirmation/client"
         ]
     },
     "prefer-stable": true,

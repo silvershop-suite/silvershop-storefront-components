@@ -150,6 +150,36 @@ cart: `'silvershop-suite/storefront-components:/parts/checkout'`.
 Templates live in `parts/checkout/templates/SilverShop/Storefront/Checkout/`. `CheckoutSummaryExtra.ss` is empty and
 meant for your own lines under the order summary.
 
+### After ordering
+
+The pages of silvershop-suite/order-confirmation in the same look as the checkout: thank you, payment being confirmed,
+payment failed or cancelled, already paid. Needs that module; turn it on with a theme entry, like the cart:
+`'silvershop-suite/storefront-components:/parts/confirmation'`.
+
+- First what happened and the order number, then what happens next, the order with its totals, and the details: delivery
+  with the chosen date and time, addresses, payment, contact and VAT number, gift, notes. The text of the checkout page
+  (`PurchaseComplete`) is shown on the thank-you page.
+- It only says what is true for the order. The confirmation email is mentioned when the shop sends one: core's
+  `SilverShop\Checkout\OrderProcessor.send_confirmation` (off by default) or the receipt of a paid order. "What happens
+  next" uses the chosen delivery or pick-up time and leaves out what isn't known; a shipping method without a time shows
+  its own description.
+- The payment in words: "Paid", "Still to pay: €21.94". A payment that failed can be tried again on the same page with the
+  payment methods of the checkout. Without an online method the page says to contact the shop.
+- While a payment is being confirmed the page checks every few seconds and opens the result; without JavaScript it
+  refreshes itself.
+- Prints as a compact overview without buttons.
+
+| Setting on `SilverShop\StorefrontComponents\Confirmation\ConfirmationPart` | Default | |
+|---|---|---|
+| `enabled` | `null` | `null`: follow the theme entry; `true` / `false` forces it |
+| `css`, `js` | `true` | Load the part's stylesheet / script |
+| `refresh` | `15` | Seconds between two refreshes without script |
+
+Templates live in `parts/confirmation/templates/SilverShop/Storefront/Confirmation/`; the order lines and totals are those
+of the checkout. `ConfirmationExtra.ss` is empty and meant for your own lines, like the shop's contact details. An extension
+on `SilverShop\StorefrontComponents\Confirmation\ConfirmationView` changes the content: `updateSteps($steps)`,
+`updateRows($rows)` and `updateIsEmailed(&$emailed)`.
+
 ### Category and product card
 
 Category page on core's own product list: title and text, links to the subcategories, number of products, sort list,
@@ -210,7 +240,7 @@ Each part below appears only when its module is installed. Without the module th
 | silvershop-suite/food-information | Allergens, ingredients and nutrition on the product page |
 | silvershop-suite/shippability | Pickup-only notices on the product page and in the cart |
 | silvershop-suite/personalisation | Personalisation details on cart, side cart and checkout lines |
-| silvershop-suite/order-confirmation | Create-an-account offer on the order confirmation page |
+| silvershop-suite/order-confirmation | The page after ordering: thank you, payment being confirmed, failed or cancelled |
 | silvershop-suite/search | Search page with facets |
 | silvershop-suite/wishlist | Wishlist in the account and on the product page |
 | silvershop/comparison | Comparison page and tray |

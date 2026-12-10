@@ -15,7 +15,7 @@ use SilverStripe\Core\Extension;
 class CartModifierExtension extends Extension
 {
     /**
-     * True for a shipping line while the customer hasn't chosen a shipping method.
+     * True for a shipping line while the customer hasn't chosen a shipping method. Never for a placed order.
      */
     public function IsShippingPending(): bool
     {
@@ -23,7 +23,7 @@ class CartModifierExtension extends Extension
         $order = $modifier->Order();
         foreach ((array) CartPart::config()->get('shipping_modifiers') as $class) {
             if (is_a($modifier, $class)) {
-                return $order->exists() && !$order->getField('ShippingMethodID');
+                return $order->exists() && $order->IsCart() && !$order->getField('ShippingMethodID');
             }
         }
 

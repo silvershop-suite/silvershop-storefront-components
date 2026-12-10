@@ -7,11 +7,11 @@ namespace SilverShop\StorefrontComponents\Checkout;
 use SilverShop\Cart\ShoppingCart;
 use SilverShop\Checkout\Checkout;
 use SilverShop\Extension\OrderManipulationExtension;
-use SilverShop\Model\Address;
 use SilverShop\Model\Order;
 use SilverShop\ORM\FieldType\ShopCurrency;
 use SilverShop\Page\CartPage;
 use SilverShop\Page\CheckoutPageController;
+use SilverShop\StorefrontComponents\Order\OrderDetails;
 use SilverStripe\Control\HTTPRequest;
 use SilverStripe\Control\HTTPResponse;
 use SilverStripe\Control\Middleware\HTTPCacheControlMiddleware;
@@ -194,36 +194,27 @@ class CheckoutPageControllerExtension extends Extension
             return null;
         }
 
+        $details = OrderDetails::singleton();
         $rows = ArrayList::create();
-        $shipping = $order->ShippingAddress();
-        $billing = $order->BillingAddress();
-        $contact = array_values(array_unique(array_filter([
-            trim($order->FirstName . ' ' . $order->Surname),
-            trim((string) ($billing->Company ?: $shipping->Company)),
-            (string) $order->Email,
-            trim((string) ($shipping->Phone ?: $billing->Phone)),
-        ])));
-        // The VAT number of a business order (silvershop-suite/vat-compliance).
-        $vat = $order->hasField('VATNumber') ? trim((string) $order->getField('VATNumber')) : '';
-        if ($vat !== '') {
-            $contact[] = _t('SilverShop\\Storefront.CheckoutReviewVat', 'VAT number: {number}', ['number' => $vat]);
-        }
+        $contact = $details->contact($order);
         if ($contact) {
             $label = _t('SilverShop\\Storefront.CheckoutReviewContact', 'Contact');
             $rows->push($this->row($label, $contact, 'contactdetails'));
         }
 
+        $shipping = $order->ShippingAddress();
         if ($shipping->exists()) {
             $rows->push($this->row(
                 _t('SilverShop\\Storefront.CheckoutReviewDelivery', 'Delivery address'),
-                $this->addressLines($shipping),
+                $details->address($shipping),
                 'shippingaddress'
             ));
         }
+        $billing = $order->BillingAddress();
         if ($billing->exists()) {
-            $lines = (int) $order->BillingAddressID === (int) $order->ShippingAddressID
+            $lines = $details->hasSameAddress($order)
                 ? [_t('SilverShop\\Storefront.CheckoutReviewSameAddress', 'Same as the delivery address')]
-                : $this->addressLines($billing);
+                : $details->address($billing);
             $rows->push($this->row(
                 _t('SilverShop\\Storefront.CheckoutReviewBilling', 'Billing address'),
                 $lines,
@@ -233,16 +224,15 @@ class CheckoutPageControllerExtension extends Extension
 
         $method = $order->hasMethod('ShippingMethod') ? $order->ShippingMethod() : null;
         if ($method && $method->exists()) {
-            // The chosen date and time (silvershop-suite/delivery-scheduling) goes with the method.
-            $window = $order->hasMethod('SelectedWindowSummary') ? trim((string) $order->SelectedWindowSummary()) : '';
+            // The chosen date and time goes with the method.
             $rows->push($this->row(
                 _t('SilverShop\\Storefront.CheckoutReviewShipping', 'Delivery'),
-                array_values(array_filter([(string) $method->Name, $window])),
+                array_values(array_filter([(string) $method->Name, $details->moment($order)])),
                 'shippingmethod'
             ));
         }
 
-        $gift = $this->giftLines($order);
+        $gift = $details->gift($order);
         if ($gift) {
             $steps = CheckoutSteps::singleton()->steps();
             $rows->push($this->row(
@@ -568,7 +558,7 @@ class CheckoutPageControllerExtension extends Extension
         $recent = $order instanceof Order && $order->Placed
             && strtotime((string) $order->Placed) > time() - (int) CheckoutPart::config()->get('repeat_window');
 
-        return $owner->redirect($recent ? $owner->Link('order/' . $order->ID) : $owner->Link());
+        return $owner->redirect($recent ? $order->Link() : $owner->Link());
     }
 
     /**
@@ -627,76 +617,11 @@ class CheckoutPageControllerExtension extends Extension
     {
         $owner = $this->getOwner();
         $hasStep = in_array($step, CheckoutSteps::singleton()->steps(), true);
-        /** @var DBHTMLText $value */
-        $value = DBField::create_field('HTMLFragment', implode('<br>', array_map(
-            static fn (string $line): string => Convert::raw2xml($line),
-            $lines
-        )));
 
         return ArrayData::create([
             'Label' => $label,
-            'Value' => $value,
+            'Value' => OrderDetails::singleton()->html($lines),
             'Link' => $hasStep ? $owner->Link($step) : '',
         ]);
-    }
-
-    /**
-     * The gift options of the order (silvershop-suite/gift-wrap): the wrapping and the message, or empty when the
-     * order isn't a gift.
-     *
-     * @return array<int, string>
-     */
-    private function giftLines(Order $order): array
-    {
-        if (!$order->hasField('IsGift') || !$order->getField('IsGift')) {
-            return [];
-        }
-        $lines = [];
-        $wrap = $order->hasMethod('GiftWrapOption') ? $order->GiftWrapOption() : null;
-        if ($wrap && $wrap->exists()) {
-            $lines[] = (string) $wrap->Title;
-        }
-        $message = trim((string) $order->getField('GiftMessage'));
-        if ($message !== '') {
-            $lines[] = '“' . $message . '”';
-        }
-
-        return $lines ?: [_t('SilverShop\\Storefront.CheckoutReviewGiftYes', 'Yes, this is a gift')];
-    }
-
-    /**
-     * @return array<int, string>
-     */
-    private function addressLines(Address $address): array
-    {
-        $lines = $this->layoutLines($address);
-        // A business order's company name heads the address, also where the country's layout leaves it out.
-        $company = trim((string) $address->Company);
-        if ($company !== '' && !in_array($company, $lines, true)) {
-            array_unshift($lines, $company);
-        }
-
-        return $lines;
-    }
-
-    /**
-     * @return array<int, string>
-     */
-    private function layoutLines(Address $address): array
-    {
-        // The country's own layout when silvershop-suite/address-formats is installed ("2132 JE Hoofddorp").
-        if ($address->hasMethod('FormattedAddressLines')) {
-            $lines = [];
-            foreach ($address->FormattedAddressLines() as $line) {
-                $lines[] = trim((string) $line->Line);
-            }
-            $lines = array_values(array_filter($lines, static fn (string $line): bool => $line !== ''));
-            if ($lines) {
-                return $lines;
-            }
-        }
-        $lines = array_map('trim', explode("\n", $address->toString("\n")));
-
-        return array_values(array_filter($lines, static fn (string $line): bool => $line !== ''));
     }
 }
