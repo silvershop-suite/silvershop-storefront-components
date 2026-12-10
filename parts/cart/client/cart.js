@@ -56,7 +56,12 @@ async function send(url, options = {}) {
   }
   // Done, or refused with a reason, but without the cart in the answer: get it.
   const { data: cart } = await request(settings.fragments, names);
-  return { ...cart, ...(ours ? data : {}), ...(text.trim() === '1' ? { messageType: 'good' } : {}) };
+  return {
+    ...cart,
+    ...(ours ? data : {}),
+    ...(text.trim() === '1' ? { messageType: 'good' } : {}),
+    redirected: !ours && response.redirected,
+  };
 }
 
 /** A cached page holds the security token of someone else: ask for this visitor's. */
@@ -308,6 +313,12 @@ function showFormError(form, text) {
   box.replaceChildren(message);
 }
 
+/** Whether a form has the security token of someone else. */
+function hasOtherToken(form, token) {
+  const sent = [new URL(form.action, document.baseURI).searchParams.get(token.name), form.elements.namedItem(token.name)?.value];
+  return sent.some((value) => value && value !== token.value);
+}
+
 function post(form, submitter, token = null) {
   const url = new URL(form.action, document.baseURI);
   const body = new FormData(form, submitter);
@@ -327,6 +338,11 @@ async function add(form, submitter) {
     } catch (error) {
       if (!error.refused || error.messages.length) throw error;
       data = await post(form, submitter, await freshToken());
+    }
+    if (data.redirected) {
+      // Silverstripe answers a form with someone else's token with the page again: then nothing was added yet.
+      const token = await freshToken();
+      if (hasOtherToken(form, token)) data = await post(form, submitter, token);
     }
     if (!data.success) {
       apply(data);

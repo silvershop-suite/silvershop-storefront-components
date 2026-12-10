@@ -1,0 +1,79 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SilverShop\StorefrontComponents\Product;
+
+use SilverStripe\Forms\OptionsetField;
+use SilverStripe\Model\ArrayData;
+use SilverStripe\Model\List\ArrayList;
+
+/**
+ * One option of a product (size, colour), in the place and under the name of core's dropdown: buttons, or a list when
+ * there are many values.
+ */
+class ProductChoiceField extends OptionsetField
+{
+    protected $fieldHolderTemplate = 'SilverShop/Storefront/Product/ProductChoice';
+
+    /**
+     * @var array<int, string> by value
+     */
+    private array $prices = [];
+
+    /**
+     * @var array<int, bool> by value
+     */
+    private array $soldOut = [];
+
+    /**
+     * @param array<int, string> $prices by value
+     */
+    public function setPrices(array $prices): static
+    {
+        $this->prices = $prices;
+
+        return $this;
+    }
+
+    /**
+     * @param array<int, bool> $soldOut by value
+     */
+    public function setSoldOut(array $soldOut): static
+    {
+        $this->soldOut = $soldOut;
+
+        return $this;
+    }
+
+    public function IsList(): bool
+    {
+        return count($this->getSource()) > (int) ProductPart::config()->get('max_buttons');
+    }
+
+    /**
+     * Each value with its ID, Value, Title, Note ("Sold out", or the price when that depends on this option),
+     * IsSoldOut and IsChosen.
+     *
+     * @return ArrayList<ArrayData>
+     */
+    public function Choices(): ArrayList
+    {
+        $choices = ArrayList::create();
+        foreach ($this->getSource() as $value => $title) {
+            $isSoldOut = $this->soldOut[$value] ?? false;
+            $choices->push(ArrayData::create([
+                'ID' => $this->getOptionID((string) $value),
+                'Value' => $value,
+                'Title' => $title,
+                'Note' => $isSoldOut
+                    ? _t('SilverShop\Storefront.SoldOut', 'Sold out')
+                    : ($this->prices[$value] ?? ''),
+                'IsSoldOut' => $isSoldOut,
+                'IsChosen' => (string) $value === (string) $this->getValue(),
+            ]));
+        }
+
+        return $choices;
+    }
+}

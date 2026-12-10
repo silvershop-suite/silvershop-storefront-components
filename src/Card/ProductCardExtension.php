@@ -35,8 +35,8 @@ class ProductCardExtension extends Extension
     private ?\WeakMap $cards = null;
 
     /**
-     * HasPrice, Price and IsFrom (the variations have different prices), Action ('add', 'choose' or '') and Badge
-     * (null, or its Type and Label).
+     * HasPrice, Price and IsFrom (the variations have different prices), CanPurchase, Action ('add', 'choose' or '')
+     * and Badge (null, or its Type and Label).
      */
     public function SilverShopCard(): ArrayData
     {
@@ -58,6 +58,7 @@ class ProductCardExtension extends Extension
             'HasPrice' => $hasPrice,
             'Price' => $price,
             'IsFrom' => $range && $range->HasRange,
+            'CanPurchase' => $canPurchase,
             'Action' => $canPurchase ? $this->action() : '',
             'Badge' => !$canPurchase && $hasPrice && $this->isSoldOut()
                 ? $this->badge(self::BADGE_SOLD_OUT, _t('SilverShop\Storefront.SoldOut', 'Sold out'))
@@ -110,9 +111,7 @@ class ProductCardExtension extends Extension
             ? $product->Variations()->toArray()
             : [];
         foreach ($variations ?: [$product] as $buyable) {
-            // Without a stock record the product's stock isn't kept.
-            $isKept = (bool) $this->ask($buyable, 'getWarehouseStock')?->exists();
-            if (!$isKept || $this->ask($buyable, 'hasAvailableStock')) {
+            if (!Stock::isSoldOut($buyable)) {
                 return false;
             }
         }

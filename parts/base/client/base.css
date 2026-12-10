@@ -189,6 +189,107 @@
   pointer-events: none;
 }
 
+/* Silverstripe's own fields, styled from the outside: whatever markup the site's form templates have */
+.silvershop-ui-fields div[id$="_Holder"] {
+  display: grid;
+  gap: var(--silvershop-space-1);
+}
+
+/* The space under a field, at zero specificity: a site whose form templates space their fields themselves
+   (e.g. Bootstrap's mb-4) keeps its own spacing instead of getting both */
+:where(.silvershop-ui-fields div[id$="_Holder"]) {
+  margin: 0 0 var(--silvershop-space-4);
+}
+
+/* A checkbox with its label beside it, whatever the site's markup (core puts the input first, Bootstrap adds
+   .form-check with an indent and a negative margin on the input) */
+.silvershop-ui-fields div[id$="_Holder"]:has(> input[type="checkbox"]) {
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: var(--silvershop-space-2);
+  align-items: start;
+  padding: 0;
+}
+
+.silvershop-ui-fields div[id$="_Holder"]:has(> input[type="checkbox"]) > :not(input, label) {
+  grid-column: 2;
+}
+
+/* Low specificity, so a label that is a card or a button keeps its own weight */
+.silvershop-ui-fields :where(label) {
+  font-weight: 600;
+}
+
+/* The asterisk for a required field, whatever markup the site's form templates use around it */
+.silvershop-ui-fields div[id$="_Holder"]:has(:is(input, select, textarea)[required]) > label::after,
+.silvershop-ui-fields div[id$="_Holder"]:has([aria-required="true"]) > label::after {
+  content: " *";
+  color: var(--silvershop-bad-text);
+}
+
+.silvershop-ui-fields :is(input:not([type="checkbox"], [type="radio"], [type="hidden"], [type="submit"]), select, textarea) {
+  width: 100%;
+  min-width: 0;
+  min-height: var(--silvershop-control);
+  margin: 0;
+  padding: var(--silvershop-space-2) var(--silvershop-space-3);
+  border: 1px solid var(--silvershop-line-strong);
+  border-radius: var(--silvershop-radius);
+  /* not the image: that is Bootstrap's arrow on a list */
+  background-color: var(--silvershop-surface);
+  background-clip: border-box;
+  color: inherit;
+  font: inherit;
+}
+
+.silvershop-ui-fields :is(input, select, textarea):focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+.silvershop-ui-fields input[type="checkbox"] {
+  width: calc(var(--silvershop-unit) * 1.25);
+  height: calc(var(--silvershop-unit) * 1.25);
+  margin: 0;
+  /* centred on the label's first line */
+  margin: calc((1lh - var(--silvershop-unit) * 1.25) / 2) 0 0;
+  font: inherit;
+  accent-color: var(--silvershop-accent);
+}
+
+.silvershop-ui-fields :is(input, select, textarea)[aria-invalid="true"] {
+  border-color: var(--silvershop-bad);
+}
+
+/* The error at a field: Silverstripe's own markup, and the block that Bootstrap form templates use */
+.silvershop-ui-fields :is(span[class~="message"], div[id$="MessageBlock"]) {
+  color: var(--silvershop-bad-text);
+  font-size: var(--silvershop-text-small);
+}
+
+.silvershop-ui-fields span[class~="description"] {
+  color: var(--silvershop-muted);
+  font-size: var(--silvershop-text-small);
+}
+
+/* Under a field: what is wrong with it, and a hint */
+:where(.silvershop-ui) :is(.silvershop-ui-error, .silvershop-ui-hint) {
+  margin: 0;
+  font-size: var(--silvershop-text-small);
+}
+
+:where(.silvershop-ui) .silvershop-ui-error {
+  color: var(--silvershop-bad-text);
+  font-weight: 600;
+}
+
+:where(.silvershop-ui) .silvershop-ui-hint {
+  color: var(--silvershop-muted);
+}
+
+:where(.silvershop-ui) .silvershop-ui-error[hidden] {
+  display: none;
+}
+
 /* Quantity */
 :where(.silvershop-ui) .silvershop-ui-quantity {
   display: inline-flex;
@@ -206,13 +307,34 @@
   text-decoration: none;
 }
 
-:where(.silvershop-ui) a.silvershop-ui-quantity__step:hover {
+:where(.silvershop-ui) button.silvershop-ui-quantity__step {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+}
+
+:where(.silvershop-ui) :is(a, button).silvershop-ui-quantity__step:hover {
   background: var(--silvershop-tint);
   color: inherit;
 }
 
-:where(.silvershop-ui) span.silvershop-ui-quantity__step {
+:where(.silvershop-ui) :is(span.silvershop-ui-quantity__step, button.silvershop-ui-quantity__step[aria-disabled="true"]) {
+  background: none;
   opacity: 0.35;
+}
+
+:where(.silvershop-ui) button.silvershop-ui-quantity__step[aria-disabled="true"] {
+  cursor: default;
+}
+
+/* A button needs the script; the links in the cart don't */
+@media (scripting: none) {
+  :where(.silvershop-ui) button.silvershop-ui-quantity__step {
+    display: none;
+  }
 }
 
 :where(.silvershop-ui) .silvershop-ui-quantity__input {
@@ -239,6 +361,77 @@
   align-self: center;
   padding-inline-end: var(--silvershop-space-3);
   color: var(--silvershop-muted);
+}
+
+/* Chips: a few short choices as buttons, each a label around its own radio button */
+:where(.silvershop-ui) .silvershop-ui-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--silvershop-space-2);
+}
+
+:where(.silvershop-ui) .silvershop-ui-chip {
+  position: relative;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  min-width: calc(var(--silvershop-unit) * 3.25);
+  max-width: 100%;
+  min-height: var(--silvershop-control);
+  margin: 0;
+  padding: var(--silvershop-space-2) var(--silvershop-space-3);
+  border: 1px solid var(--silvershop-line-strong);
+  border-radius: var(--silvershop-radius);
+  background: var(--silvershop-surface);
+  color: inherit;
+  font-weight: 400;
+  line-height: 1.2;
+  text-align: center;
+  cursor: pointer;
+}
+
+/* Over the whole chip, so the browser's own message points at it */
+:where(.silvershop-ui) .silvershop-ui-chip__input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+:where(.silvershop-ui) .silvershop-ui-chip__name {
+  overflow-wrap: anywhere;
+}
+
+:where(.silvershop-ui) .silvershop-ui-chip__note {
+  color: var(--silvershop-muted);
+  font-size: calc(var(--silvershop-unit) * 0.8125);
+}
+
+:where(.silvershop-ui) .silvershop-ui-chip:hover {
+  background: color-mix(in srgb, currentColor 5%, var(--silvershop-surface));
+}
+
+:where(.silvershop-ui) .silvershop-ui-chip--off {
+  border-style: dashed;
+}
+
+:where(.silvershop-ui) .silvershop-ui-chip--off .silvershop-ui-chip__name {
+  color: var(--silvershop-muted);
+  text-decoration: line-through;
+}
+
+:where(.silvershop-ui) .silvershop-ui-chip:has(:checked) {
+  border-style: solid;
+  border-color: var(--silvershop-accent);
+  box-shadow: 0 0 0 1px var(--silvershop-accent);
+}
+
+:where(.silvershop-ui) .silvershop-ui-chip:has(:focus-visible) {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
 }
 
 /* Price */

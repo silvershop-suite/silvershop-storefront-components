@@ -1,5 +1,6 @@
-<%-- Themed template for core's AddProductForm (and VariationForm, which extends it
-     and falls back to this template). Renders the design's buy-box controls:
+<%-- Core's AddProductForm (and the forms that extend it) for the BuyBox and QuickView includes, which ask for this
+     template by name: on core's own path (SilverShop/Forms/AddProductForm) every site with this module would get it,
+     also without its icons and styles. Renders the design's buy-box controls:
      any variation dropdowns, a quantity stepper around core's Quantity field, and
      the Add-to-cart submit. The <form> carries `js-add-to-cart pdp__form` (added by
      StorefrontProductFormExtension::updateForm) so the sibling side-cart can

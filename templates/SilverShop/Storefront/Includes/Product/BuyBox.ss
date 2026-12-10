@@ -1,7 +1,7 @@
 <%-- PDP buy panel (right column). Scope: the product page. Composes the design's
      buy-box: brand, title, rating, price, short lede, the real add-to-cart form
-     ($Form = core AddProductForm / VariationForm, themed by
-     templates/SilverShop/Forms/AddProductForm.ss and carrying js-add-to-cart),
+     ($Form = core AddProductForm / VariationForm, shown with Includes/Product/AddProductForm
+     and carrying js-add-to-cart),
      descriptive colours, stock line, trust strip, a shipping accordion and the SKU. --%>
 <div class="pdp__buy">
     <div class="pdp__head">
@@ -21,7 +21,7 @@
             <%-- Decimal "sold by measure" products get a fractional input (silvershop-suite/decimal-quantity). --%>
             <% include SilverShop/Storefront/Includes/Product/DecimalBuyForm %>
         <% else %>
-            $Form
+            $Form.setTemplate('SilverShop/Storefront/Includes/Product/AddProductForm')
         <% end_if %>
     <% else %>
         <%-- Out-of-stock buy box: no qty / Add to cart. With silvershop/stock-alerts installed and this product

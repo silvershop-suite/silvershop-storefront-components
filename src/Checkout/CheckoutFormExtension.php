@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace SilverShop\StorefrontComponents\Checkout;
 
+use SilverShop\StorefrontComponents\Form\FormErrors;
 use SilverStripe\Core\Extension;
 use SilverStripe\Forms\Form;
-use SilverStripe\Forms\FormField;
 use SilverStripe\Model\ArrayData;
 use SilverStripe\Model\List\ArrayList;
 
@@ -25,48 +25,15 @@ class CheckoutFormExtension extends Extension
      */
     public function SilverShopCheckoutForm(): Form
     {
-        $this->placeErrors();
-        foreach ($this->refusedFields() as $field) {
-            $field->setAttribute('aria-invalid', 'true');
-        }
+        FormErrors::showAtFields($this->getOwner());
 
         return $this->getOwner()->setTemplate(self::TEMPLATE);
-    }
-
-    /**
-     * Silverstripe puts the errors of a refused form on its fields while it creates the form. Fields that another
-     * module adds after that (a VAT number, gift options, a delivery time) don't exist yet at that moment, so their
-     * errors end up on the form as a whole. Move those to their field.
-     */
-    private function placeErrors(): void
-    {
-        $form = $this->getOwner();
-        $remaining = [];
-        $moved = false;
-        foreach ($form->getSessionValidationResult()?->getMessages() ?? [] as $message) {
-            $name = (string) $message['fieldName'];
-            $field = $name === '' ? null : $form->Fields()->dataFieldByName($name);
-            if ($field === null) {
-                $remaining[] = $message;
-            } elseif ((string) $field->getMessage() === '') {
-                $field->setMessage($message['message'], $message['messageType'], $message['messageCast']);
-                $moved = true;
-            }
-        }
-        if (!$moved) {
-            return;
-        }
-
-        $form->setMessage('');
-        foreach ($remaining as $message) {
-            $form->appendMessage($message['message'], $message['messageType'], $message['messageCast'], true);
-        }
     }
 
     public function SilverShopCheckoutErrors(): ?ArrayList
     {
         $errors = ArrayList::create();
-        foreach ($this->refusedFields() as $field) {
+        foreach (FormErrors::refusedFields($this->getOwner()) as $field) {
             $errors->push(ArrayData::create([
                 'ID' => $field->ID(),
                 'Link' => $this->pageAddress() . '#' . $field->ID(),
@@ -88,17 +55,5 @@ class CheckoutFormExtension extends Extension
 
         // one slash at the start: "//host" would be another site
         return $address === '' ? '' : '/' . ltrim($address, '/');
-    }
-
-    /**
-     * @return list<FormField>
-     */
-    private function refusedFields(): array
-    {
-        return array_values(array_filter(
-            $this->getOwner()->Fields()->dataFields(),
-            static fn (FormField $field): bool => $field->getMessageType() !== 'good'
-                && trim(strip_tags((string) $field->getMessage())) !== ''
-        ));
     }
 }

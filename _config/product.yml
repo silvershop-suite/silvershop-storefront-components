@@ -1,0 +1,11 @@
+---
+Name: silvershop-storefront-components-product
+After:
+  - '#silvershop-extensions'
+---
+SilverShop\Page\ProductController:
+  extensions:
+    - SilverShop\StorefrontComponents\Product\ProductPageExtension
+SilverShop\Forms\AddProductForm:
+  extensions:
+    - SilverShop\StorefrontComponents\Product\ProductFormExtension

@@ -1,0 +1,336 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SilverShop\StorefrontComponents\Product;
+
+use SilverShop\Forms\AddProductForm;
+use SilverShop\Forms\VariationForm;
+use SilverShop\Model\Variation\AttributeType;
+use SilverShop\Page\CartPageController;
+use SilverShop\Page\Product;
+use SilverShop\StorefrontComponents\Form\FormErrors;
+use SilverStripe\CMS\Controllers\ContentController;
+use SilverStripe\Control\Director;
+use SilverStripe\Control\HTTPRequest;
+use SilverStripe\Core\Extension;
+use SilverStripe\Forms\CurrencyField;
+use SilverStripe\Forms\DropdownField;
+use SilverStripe\Forms\Form;
+use SilverStripe\Forms\FormField;
+use SilverStripe\Forms\NumericField;
+use SilverStripe\Forms\TextareaField;
+use SilverStripe\Forms\TextField;
+use SilverStripe\Forms\Validation\RequiredFieldsValidator;
+use SilverStripe\i18n\i18n;
+use SilverStripe\Model\List\ArrayList;
+
+/**
+ * Core's product form on the product page. Core and the modules that add fields keep doing the work; this part fills
+ * in the options from the variations, checks them and shows the form with its own template.
+ *
+ * @extends Extension<AddProductForm&static>
+ */
+class ProductFormExtension extends Extension
+{
+    public const TEMPLATE = 'SilverShop/Storefront/Product/ProductForm';
+
+    public const FIELD_TEMPLATE = 'SilverShop/Storefront/Product/ProductField';
+
+    private const QUANTITY = 'Quantity';
+
+    /**
+     * For the script: what to say at a field that is empty, or has a number below its minimum.
+     */
+    private const TEXT_MISSING = 'data-silvershop-product-missing';
+
+    private const TEXT_LOW = 'data-silvershop-product-low';
+
+    protected function updateAddProductForm(): void
+    {
+        $form = $this->getOwner();
+        $product = $this->product();
+        if (!$product || !ProductPart::isEnabled()) {
+            return;
+        }
+
+        $form->setRedirectToFormOnValidationError(true);
+        $quantity = $form->Fields()->dataFieldByName(self::QUANTITY);
+        if ($quantity instanceof NumericField) {
+            $quantity->setHTML5(true)->setAttribute('inputmode', 'numeric');
+            if ((int) $quantity->getAttribute('min') <= 1) {
+                $minimum = _t('SilverShop\Storefront.ProductQuantityMinimum', 'Choose at least 1');
+                $quantity->setAttribute('min', '1')
+                    ->setAttribute(self::TEXT_MISSING, $minimum)
+                    ->setAttribute(self::TEXT_LOW, $minimum);
+            }
+        }
+        if ($form instanceof VariationForm) {
+            $this->addChoices(ProductChoices::of($product));
+        }
+        $validator = $form->getValidator();
+        if ($validator instanceof RequiredFieldsValidator) {
+            $form->setValidator(ProductFormValidator::create($validator));
+        }
+    }
+
+    /**
+     * The form, ready to show with the part's template.
+     */
+    public function SilverShopProductForm(): Form
+    {
+        $form = $this->getOwner();
+        $this->showAmounts();
+        // A field that a module added to a finished form doesn't know it is required otherwise.
+        $form->Fields()->setForm($form);
+        // What the customer filled in, also in fields that were added after Silverstripe did this.
+        $data = $form->getSessionData();
+        if (is_array($data)) {
+            $form->loadDataFrom($data, Form::MERGE_AS_INTERNAL_VALUE);
+        }
+        FormErrors::showAtFields($form);
+        $this->describeFields();
+        $product = $this->product();
+        if ($form instanceof VariationForm && $product) {
+            $form->setAttribute('data-silvershop-product-variations', $this->variationData($product));
+        }
+
+        return $form->addExtraClass('silvershop-product-form')->setTemplate(self::TEMPLATE);
+    }
+
+    /**
+     * After a normal page load (no script, or the cart part is off) back to the form, where the message is.
+     */
+    protected function updateAddProductFormResponse(?HTTPRequest $request, mixed &$response): void
+    {
+        $this->backToForm($response);
+    }
+
+    protected function updateVariationFormResponse(?HTTPRequest $request, mixed &$response): void
+    {
+        $this->backToForm($response);
+    }
+
+    private function backToForm(mixed &$response): void
+    {
+        if (
+            $response === null
+            && ProductPart::isEnabled()
+            && !Director::is_ajax()
+            && !CartPageController::config()->get('direct_to_cart_page')
+        ) {
+            $response = $this->getOwner()->getRequestHandler()->redirectBackToForm();
+        }
+    }
+
+    /**
+     * The options to choose from.
+     *
+     * @return ArrayList<FormField>
+     */
+    public function SilverShopProductChoices(): ArrayList
+    {
+        return $this->pick(static fn (FormField $field): bool => $field instanceof ProductChoiceField);
+    }
+
+    /**
+     * What else the customer fills in: fields of other modules (engraving, the amount of a gift voucher).
+     *
+     * @return ArrayList<FormField>
+     */
+    public function SilverShopProductFields(): ArrayList
+    {
+        return $this->pick(static fn (FormField $field): bool
+            => !$field instanceof ProductChoiceField && $field->getName() !== self::QUANTITY);
+    }
+
+    /**
+     * @param callable(FormField): bool $filter
+     * @return ArrayList<FormField>
+     */
+    private function pick(callable $filter): ArrayList
+    {
+        return ArrayList::create(array_values(array_filter(
+            $this->getOwner()->VisibleFields()->toArray(),
+            $filter
+        )));
+    }
+
+    private function product(): ?Product
+    {
+        $controller = $this->getOwner()->getController();
+        $product = $controller instanceof ContentController ? $controller->data() : null;
+
+        return $product instanceof Product ? $product : null;
+    }
+
+    /**
+     * Our own fields under core's names. Core leaves out variations without a price of their own, although they sell
+     * for the product's price.
+     */
+    private function addChoices(ProductChoices $choices): void
+    {
+        $fields = $this->getOwner()->Fields();
+        $fields->removeByName('VariationOptions');
+        foreach ($fields->dataFields() as $name => $field) {
+            if (str_starts_with((string) $name, 'ProductAttributes[')) {
+                $fields->removeByName($name);
+            }
+        }
+
+        $validator = $this->getOwner()->getValidator();
+        foreach ($choices->options() as $option) {
+            $field = $this->choiceField($choices, $option);
+            $field->setForm($this->getOwner());
+            $fields->push($field);
+            if ($validator instanceof RequiredFieldsValidator) {
+                $validator->addRequiredField($field->getName());
+            }
+        }
+    }
+
+    private function choiceField(ProductChoices $choices, AttributeType $option): ProductChoiceField
+    {
+        $source = [];
+        $soldOut = [];
+        foreach ($choices->values((int) $option->ID) as $id => $value) {
+            $source[$id] = (string) $value->Value;
+            $soldOut[$id] = $choices->isValueSoldOut((int) $option->ID, $id);
+        }
+        $prices = [];
+        // With one option each value is one variation, so it can say what it costs.
+        if (count($choices->options()) === 1 && $choices->hasPriceRange()) {
+            foreach ($choices->variations() as $row) {
+                $prices[$row['values'][(int) $option->ID]] = $this->plain($row['price']);
+            }
+        }
+
+        $field = ProductChoiceField::create(
+            sprintf('ProductAttributes[%d]', $option->ID),
+            (string) $option->Label,
+            $source,
+            $choices->onlyValue((int) $option->ID)
+        );
+        $field->setPrices($prices)->setSoldOut($soldOut);
+        $field->setCustomValidationMessage(_t(
+            'SilverShop\Storefront.ProductChoose',
+            'Choose your {option}',
+            ['option' => $this->inSentence((string) $option->Label)]
+        ));
+
+        return $field;
+    }
+
+    /**
+     * An amount the customer fills in (a gift voucher) as a number, so a phone shows its number keys and a comma is
+     * read the way the browser shows it: Silverstripe's own field takes "25,50" for 2550.
+     */
+    private function showAmounts(): void
+    {
+        $product = $this->product();
+        $fields = $this->getOwner()->Fields();
+        foreach ($fields->dataFields() as $name => $field) {
+            if (!$field instanceof CurrencyField) {
+                continue;
+            }
+            $amount = NumericField::create($name, $field->Title())
+                ->setHTML5(true)
+                ->setScale(2)
+                ->setValue($field->dataValue())
+                ->setDescription($field->getDescription())
+                ->setAttribute('inputmode', 'decimal');
+            $minimum = $name === 'UnitPrice' && $product ? (float) $product->getField('MinimumAmount') : 0.0;
+            if ($minimum > 0) {
+                $text = _t(
+                    'SilverShop\Storefront.ProductMinimumAmount',
+                    'At least {amount}',
+                    ['amount' => $this->plain($minimum)]
+                );
+                $amount->setAttribute('min', number_format($minimum, 2, '.', ''))
+                    ->setAttribute(self::TEXT_LOW, $text)
+                    ->setDescription($text);
+            }
+            $fields->replaceField($name, $amount);
+        }
+    }
+
+    /**
+     * A field with one input gets our own holder, so its hint and error are read out with it. Another kind (a set of
+     * checkboxes), or one with a template of its own, keeps its markup.
+     */
+    private function describeFields(): void
+    {
+        foreach ($this->getOwner()->Fields()->dataFields() as $field) {
+            $hasOneInput = $field instanceof TextField
+                || $field instanceof TextareaField
+                || $field instanceof DropdownField;
+            if (!$hasOneInput || $field->getFieldHolderTemplate()) {
+                continue;
+            }
+            $field->setFieldHolderTemplate(self::FIELD_TEMPLATE);
+            $ids = array_filter([
+                (string) $field->getMessage() === '' ? '' : $field->ID() . '_error',
+                (string) $field->getDescription() . $field->RightTitle() === '' ? '' : $field->ID() . '_hint',
+            ]);
+            if ($ids !== []) {
+                $field->setAttribute('aria-describedby', implode(' ', $ids));
+            }
+            if ($field->Required() && !$field->getAttribute(self::TEXT_MISSING)) {
+                // The text the server has for it.
+                $field->setAttribute(self::TEXT_MISSING, $field->getCustomValidationMessage() ?: _t(
+                    'SilverStripe\Forms\Form.FIELDISREQUIRED',
+                    '{name} is required',
+                    ['name' => '"' . strip_tags((string) $field->Title()) . '"']
+                ));
+            }
+        }
+    }
+
+    /**
+     * For the script: what each variation is made of, with its price, code, photo and whether it is sold out. Nothing
+     * in it is about the visitor, so the page can be cached.
+     */
+    private function variationData(Product $product): string
+    {
+        $images = ProductImages::of($product);
+        $variations = [];
+        foreach (ProductChoices::of($product)->variations() as $row) {
+            $variations[] = array_filter([
+                'values' => array_values($row['values']),
+                'amount' => $row['price'],
+                'price' => $this->plain($row['price']),
+                'code' => (string) $row['variation']->InternalItemID,
+                'image' => $images->number((int) $row['variation']->getField('ImageID')),
+                'soldOut' => $row['isSoldOut'],
+            ], static fn (mixed $value): bool => !in_array($value, ['', 0, false], true));
+        }
+
+        return (string) json_encode([
+            'variations' => $variations,
+            'labels' => [
+                'soldOut' => _t('SilverShop\Storefront.SoldOut', 'Sold out'),
+                'missing' => _t('SilverShop\Storefront.ProductNotCombined', 'Not in this combination'),
+            ],
+        ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+    }
+
+    /**
+     * A price as plain text.
+     */
+    private function plain(float $amount): string
+    {
+        return html_entity_decode(strip_tags(ProductChoices::price($amount)->Nice()), ENT_QUOTES | ENT_HTML5);
+    }
+
+    /**
+     * The name of an option inside a sentence: "Maat" becomes "maat", "USB" stays, and German nouns keep their capital.
+     */
+    private function inSentence(string $label): string
+    {
+        $isWord = preg_match('/^\p{Lu}(\p{Ll}|$)/u', $label) === 1;
+
+        return $isWord && !str_starts_with(i18n::get_locale(), 'de')
+            ? mb_strtolower(mb_substr($label, 0, 1)) . mb_substr($label, 1)
+            : $label;
+    }
+}

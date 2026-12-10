@@ -225,6 +225,43 @@ image. The cards also work in your own templates, without the category part:
 <% include SilverShop/Storefront/Card/ProductGrid Products=$FeaturedProducts %>
 ```
 
+### Product page
+
+Photos, title, price, choices, quantity and button, then the text and the site's own content blocks, on core's own product
+form. Bundles, courses and gift vouchers use the same page. Turn it on with a theme entry, like the cart:
+`'silvershop-suite/storefront-components:/parts/product'`.
+
+- Sizes and colours are buttons, or a list when there are more than ten. Nothing is chosen at the start, so the price says
+  "From", except when there is only one value. After a choice the price, photo, product code and button follow.
+- Sold-out values stay visible and are marked; with two options the values that don't go together are marked too. They can
+  still be chosen: then "This choice is sold out" takes the place of the button.
+- The page only says what is true for the product:
+
+  | Product | Page shows |
+  |---|---|
+  | For sale | The form; with the cart part the side cart opens |
+  | Sold out (silvershop/stock) | "Sold out" on the photo and in the place of the form |
+  | Not for sale, not now, or without a price | "Can't be ordered online", with the price if there is one |
+  | Gift voucher with a free amount | The amount as a number field with its minimum, instead of a price |
+
+- The photos are the product's own (all of them with silvershop-suite/product-gallery) and those of its variations. They
+  swipe, and open large. Without a photo there is a tile with an icon, or the shop's default product image.
+- Fields that other modules add to core's form (engraving) come below the choices, with their hint and error at the field.
+- The server checks every option and required field, whatever the browser does, and refuses a quantity of 0.
+- Data for search engines (schema.org) with the price, currency and, when the stock is kept, the availability.
+- Everything can be bought without JavaScript. Nothing on the page is about the visitor, so it can be cached.
+
+| Setting on `SilverShop\StorefrontComponents\Product\ProductPart` | Default | |
+|---|---|---|
+| `enabled` | `null` | `null`: follow the theme entry; `true` / `false` forces it |
+| `css`, `js` | `true` | Load the part's stylesheet / script |
+| `max_buttons` | `10` | An option with more values than this is a list |
+| `structured_data` | `true` | Data for search engines; left out when silvershop-suite/seo is installed |
+
+The text about VAT next to the price is the cart's (`tax_note`). Templates live in
+`parts/product/templates/SilverShop/Storefront/Product/`. `ProductExtra.ss` is empty and meant for your own lines under the
+button, like delivery and returns.
+
 ## Optional modules
 
 Each part below appears only when its module is installed. Without the module the page renders without it.

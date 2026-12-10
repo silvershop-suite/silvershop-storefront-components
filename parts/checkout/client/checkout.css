@@ -168,30 +168,6 @@ a.silvershop-checkout-progress__link {
   font-weight: 700;
 }
 
-.silvershop-checkout-form__fields div[id$="_Holder"] {
-  display: grid;
-  gap: var(--silvershop-space-1);
-}
-
-/* The space under a field, at zero specificity: a site whose form templates space their fields themselves
-   (e.g. Bootstrap's mb-4) keeps its own spacing instead of getting both */
-:where(.silvershop-checkout-form__fields div[id$="_Holder"]) {
-  margin: 0 0 var(--silvershop-space-4);
-}
-
-/* A checkbox with its label beside it, whatever the site's markup (core puts the input first, Bootstrap adds
-   .form-check with an indent and a negative margin on the input) */
-.silvershop-checkout-form__fields div[id$="_Holder"]:has(> input[type="checkbox"]) {
-  grid-template-columns: auto minmax(0, 1fr);
-  column-gap: var(--silvershop-space-2);
-  align-items: start;
-  padding: 0;
-}
-
-.silvershop-checkout-form__fields div[id$="_Holder"]:has(> input[type="checkbox"]) > :not(input, label) {
-  grid-column: 2;
-}
-
 /* A group of fields (core wraps each address in one) lays out like the form itself */
 .silvershop-checkout-form__fields div[id$="_Holder"]:has(> div[id$="_Holder"]) {
   grid-template-columns: minmax(0, 1fr);
@@ -219,61 +195,6 @@ a.silvershop-checkout-progress__link {
   .silvershop-checkout-form__fields div:is([id$="_FirstName_Holder"], [id$="_Surname_Holder"]) {
     grid-column: auto;
   }
-}
-
-/* Low specificity, so option cards keep their own weight */
-.silvershop-checkout-form__fields :where(label) {
-  font-weight: 600;
-}
-
-/* The asterisk for a required field, whatever markup the site's form templates use around it */
-.silvershop-checkout-form__fields div[id$="_Holder"]:has(:is(input, select, textarea)[required]) > label::after,
-.silvershop-checkout-form__fields div[id$="_Holder"]:has([aria-required="true"]) > label::after {
-  content: " *";
-  color: var(--silvershop-bad-text);
-}
-
-.silvershop-checkout-form__fields :is(input:not([type="checkbox"], [type="radio"], [type="hidden"], [type="submit"]), select, textarea) {
-  width: 100%;
-  min-width: 0;
-  min-height: var(--silvershop-control);
-  margin: 0;
-  padding: var(--silvershop-space-2) var(--silvershop-space-3);
-  border: 1px solid var(--silvershop-line-strong);
-  border-radius: var(--silvershop-radius);
-  background: var(--silvershop-surface);
-  color: inherit;
-  font: inherit;
-}
-
-.silvershop-checkout-form__fields :is(input, select, textarea):focus-visible {
-  outline: 2px solid currentColor;
-  outline-offset: 2px;
-}
-
-.silvershop-checkout-form__fields input[type="checkbox"] {
-  width: calc(var(--silvershop-unit) * 1.25);
-  height: calc(var(--silvershop-unit) * 1.25);
-  margin: 0;
-  /* centred on the label's first line */
-  margin: calc((1lh - var(--silvershop-unit) * 1.25) / 2) 0 0;
-  font: inherit;
-  accent-color: var(--silvershop-accent);
-}
-
-.silvershop-checkout-form__fields :is(input, select, textarea)[aria-invalid="true"] {
-  border-color: var(--silvershop-bad);
-}
-
-/* The error at a field: Silverstripe's own markup, and the block that Bootstrap form templates use */
-.silvershop-checkout-form__fields :is(span[class~="message"], div[id$="MessageBlock"]) {
-  color: var(--silvershop-bad-text);
-  font-size: var(--silvershop-text-small);
-}
-
-.silvershop-checkout-form__fields span[class~="description"] {
-  color: var(--silvershop-muted);
-  font-size: var(--silvershop-text-small);
 }
 
 /* A link to a field, or the focus on the list of errors, stops below the site's sticky header, with the label in view */

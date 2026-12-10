@@ -13,7 +13,7 @@
             </ul>
         </div>
     <% end_if %>
-    <div class="silvershop-checkout-form__fields">
+    <div class="silvershop-ui-fields silvershop-checkout-form__fields">
         <% loop $Fields %>$FieldHolder<% end_loop %>
     </div>
     <p class="silvershop-checkout-form__required" aria-hidden="true"><%t SilverShop\Storefront.RequiredLegend "indicates a required field" %></p>

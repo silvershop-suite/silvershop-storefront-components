@@ -2,7 +2,7 @@
      order is a plain link under it. Scope: the form. --%>
 <form $AttributesHTML>
     <% if $Message %><p class="silvershop-ui-message silvershop-ui-message--bad" role="alert">$Message</p><% end_if %>
-    <div class="silvershop-checkout-form__fields">
+    <div class="silvershop-ui-fields silvershop-checkout-form__fields">
         <% loop $Fields %><% if $Name == 'PaymentMethod' %><div class="silvershop-payment-method">$FieldHolder</div><% else %>$FieldHolder<% end_if %><% end_loop %>
     </div>
     <div class="silvershop-confirmation-retry__actions">

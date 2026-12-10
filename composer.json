@@ -72,7 +72,8 @@
             "parts/cart/client",
             "parts/category/client",
             "parts/checkout/client",
-            "parts/confirmation/client"
+            "parts/confirmation/client",
+            "parts/product/client"
         ]
     },
     "prefer-stable": true,

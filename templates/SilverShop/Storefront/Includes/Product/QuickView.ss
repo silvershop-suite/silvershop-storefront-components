@@ -21,11 +21,11 @@
 
 <% if $canPurchase %>
     <%-- The themed $Form already carries the variation dropdowns, the quantity stepper
-         and the wishlist + compare actions (templates/SilverShop/Forms/AddProductForm.ss). --%>
+         and the wishlist + compare actions (Includes/Product/AddProductForm). --%>
     <% if $IsDecimalQuantity %>
         <% include SilverShop/Storefront/Includes/Product/DecimalBuyForm %>
     <% else %>
-        $Form
+        $Form.setTemplate('SilverShop/Storefront/Includes/Product/AddProductForm')
     <% end_if %>
 
     <% if $ProductStatusBadge %>
