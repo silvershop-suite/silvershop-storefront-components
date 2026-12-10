@@ -35,6 +35,21 @@ class CheckoutFormErrorsTest extends SapphireTest
         $this->assertSame(['Not a VAT number'], $form->SilverShopCheckoutErrors()->column('Message'));
     }
 
+    public function testALinkStaysOnThisPage(): void
+    {
+        // a bare "#field" goes to the home page on a site with a base tag
+        $before = $_SERVER['REQUEST_URI'] ?? null;
+        $_SERVER['REQUEST_URI'] = '//checkout/shippingaddress/?a=1';
+        try {
+            $link = $this->refusedForm(['City' => 'City is required'])->SilverShopCheckoutErrors()->first()->Link;
+        } finally {
+            $_SERVER['REQUEST_URI'] = $before;
+        }
+
+        $this->assertStringStartsWith('/checkout/shippingaddress/?a=1#', $link);
+        $this->assertStringEndsWith('City', $link);
+    }
+
     public function testOtherErrorsStayWhereTheyAre(): void
     {
         $form = $this->refusedForm([

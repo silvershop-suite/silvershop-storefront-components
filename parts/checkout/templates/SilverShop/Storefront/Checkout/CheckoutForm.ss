@@ -9,7 +9,7 @@
         <div class="silvershop-ui-message silvershop-ui-message--bad silvershop-checkout-form__errors" role="alert" tabindex="-1" data-silvershop-checkout-errors>
             <p class="silvershop-checkout-form__errors-title"><%t SilverShop\Storefront.CheckoutErrorsTitle "Please check the following:" %></p>
             <ul class="silvershop-checkout-form__errors-list">
-                <% loop $SilverShopCheckoutErrors %><li><a class="silvershop-ui-link" href="#$ID">$Message</a></li><% end_loop %>
+                <% loop $SilverShopCheckoutErrors %><li><a class="silvershop-ui-link" href="$Link" data-silvershop-checkout-error="$ID">$Message</a></li><% end_loop %>
             </ul>
         </div>
     <% end_if %>

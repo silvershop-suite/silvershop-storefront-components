@@ -122,8 +122,7 @@ class CheckoutPartTest extends FunctionalTest
 
         $body = $this->page('checkout');
         $this->assertStringContainsString('Please check the following:', $body);
-        // Silverstripe puts the page's own address in front of a #link (base tag); it still points at the field.
-        $this->assertMatchesRegularExpression('/href="[^"#]*#[^"]*_FirstName"/', $body);
+        $this->assertMatchesRegularExpression('/data-silvershop-checkout-error="[^"]*_FirstName"/', $body);
     }
 
     // Placing the order goes through omnipay, whose money library needs bcmath.

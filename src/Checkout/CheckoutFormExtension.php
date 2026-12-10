@@ -69,11 +69,25 @@ class CheckoutFormExtension extends Extension
         foreach ($this->refusedFields() as $field) {
             $errors->push(ArrayData::create([
                 'ID' => $field->ID(),
+                'Link' => $this->pageAddress() . '#' . $field->ID(),
                 'Message' => trim(strip_tags((string) $field->getMessage())),
             ]));
         }
 
         return $errors->count() ? $errors : null;
+    }
+
+    /**
+     * The address of this page exactly as the browser has it. Sites usually have a base tag, and with that a bare
+     * "#field" link goes to the home page; a different spelling of the address would load the page again, without the
+     * errors.
+     */
+    private function pageAddress(): string
+    {
+        $address = (string) ($_SERVER['REQUEST_URI'] ?? '');
+
+        // one slash at the start: "//host" would be another site
+        return $address === '' ? '' : '/' . ltrim($address, '/');
     }
 
     /**

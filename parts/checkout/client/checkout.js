@@ -3,7 +3,7 @@
  *
  * - The order summary folds in on small screens (it is a <details>, open by default).
  * - A form is sent once: the button waits while the next page loads.
- * - After a refused form the focus goes to the list of errors, so it is read out and each error links to its field.
+ * - After a refused form the focus goes to the list of errors, so it is read out; each error in it goes to its field.
  * - One-page checkout: the billing address folds away while "same as the delivery address" is ticked. The server
  *   copies the delivery address either way.
  * - One-page checkout with shipping methods: when the delivery address or the method changes, the server saves them and
@@ -139,7 +139,19 @@ function focusErrors() {
   });
 
   const errors = document.querySelector('[data-silvershop-checkout-errors]');
-  if (errors) errors.focus();
+  if (!errors) return;
+  errors.addEventListener('click', (event) => {
+    const link = event.target.closest('[data-silvershop-checkout-error]');
+    const field = link && document.getElementById(link.dataset.silvershopCheckoutError);
+    if (!field) return;
+    event.preventDefault();
+    // An option list has its ID on the list: go to the chosen or first option.
+    const control = field.matches('input, select, textarea')
+      ? field
+      : field.querySelector('input:checked') || field.querySelector('input, select, textarea');
+    (control || field).focus();
+  });
+  errors.focus();
 }
 
 if (document.querySelector('[data-silvershop-checkout]')) {
