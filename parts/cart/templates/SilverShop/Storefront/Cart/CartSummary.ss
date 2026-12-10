@@ -6,7 +6,7 @@
         <% with $Cart %><% loop $Modifiers %><% if $ShowInTable %>
             <div class="silvershop-ui-totals__row $Classes">
                 <dt><% if $Link %><a href="$Link">$TableTitle</a><% else %>$TableTitle<% end_if %><% if $CanRemove %> <a class="silvershop-ui-link" href="$removeLink"><%t SilverShop\Generic.Remove "Remove" %><span class="silvershop-ui-hidden-text"> $TableTitle</span></a><% end_if %></dt>
-                <dd><% if $IsShippingPending %><%t SilverShop\Storefront.CartShippingLater "Calculated at checkout" %><% else %>$TableValue.Nice<% end_if %></dd>
+                <dd><% if $IsShippingPending %><%t SilverShop\Storefront.CartShippingLater "Calculated later" %><% else %>$TableValue.Nice<% end_if %></dd>
                 <% if $Form %><div class="silvershop-ui-totals__form">$Form</div><% end_if %>
             </div>
         <% end_if %><% end_loop %><% end_with %>

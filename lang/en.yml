@@ -66,7 +66,7 @@ en:
     CartItemsPlural: '{count} items'
     CartItemsSingular: '1 item'
     CartLoading: 'Loading your cart'
-    CartShippingLater: 'Calculated at checkout'
+    CartShippingLater: 'Calculated later'
     CartUnitPrice: '{price} each'
     CartUpdated: 'Your cart has been updated'
     CheckInboxTitle: 'Check your inbox to confirm'

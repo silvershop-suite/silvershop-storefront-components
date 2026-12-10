@@ -96,7 +96,7 @@ class CheckoutShippingTest extends FunctionalTest
         // No country yet: every method, the pickup with its price, the others once the address is known.
         $this->assertMatchesRegularExpression('/Collect in store<\/span><span[^>]*__price">Free</', $body);
         $this->assertMatchesRegularExpression('/>Post<\/span><span[^>]*__price">Cost depends on the address</', $body);
-        $this->assertStringContainsString('<dd>Calculated at checkout</dd>', $body);
+        $this->assertStringContainsString('<dd>Calculated later</dd>', $body);
         $this->assertDoesNotMatchRegularExpression('/name="' . self::FIELD . '"[^>]*checked/', $body);
     }
 
@@ -120,7 +120,7 @@ class CheckoutShippingTest extends FunctionalTest
 
         $body = $this->page();
         $this->assertMatchesRegularExpression($this->checked($this->post->ID), $body);
-        $this->assertStringNotContainsString('Calculated at checkout', $body);
+        $this->assertStringNotContainsString('Calculated later', $body);
         $this->assertSame($this->post->ID, (int) $this->cart()->ShippingMethodID);
         $this->assertEqualsWithDelta(14.95, (float) $this->cart()->getField('Total'), 0.001);
     }
@@ -142,7 +142,7 @@ class CheckoutShippingTest extends FunctionalTest
         $body = $this->page();
         $this->assertStringContainsString('Your total has been updated for this delivery method.', $body);
         $this->assertMatchesRegularExpression('/href="[^"#]*#[^"]*ShippingMethodID"/', $body);
-        $this->assertStringNotContainsString('Calculated at checkout', $body);
+        $this->assertStringNotContainsString('Calculated later', $body);
         $this->assertMatchesRegularExpression('/<dt>Shipping[^<]*<\/dt><dd>[^<]*4\.95<\/dd>/', $body);
         $this->assertMatchesRegularExpression($this->checked($this->post->ID), $body);
     }

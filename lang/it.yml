@@ -118,7 +118,7 @@ it:
     CartItemsPlural: '{count} articoli'
     CartItemsSingular: '1 articolo'
     CartLoading: 'Caricamento del carrello'
-    CartShippingLater: 'Calcolata alla cassa'
+    CartShippingLater: 'Calcolata più tardi'
     CartUnitPrice: '{price} cad.'
     CartUpdated: 'Il tuo carrello è stato aggiornato'
     CheckInboxTitle: 'Conferma dalla tua casella di posta'

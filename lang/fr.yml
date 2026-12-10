@@ -74,7 +74,7 @@ fr:
     CartItemsPlural: '{count} articles'
     CartItemsSingular: '1 article'
     CartLoading: 'Chargement de votre panier'
-    CartShippingLater: 'Calculé lors du paiement'
+    CartShippingLater: 'Calculé plus tard'
     CartUnitPrice: '{price} l''unité'
     CartUpdated: 'Votre panier a été mis à jour'
     CheckInboxTitle: 'Confirmez depuis votre boîte de réception'

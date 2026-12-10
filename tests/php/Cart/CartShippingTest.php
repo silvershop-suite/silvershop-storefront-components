@@ -54,20 +54,20 @@ class CartShippingTest extends FunctionalTest
     public function testShippingIsOpenUntilAMethodIsChosen(): void
     {
         Config::modify()->set(CartPart::class, 'shipping_modifiers', [OpenShippingModifier::class]);
-        $this->assertStringContainsString('<dd>Calculated at checkout</dd>', $this->cart());
+        $this->assertStringContainsString('<dd>Calculated later</dd>', $this->cart());
 
         $order = Order::get()->filter('Status', 'Cart')->first();
         $order->setField('ShippingMethodID', 3);
         $order->write();
 
-        $this->assertStringNotContainsString('Calculated at checkout', $this->cart());
+        $this->assertStringNotContainsString('Calculated later', $this->cart());
         $this->assertStringContainsString('4.95', $this->cart());
     }
 
     public function testOtherLinesAlwaysShowTheirAmount(): void
     {
         $this->assertStringContainsString('Delivery', $this->cart());
-        $this->assertStringNotContainsString('Calculated at checkout', $this->cart());
+        $this->assertStringNotContainsString('Calculated later', $this->cart());
     }
 
     private function cart(): string
