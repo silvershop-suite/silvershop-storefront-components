@@ -89,6 +89,9 @@ Colours follow Bootstrap 5's variables when the site has them. To set your own:
 .silvershop-ui { --silvershop-unit: 1em; } /* every size follows this; default: the text size around the shop */
 ```
 
+On the cart page and in the checkout the order summary stays in view while scrolling, below the site's own sticky header:
+a small script measures that. To set the distance yourself: `:root { --silvershop-sticky-top: 6rem; }`.
+
 Your own markup can use the script too:
 
 | Attribute | On | Does |

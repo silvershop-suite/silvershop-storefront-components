@@ -76,6 +76,7 @@ class CheckoutPageControllerExtension extends Extension
             Requirements::css(self::MODULE . 'parts/checkout/client/checkout.css');
         }
         if (CheckoutPart::config()->get('js')) {
+            Requirements::javascript(self::MODULE . 'parts/base/client/sticky.js', ['type' => 'module']);
             Requirements::javascript(self::MODULE . 'parts/checkout/client/checkout.js', ['type' => 'module']);
         }
     }

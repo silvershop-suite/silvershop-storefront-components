@@ -65,7 +65,7 @@
 
   .silvershop-cart-page__aside {
     position: sticky;
-    top: var(--silvershop-sticky-top, var(--silvershop-space-5));
+    top: var(--silvershop-sticky-top, calc(var(--silvershop-sticky-header, 0px) + var(--silvershop-space-5)));
   }
 }
 

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SilverShop\StorefrontComponents\Cart;
 
 use SilverShop\Page\CartPage;
+use SilverShop\Page\CartPageController;
 use SilverStripe\CMS\Controllers\ContentController;
 use SilverStripe\Core\Extension;
 use SilverStripe\View\Requirements;
@@ -36,6 +37,9 @@ class CartRequirements extends Extension
                 'silvershop-cart-settings'
             );
             Requirements::javascript(self::MODULE . 'parts/cart/client/cart.js', ['type' => 'module']);
+            if ($this->getOwner() instanceof CartPageController) {
+                Requirements::javascript(self::MODULE . 'parts/base/client/sticky.js', ['type' => 'module']);
+            }
         }
     }
 
