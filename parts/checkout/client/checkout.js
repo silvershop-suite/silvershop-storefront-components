@@ -128,6 +128,16 @@ function delivery() {
 }
 
 function focusErrors() {
+  // Tie each error to its field, so it is read out with the field, whatever markup the site uses.
+  document.querySelectorAll('.silvershop-checkout-form__fields [aria-invalid="true"]').forEach((field) => {
+    const holder = field.closest('[id$="_Holder"]');
+    const message = holder && holder.querySelector('span[class~="message"], div[id$="MessageBlock"]');
+    if (!message) return;
+    message.id = message.id || `${field.id}_error`;
+    const ids = (field.getAttribute('aria-describedby') || '').split(/\s+/).filter(Boolean);
+    if (!ids.includes(message.id)) field.setAttribute('aria-describedby', [message.id, ...ids].join(' '));
+  });
+
   const errors = document.querySelector('[data-silvershop-checkout-errors]');
   if (errors) errors.focus();
 }

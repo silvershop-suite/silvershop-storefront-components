@@ -251,7 +251,12 @@ a.silvershop-checkout-progress__link {
   accent-color: var(--silvershop-accent);
 }
 
-.silvershop-checkout-form__fields span[class~="message"] {
+.silvershop-checkout-form__fields :is(input, select, textarea)[aria-invalid="true"] {
+  border-color: var(--silvershop-bad);
+}
+
+/* The error at a field: Silverstripe's own markup, and the block that Bootstrap form templates use */
+.silvershop-checkout-form__fields :is(span[class~="message"], div[id$="MessageBlock"]) {
   color: var(--silvershop-bad-text);
   font-size: var(--silvershop-text-small);
 }
