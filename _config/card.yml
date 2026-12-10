@@ -1,0 +1,8 @@
+---
+Name: silvershop-storefront-components-card
+After:
+  - '#silvershop-extensions'
+---
+SilverShop\Page\Product:
+  extensions:
+    - SilverShop\StorefrontComponents\Card\ProductCardExtension

@@ -150,6 +150,51 @@ cart: `'silvershop-suite/storefront-components:/parts/checkout'`.
 Templates live in `parts/checkout/templates/SilverShop/Storefront/Checkout/`. `CheckoutSummaryExtra.ss` is empty and
 meant for your own lines under the order summary.
 
+### Category and product card
+
+Category page on core's own product list: title and text, links to the subcategories, number of products, sort list,
+product cards and page numbers. Turn it on with a theme entry, like the cart:
+`'silvershop-suite/storefront-components:/parts/category'`.
+
+- One to four columns by the space the page gets, so it also fits next to a sidebar and with larger text.
+- The card has the image (or the shop's default product image), title, price ("From" when variations differ) and one
+  button:
+
+  | Product | Card shows |
+  |---|---|
+  | For sale, nothing to choose | "Add to cart"; with the cart part the side cart opens |
+  | Something to choose (variations, bundle, personalisation, course, sold by measure, gift voucher) | "Choose options", to the product page |
+  | Sold out (silvershop/stock) | "Sold out" on the image, no button |
+  | Not for sale, not now, or without a price | No button |
+
+- The first choice in the sort list is the shop's own order (`SilverShop\Page\Product.default_sort`). The names in the
+  address (`?sort=price-asc`) are the same in every language. Another order starts at page 1 and keeps the other
+  parameters.
+- Subcategories hidden from menus are left out. An empty category leads to its parent.
+- Everything works without JavaScript; the script applies a sort order as soon as it's chosen, and opens another page or
+  order at the products.
+
+| Setting on `SilverShop\StorefrontComponents\Category\CategoryPart` | Default | |
+|---|---|---|
+| `enabled` | `null` | `null`: follow the theme entry; `true` / `false` forces it |
+| `css`, `js` | `true` | Load the part's stylesheet / script |
+| `sort_options` | `name`, `newest`, `price-asc`, `price-desc` | Name in the address => sort order; `false` leaves one out |
+
+| Setting on `SilverShop\StorefrontComponents\Card\CardPart` | Default | |
+|---|---|---|
+| `css` | `true` | Load the card's stylesheet where cards are shown |
+| `show_button` | `true` | "Add to cart" / "Choose options" on the card |
+| `plain_forms` | core's `AddProductForm` | Product forms with nothing to choose; a product with another form gets "Choose options" |
+| `choice_products` | gift vouchers | Product types that always need a choice |
+
+Templates live in `parts/category/templates/SilverShop/Storefront/Category/` and
+`parts/card/templates/SilverShop/Storefront/Card/`. `ProductCardExtra.ss` is empty and meant for your own buttons on the
+image. The cards also work in your own templates, without the category part:
+
+```ss
+<% include SilverShop/Storefront/Card/ProductGrid Products=$FeaturedProducts %>
+```
+
 ## Optional modules
 
 Each part below appears only when its module is installed. Without the module the page renders without it.

@@ -1,0 +1,8 @@
+---
+Name: silvershop-storefront-components-category
+After:
+  - '#silvershop-extensions'
+---
+SilverShop\Page\ProductCategoryController:
+  extensions:
+    - SilverShop\StorefrontComponents\Category\CategoryControllerExtension

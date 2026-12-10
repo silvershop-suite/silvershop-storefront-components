@@ -1,0 +1,170 @@
+/* SilverShop storefront: product card and grid. Needs base.css. */
+
+/* Columns by the space there is, in em: next to a sidebar, or with larger text, there are fewer */
+.silvershop-card-grid {
+  container: silvershop-card-grid / inline-size;
+}
+
+.silvershop-card-grid__list {
+  --silvershop-card-columns: 1;
+  --silvershop-card-row-gap: var(--silvershop-space-6);
+
+  display: grid;
+  grid-template-columns: repeat(var(--silvershop-card-columns), minmax(0, 1fr));
+  gap: 0 var(--silvershop-space-3);
+  margin: 0 0 calc(var(--silvershop-card-row-gap) * -1);
+  padding: 0;
+  list-style: none;
+}
+
+@container silvershop-card-grid (min-width: 15em) {
+  .silvershop-card-grid__list {
+    --silvershop-card-columns: 2;
+  }
+}
+
+@container silvershop-card-grid (min-width: 38em) {
+  .silvershop-card-grid__list {
+    --silvershop-card-columns: 3;
+    --silvershop-card-row-gap: calc(var(--silvershop-unit) * 2.5);
+
+    column-gap: var(--silvershop-space-5);
+  }
+}
+
+@container silvershop-card-grid (min-width: 56em) {
+  .silvershop-card-grid__list {
+    --silvershop-card-columns: 4;
+  }
+}
+
+/* Card: image, title, price and button share their rows with the cards beside it, so they line up */
+.silvershop-card {
+  position: relative;
+  display: grid;
+  grid-row: span 4;
+  grid-template-rows: subgrid;
+  grid-template-columns: minmax(0, 1fr);
+  margin: 0 0 var(--silvershop-card-row-gap, 0);
+  padding: 0;
+  isolation: isolate;
+}
+
+.silvershop-card::before {
+  content: none;
+}
+
+/* A light tint over the image, so photos on white and products without one are the same tile */
+.silvershop-card__media {
+  position: relative;
+  align-self: start;
+  border-radius: var(--silvershop-radius);
+  overflow: clip;
+}
+
+.silvershop-card__media::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--silvershop-tint);
+  pointer-events: none;
+}
+
+.silvershop-card__image,
+.silvershop-card__placeholder {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+}
+
+.silvershop-card__image {
+  object-fit: cover;
+}
+
+.silvershop-card__placeholder {
+  display: grid;
+  place-items: center;
+  color: var(--silvershop-muted);
+  font-size: calc(var(--silvershop-unit) * 2.5);
+}
+
+.silvershop-card__placeholder > .silvershop-ui-icon {
+  stroke-width: 1.25;
+}
+
+.silvershop-card--sold-out :is(.silvershop-card__image, .silvershop-card__placeholder) {
+  opacity: 0.6;
+}
+
+.silvershop-card__badge {
+  position: absolute;
+  z-index: 1;
+  inset: var(--silvershop-space-2) auto auto var(--silvershop-space-2);
+}
+
+.silvershop-card__body {
+  padding-top: var(--silvershop-space-3);
+}
+
+.silvershop-card__title {
+  margin: 0;
+  font-size: var(--silvershop-unit);
+  font-weight: 600;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+/* The link covers the card; what can be clicked on its own lies above it. In the text's colour and not inherited, because
+   sites often colour their headings. */
+.silvershop-card__link {
+  color: var(--silvershop-ink);
+  text-decoration: none;
+}
+
+.silvershop-card__link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: var(--silvershop-radius);
+}
+
+.silvershop-card__link:hover {
+  color: var(--silvershop-ink);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.silvershop-card__link:focus-visible {
+  outline: none;
+}
+
+.silvershop-card__link:focus-visible::after {
+  outline: 2px solid currentColor;
+  outline-offset: 4px;
+}
+
+.silvershop-card__price {
+  padding-top: var(--silvershop-space-1);
+}
+
+.silvershop-card__action {
+  position: relative;
+  z-index: 1;
+}
+
+.silvershop-card__form {
+  margin: 0;
+}
+
+.silvershop-card__button {
+  margin-top: var(--silvershop-space-3);
+}
+
+/* Narrow columns: smaller text on the button, so it stays on one line in most languages */
+@container silvershop-card-grid (max-width: 38em) {
+  .silvershop-card__button {
+    padding-inline: var(--silvershop-space-2);
+    font-size: var(--silvershop-text-small);
+  }
+}

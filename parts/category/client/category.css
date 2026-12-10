@@ -1,0 +1,249 @@
+/* SilverShop storefront: category page. Needs base.css and card.css. */
+
+.silvershop-category {
+  container: silvershop-category / inline-size;
+  padding-block: var(--silvershop-space-6) var(--silvershop-space-7);
+}
+
+/* The site's own container class (container_class) decides the width when it has one, so this has no weight */
+:where(.silvershop-category) {
+  max-width: var(--silvershop-page-width);
+  margin-inline: auto;
+  padding-inline: var(--silvershop-space-4);
+}
+
+.silvershop-category__head {
+  margin-bottom: var(--silvershop-space-5);
+}
+
+.silvershop-category__title {
+  margin: 0;
+}
+
+.silvershop-category__content {
+  max-width: 45em;
+  margin-top: var(--silvershop-space-3);
+}
+
+.silvershop-category__content > :last-child {
+  margin-bottom: 0;
+}
+
+/* Another page or order opens here, below the site's sticky header */
+.silvershop-category__products {
+  scroll-margin-top: var(--silvershop-sticky-top, calc(var(--silvershop-sticky-header, 0px) + var(--silvershop-space-4)));
+}
+
+.silvershop-category__products:focus {
+  outline: none;
+}
+
+/* Subcategories */
+.silvershop-category-links {
+  margin-bottom: var(--silvershop-space-5);
+}
+
+.silvershop-category-links__list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--silvershop-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.silvershop-category-links__item {
+  margin: 0;
+  padding: 0;
+}
+
+.silvershop-category-links__item::before {
+  content: none;
+}
+
+.silvershop-category-links__link {
+  display: inline-flex;
+  align-items: center;
+  min-height: calc(var(--silvershop-unit) * 2.5);
+  padding: var(--silvershop-space-1) var(--silvershop-space-4);
+  border: 1px solid var(--silvershop-line-strong);
+  border-radius: calc(var(--silvershop-unit) * 1.25);
+  color: inherit;
+  line-height: 1.2;
+  text-decoration: none;
+}
+
+.silvershop-category-links__link:hover {
+  background: var(--silvershop-tint);
+  color: inherit;
+}
+
+.silvershop-category-links__link:focus-visible,
+.silvershop-category-pages__link:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+/* Smaller where they would take many lines */
+@container silvershop-category (max-width: 34em) {
+  .silvershop-category-links__link {
+    min-height: calc(var(--silvershop-unit) * 2.25);
+    padding-inline: var(--silvershop-space-3);
+    font-size: var(--silvershop-text-small);
+  }
+}
+
+/* Number of products and sort list */
+.silvershop-category-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--silvershop-space-2) var(--silvershop-space-4);
+  margin-bottom: var(--silvershop-space-5);
+  padding-top: var(--silvershop-space-4);
+  border-top: 1px solid var(--silvershop-line);
+}
+
+.silvershop-category-toolbar__count {
+  margin: 0;
+  color: var(--silvershop-muted);
+}
+
+.silvershop-category-toolbar__sort {
+  display: flex;
+  align-items: center;
+  gap: var(--silvershop-space-2);
+  min-width: 0;
+  margin: 0;
+}
+
+.silvershop-category-toolbar__sort > .silvershop-ui-select {
+  min-width: 0;
+}
+
+.silvershop-category-toolbar__label {
+  margin: 0;
+}
+
+/* The button is for visitors without a script, and for who goes through the closed list with the keyboard */
+@media (scripting: enabled) {
+  [data-silvershop-category-sort=""] > .silvershop-category-toolbar__apply {
+    display: none;
+  }
+}
+
+/* Page numbers */
+.silvershop-category-pages {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--silvershop-space-2);
+  margin-top: var(--silvershop-space-7);
+}
+
+.silvershop-category-pages__list {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--silvershop-space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.silvershop-category-pages__item {
+  margin: 0;
+  padding: 0;
+}
+
+.silvershop-category-pages__item::before {
+  content: none;
+}
+
+.silvershop-category-pages__link,
+.silvershop-category-pages__gap {
+  display: grid;
+  place-items: center;
+  min-width: var(--silvershop-control);
+  min-height: var(--silvershop-control);
+  border-radius: var(--silvershop-radius);
+  color: inherit;
+  font-variant-numeric: tabular-nums;
+  text-decoration: none;
+}
+
+.silvershop-category-pages__gap {
+  min-width: var(--silvershop-space-5);
+}
+
+.silvershop-category-pages__link:hover {
+  background: var(--silvershop-tint);
+  color: inherit;
+}
+
+.silvershop-category-pages__link[aria-current="page"],
+.silvershop-category-pages__link[aria-current="page"]:hover {
+  background: var(--silvershop-accent);
+  color: var(--silvershop-accent-ink);
+  font-weight: 600;
+}
+
+/* Narrow: no room for the words; they stay readable for screen readers */
+@container silvershop-category (max-width: 34em) {
+  .silvershop-category-toolbar__label,
+  .silvershop-category-pages__text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .silvershop-category-pages__step {
+    width: var(--silvershop-control);
+    padding: 0;
+  }
+}
+
+/* Very narrow, or large text: no room for the sort list beside the number of products */
+@container silvershop-category (max-width: 18em) {
+  .silvershop-category-toolbar__sort {
+    flex-wrap: wrap;
+    width: 100%;
+  }
+
+  .silvershop-category-toolbar__sort > :is(.silvershop-ui-select, .silvershop-ui-button) {
+    width: 100%;
+  }
+
+  .silvershop-category-pages__link {
+    min-width: calc(var(--silvershop-unit) * 2.25);
+  }
+}
+
+/* Nothing to show */
+.silvershop-category-empty {
+  display: grid;
+  gap: var(--silvershop-space-4);
+  justify-items: center;
+  padding: var(--silvershop-space-7) var(--silvershop-space-4);
+  border: 1px solid var(--silvershop-line);
+  border-radius: var(--silvershop-radius);
+  text-align: center;
+}
+
+.silvershop-category-empty p {
+  margin: 0;
+  font-size: var(--silvershop-text-large);
+}
+
+.silvershop-category-empty > .silvershop-ui-icon {
+  width: calc(var(--silvershop-unit) * 3);
+  height: calc(var(--silvershop-unit) * 3);
+  color: var(--silvershop-muted);
+  stroke-width: 1.25;
+}
