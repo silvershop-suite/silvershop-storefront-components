@@ -114,6 +114,7 @@ en:
     CheckoutStepDone: 'done'
     CheckoutStepOf: 'Step {number} of {count}'
     CheckoutStepsLabel: 'Checkout steps'
+    CheckoutTerms: 'I agree to the <a href="{link}" target="_blank">terms and conditions</a>'
     ChooseOptions: 'Choose options'
     Clear: 'Clear'
     ClearAll: 'Clear all'

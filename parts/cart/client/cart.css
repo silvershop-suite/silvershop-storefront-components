@@ -3,9 +3,14 @@
 /* Cart page */
 .silvershop-cart-page {
   container: silvershop-cart-page / inline-size;
+  padding-block: var(--silvershop-space-6) var(--silvershop-space-7);
+}
+
+/* The site's own container class (container_class) decides the width when it has one, so this has no weight */
+:where(.silvershop-cart-page) {
   max-width: var(--silvershop-page-width);
   margin-inline: auto;
-  padding: var(--silvershop-space-6) var(--silvershop-space-4) var(--silvershop-space-7);
+  padding-inline: var(--silvershop-space-4);
 }
 
 .silvershop-cart-page[aria-busy="true"],

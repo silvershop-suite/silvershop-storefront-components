@@ -28,6 +28,7 @@ use SilverStripe\Omnipay\GatewayInfo;
 use SilverStripe\ORM\DataObject;
 use SilverStripe\ORM\FieldType\DBField;
 use SilverStripe\ORM\FieldType\DBHTMLText;
+use SilverStripe\SiteConfig\SiteConfig;
 use SilverStripe\View\Requirements;
 
 /**
@@ -194,7 +195,14 @@ class CheckoutPageControllerExtension extends Extension
         }
 
         $rows = ArrayList::create();
-        $contact = array_filter([trim($order->FirstName . ' ' . $order->Surname), (string) $order->Email]);
+        $shipping = $order->ShippingAddress();
+        $billing = $order->BillingAddress();
+        $contact = array_values(array_unique(array_filter([
+            trim($order->FirstName . ' ' . $order->Surname),
+            trim((string) ($billing->Company ?: $shipping->Company)),
+            (string) $order->Email,
+            trim((string) ($shipping->Phone ?: $billing->Phone)),
+        ])));
         // The VAT number of a business order (silvershop-suite/vat-compliance).
         $vat = $order->hasField('VATNumber') ? trim((string) $order->getField('VATNumber')) : '';
         if ($vat !== '') {
@@ -205,7 +213,6 @@ class CheckoutPageControllerExtension extends Extension
             $rows->push($this->row($label, $contact, 'contactdetails'));
         }
 
-        $shipping = $order->ShippingAddress();
         if ($shipping->exists()) {
             $rows->push($this->row(
                 _t('SilverShop\\Storefront.CheckoutReviewDelivery', 'Delivery address'),
@@ -213,7 +220,6 @@ class CheckoutPageControllerExtension extends Extension
                 'shippingaddress'
             ));
         }
-        $billing = $order->BillingAddress();
         if ($billing->exists()) {
             $lines = (int) $order->BillingAddressID === (int) $order->ShippingAddressID
                 ? [_t('SilverShop\\Storefront.CheckoutReviewSameAddress', 'Same as the delivery address')]
@@ -290,6 +296,7 @@ class CheckoutPageControllerExtension extends Extension
         $estimates = OnePageShipping::singleton()->prepare($form, $this->getOwner()->getRequest());
         CheckoutSections::singleton()->apply($form);
         $this->finalButton($form);
+        $this->terms($form);
         $this->optionCards($form, $estimates);
         $this->seenField($form);
     }
@@ -335,6 +342,7 @@ class CheckoutPageControllerExtension extends Extension
     protected function updateConfirmationForm(Form $form): void
     {
         $this->finalButton($form);
+        $this->terms($form);
         $this->seenField($form);
     }
 
@@ -368,6 +376,29 @@ class CheckoutPageControllerExtension extends Extension
         $action = $form->Actions()->first();
         if ($action instanceof FormAction) {
             $action->setTitle(_t('SilverShop\\Storefront.CheckoutPlaceOrder', 'Order and pay'));
+        }
+    }
+
+    /**
+     * Agreeing to the terms in one plain sentence, whatever the title of the terms page. The page opens in a new tab,
+     * so the order stays on the screen.
+     */
+    private function terms(Form $form): void
+    {
+        $page = SiteConfig::current_site_config()->TermsPage();
+        if (!CheckoutPart::isEnabled() || !$page->exists()) {
+            return;
+        }
+        foreach ($form->Fields()->dataFields() as $field) {
+            if ($this->nameMatches((string) $field->getName(), ['ReadTermsAndConditions'])) {
+                // core passes its own HTML label the same way
+                // @phpstan-ignore argument.type
+                $field->setTitle(DBField::create_field('HTMLFragment', _t(
+                    'SilverShop\\Storefront.CheckoutTerms',
+                    'I agree to the <a href="{link}" target="_blank">terms and conditions</a>',
+                    ['link' => Convert::raw2att($page->Link())]
+                )));
+            }
         }
     }
 

@@ -21,6 +21,8 @@ use SilverShop\StorefrontComponents\Checkout\CheckoutPageControllerExtension;
 use SilverShop\StorefrontComponents\Checkout\CheckoutPart;
 use SilverShop\StorefrontComponents\Tests\Checkout\Stub\FormattedAddressStub;
 use SilverShop\StorefrontComponents\Tests\Checkout\Stub\OrderModulesStub;
+use SilverShop\StorefrontComponents\View\ComponentsTemplateGlobals;
+use SilverStripe\CMS\Model\SiteTree;
 use SilverStripe\Control\HTTPResponse;
 use SilverStripe\Core\Config\Config;
 use SilverStripe\Dev\FunctionalTest;
@@ -29,6 +31,7 @@ use SilverStripe\Forms\Form;
 use SilverStripe\Forms\OptionsetField;
 use SilverStripe\Omnipay\Model\Payment;
 use SilverStripe\Security\SecurityToken;
+use SilverStripe\SiteConfig\SiteConfig;
 use SilverStripe\View\SSViewer;
 
 /**
@@ -185,6 +188,7 @@ class CheckoutPartTest extends FunctionalTest
         $this->send('checkout', ['FirstName' => 'Ada', 'Surname' => 'Lovelace', 'Email' => 'ada@example.com']);
         $this->send('checkout/shippingaddress', [
             'Company' => 'Example BV',
+            'Phone' => '020 123 4567',
             'Country' => 'NL',
             'Address' => 'Damrak 1',
             'City' => 'Amsterdam',
@@ -195,9 +199,36 @@ class CheckoutPartTest extends FunctionalTest
         $order->update(['VATNumber' => 'NL123456789B01', 'IsGift' => 1, 'GiftMessage' => 'Enjoy'])->write();
 
         $summary = $this->page('checkout/summary');
-        $this->assertStringContainsString('VAT number: NL123456789B01', $summary);
+        $this->assertMatchesRegularExpression(
+            '#<dd>Ada Lovelace<br>Example BV<br>ada@example.com<br>020 123 4567<br>VAT number: NL123456789B01</dd>#',
+            (string) preg_replace('/\s*(<[^>]+>)\s*/', '$1', $summary)
+        );
         $this->assertMatchesRegularExpression('/<dd>Example BV<br>Damrak 1/', $summary);
         $this->assertMatchesRegularExpression('#<dt>Gift</dt>\s*<dd>“Enjoy”</dd>#', $summary);
+    }
+
+    public function testTheTermsAreOneSentenceWhateverThePagesTitle(): void
+    {
+        $terms = SiteTree::create(['Title' => 'Small print 2026', 'URLSegment' => 'small-print']);
+        $terms->write();
+        $terms->publishSingle();
+        $config = SiteConfig::current_site_config();
+        $config->TermsPageID = $terms->ID;
+        $config->write();
+        $this->toSummary();
+
+        $this->assertMatchesRegularExpression(
+            '#I agree to the <a href="[^"]*small-print/?" target="_blank">terms and conditions</a>#',
+            $this->page('checkout/summary')
+        );
+    }
+
+    public function testThePageTakesTheSitesOwnWidth(): void
+    {
+        $this->assertStringContainsString('silvershop-checkout container"', $this->page('checkout'));
+
+        Config::modify()->set(ComponentsTemplateGlobals::class, 'container_class', 'container-xl');
+        $this->assertStringContainsString('silvershop-checkout container-xl"', $this->page('checkout'));
     }
 
     public function testALaterStepSendsBackToTheFirstUnfinishedOne(): void

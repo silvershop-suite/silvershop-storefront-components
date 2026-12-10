@@ -160,6 +160,7 @@ es:
     CheckoutStepDone: 'completado'
     CheckoutStepOf: 'Paso {number} de {count}'
     CheckoutStepsLabel: 'Pasos del pedido'
+    CheckoutTerms: 'Acepto los <a href="{link}" target="_blank">términos y condiciones</a>'
     ChooseOptions: 'Elegir opciones'
     Clear: 'Borrar'
     ClearAll: 'Borrar todo'

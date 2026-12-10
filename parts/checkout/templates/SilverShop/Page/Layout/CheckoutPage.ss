@@ -1,6 +1,6 @@
 <%-- Checkout page, stepped or one page (core's CheckoutPage.steps). The parts live in SilverShop/Storefront/Checkout;
      a site overrides the one it wants to change. --%>
-<div class="silvershop-ui silvershop-checkout" data-silvershop-checkout>
+<div class="silvershop-ui silvershop-checkout $SilverShopContainerClass" data-silvershop-checkout>
     <% if $Cart %>
         <% include SilverShop/Storefront/Checkout/CheckoutProgress %>
         <div class="silvershop-checkout__layout">

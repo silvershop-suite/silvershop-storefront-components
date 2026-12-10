@@ -114,6 +114,7 @@ nl:
     CheckoutStepDone: 'klaar'
     CheckoutStepOf: 'Stap {number} van {count}'
     CheckoutStepsLabel: 'Stappen van het afrekenen'
+    CheckoutTerms: 'Ik ga akkoord met de <a href="{link}" target="_blank">algemene voorwaarden</a>'
     ChooseOptions: 'Opties kiezen'
     Clear: 'Wissen'
     ClearAll: 'Alles wissen'

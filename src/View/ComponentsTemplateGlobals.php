@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SilverShop\StorefrontComponents\View;
 
+use SilverStripe\Core\Config\Configurable;
 use SilverStripe\Core\Manifest\ModuleLoader;
 use SilverStripe\View\TemplateGlobalProvider;
 
@@ -13,14 +14,31 @@ use SilverStripe\View\TemplateGlobalProvider;
  * `$ModuleExists('vendor/module')` lets a template render an optional module's part (reviews, bundles,
  * shippability notices, ...) only when that module is installed: `<% include %>` of a template that doesn't
  * exist throws, so every include of another module's template sits inside such a check.
+ *
+ * `$SilverShopContainerClass` is the class the site itself uses for the width of its pages ({@see $container_class}).
  */
 class ComponentsTemplateGlobals implements TemplateGlobalProvider
 {
+    use Configurable;
+
+    /**
+     * The site's own class for the width of a page, so the shop pages line up with its header and other pages. The
+     * default is the usual name (Bootstrap, Tailwind). Without such a class, or when empty, the shop uses
+     * `--silvershop-page-width`.
+     */
+    private static string $container_class = 'container';
+
     public static function get_template_global_variables(): array
     {
         return [
             'ModuleExists' => 'moduleExists',
+            'SilverShopContainerClass' => 'containerClass',
         ];
+    }
+
+    public static function containerClass(): string
+    {
+        return (string) static::config()->get('container_class');
     }
 
     /**

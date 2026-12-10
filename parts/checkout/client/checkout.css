@@ -2,9 +2,14 @@
 
 .silvershop-checkout {
   container: silvershop-checkout / inline-size;
+  padding-block: var(--silvershop-space-6) var(--silvershop-space-7);
+}
+
+/* The site's own container class (container_class) decides the width when it has one, so this has no weight */
+:where(.silvershop-checkout) {
   max-width: var(--silvershop-page-width);
   margin-inline: auto;
-  padding: var(--silvershop-space-6) var(--silvershop-space-4) var(--silvershop-space-7);
+  padding-inline: var(--silvershop-space-4);
 }
 
 .silvershop-checkout__layout {
@@ -117,6 +122,11 @@ a.silvershop-checkout-progress__link {
   max-width: 40em;
   margin: var(--silvershop-space-2) 0 0;
   color: var(--silvershop-muted);
+}
+
+/* A long shipping method name wraps; its price stays on the first line */
+.silvershop-checkout .silvershop-ui-totals__row {
+  flex-wrap: nowrap;
 }
 
 /* Form: core's fields, styled from the outside */
@@ -451,6 +461,60 @@ a.silvershop-checkout-progress__link {
 .silvershop-checkout-chips > li:has(:focus-visible) > label {
   outline: 2px solid currentColor;
   outline-offset: 2px;
+}
+
+/* Day first, then a time (silvershop-suite/delivery-scheduling): both as tiles */
+.silvershop-checkout-options [data-schedule-days] {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, calc(var(--silvershop-unit) * 5.6)), 1fr));
+  gap: var(--silvershop-space-2);
+  margin: 0;
+}
+
+.silvershop-checkout-options [data-schedule-days] :is(label, button) {
+  padding: var(--silvershop-space-2) var(--silvershop-space-1);
+  border: 1px solid var(--silvershop-line-strong);
+  border-radius: var(--silvershop-radius);
+  background: var(--silvershop-surface);
+  font-weight: 400;
+  line-height: 1.3;
+  text-align: center;
+}
+
+.silvershop-checkout-options [data-schedule-days] input:checked + label {
+  border-color: var(--silvershop-accent);
+  box-shadow: 0 0 0 1px var(--silvershop-accent);
+}
+
+.silvershop-checkout-options [data-schedule-days] :is(input:focus-visible + label, button:focus-visible) {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+.silvershop-checkout-options [data-schedule-days] small {
+  color: var(--silvershop-muted);
+  font-size: var(--silvershop-text-small);
+}
+
+.silvershop-checkout-options [data-schedule-time-title] {
+  margin: var(--silvershop-space-2) 0 calc(var(--silvershop-space-1) * -1);
+  font-weight: 600;
+}
+
+.silvershop-checkout-chips[data-schedule-day-first] {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, calc(var(--silvershop-unit) * 8)), 1fr));
+}
+
+.silvershop-checkout-chips[data-schedule-day-first] > li > input {
+  opacity: 0;
+}
+
+.silvershop-checkout-chips[data-schedule-day-first] > li > label {
+  padding: var(--silvershop-space-2);
+  text-align: center;
+}
+
+.silvershop-checkout-form__fields :is([data-schedule-hidden], [data-schedule-other-day]) {
+  display: none;
 }
 
 /* Review */

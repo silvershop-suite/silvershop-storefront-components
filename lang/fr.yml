@@ -122,6 +122,7 @@ fr:
     CheckoutStepDone: 'terminé'
     CheckoutStepOf: 'Étape {number} sur {count}'
     CheckoutStepsLabel: 'Étapes de la commande'
+    CheckoutTerms: 'J''accepte les <a href="{link}" target="_blank">conditions générales</a>'
     ChooseOptions: 'Choisir les options'
     Clear: 'Effacer'
     ClearAll: 'Tout effacer'

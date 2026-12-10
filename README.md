@@ -89,6 +89,14 @@ Colours follow Bootstrap 5's variables when the site has them. To set your own:
 .silvershop-ui { --silvershop-unit: 1em; } /* every size follows this; default: the text size around the shop */
 ```
 
+The shop pages take the width of the site's own container, so they line up with the header: the class `container`
+(Bootstrap, Tailwind), or the one your site uses. Without one they use `--silvershop-page-width`.
+
+```yaml
+SilverShop\StorefrontComponents\View\ComponentsTemplateGlobals:
+  container_class: 'container-xl'
+```
+
 On the cart page and in the checkout the order summary stays in view while scrolling, below the site's own sticky header:
 a small script measures that. To set the distance yourself: `:root { --silvershop-sticky-top: 6rem; }`.
 

@@ -122,6 +122,7 @@ de:
     CheckoutStepDone: 'erledigt'
     CheckoutStepOf: 'Schritt {number} von {count}'
     CheckoutStepsLabel: 'Schritte zur Bestellung'
+    CheckoutTerms: 'Ich akzeptiere die <a href="{link}" target="_blank">Allgemeinen Geschäftsbedingungen</a>'
     ChooseOptions: 'Optionen wählen'
     Clear: 'Leeren'
     ClearAll: 'Alle entfernen'
