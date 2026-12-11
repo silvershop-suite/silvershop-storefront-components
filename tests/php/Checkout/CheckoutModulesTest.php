@@ -23,7 +23,8 @@ use SilverStripe\Forms\TextField;
 
 /**
  * The checkout part with other suite modules, by their field names and hooks (no module installed): shipping methods
- * as cards, the delivery date picker as chips, and the one-page sections for delivery time, gift and business.
+ * as cards, the delivery date picker as chips, and the one-page sections for delivery time, gift, business and the
+ * reminder box of silvershop-suite/abandoned-cart.
  */
 class CheckoutModulesTest extends SapphireTest
 {
@@ -116,6 +117,29 @@ class CheckoutModulesTest extends SapphireTest
             'with the business block the company name is asked once'
         );
         $this->assertNotNull($form->Fields()->dataFieldByName('SilverShop-Checkout-Component-ShippingAddress_Address'));
+    }
+
+    public function testTheReminderBoxIsAskedWithTheContactDetails(): void
+    {
+        $form = $this->form(
+            TextField::create('SilverShop-Checkout-Component-CustomerDetails_Email', 'Email'),
+            CompositeField::create(
+                TextField::create('SilverShop-Checkout-Component-ShippingAddress_Address', 'Street')
+            ),
+            TextareaField::create('SilverShop-Checkout-Component-Notes_Notes', 'Notes'),
+            CheckboxField::create(
+                'SilverShop-AbandonedCart-Checkout-CartReminderCheckoutComponent_CartReminder',
+                'Send me a reminder'
+            )
+        );
+        CheckoutSections::singleton()->apply($form);
+
+        $contact = $form->Fields()->fieldByName('CheckoutSection_contact')->getChildren()->toArray();
+        $this->assertSame([
+            'SilverShop-Checkout-Component-CustomerDetails_Email',
+            'SilverShop-AbandonedCart-Checkout-CartReminderCheckoutComponent_CartReminder',
+        ], array_map(static fn (FormField $field): string => (string) $field->getName(), $contact));
+        $this->assertNull($form->Fields()->fieldByName('CheckoutSection_extra'), 'not in "Additional details"');
     }
 
     public function testWithoutTheBusinessBlockTheAddressKeepsItsCompany(): void

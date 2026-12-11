@@ -33,6 +33,8 @@ class CheckoutSections
         'CustomerDetails' => 'contact',
         'BusinessDetailsCheckout' => 'contact',
         'VatNumberCheckout' => 'contact',
+        // silvershop-suite/abandoned-cart: the tick box for the reminder emails, under the email address
+        'CartReminderCheckoutComponent' => 'contact',
         'Membership' => 'account',
         'ShippingAddress' => 'delivery',
         'AddressBookShipping' => 'delivery',
