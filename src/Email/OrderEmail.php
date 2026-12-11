@@ -29,6 +29,9 @@ use SilverStripe\ORM\FieldType\DBHTMLText;
  * next and the details are those of the thank-you page ({@see OrderView}). Texts are safe HTML without any styling, so
  * both versions can use them: core makes plain text of the second one.
  *
+ * There is a short version for when the money arrives later ({@see self::forPayment()}): the order number, the amount
+ * and the button. It is the same email with less in it.
+ *
  * Extensions, besides `updateSteps` and `updateRows`: `updateLineDetails(array &$details, OrderItem $item)` for lines
  * of text under a product, and `updateLink(string &$link)` for the order's page.
  */
@@ -45,6 +48,23 @@ class OrderEmail extends OrderView
     private ?EmailShop $shop = null;
 
     private ?ArrayList $lines = null;
+
+    private bool $isShort = false;
+
+    /**
+     * Make it the short email that says the payment was received, after a confirmation with something still to pay.
+     */
+    public function forPayment(): static
+    {
+        $this->isShort = true;
+
+        return $this;
+    }
+
+    public function IsShort(): bool
+    {
+        return $this->isShort;
+    }
 
     /**
      * The email as HTML.
@@ -88,6 +108,14 @@ class OrderEmail extends OrderView
 
     public function DocumentTitle(): string
     {
+        if ($this->isShort) {
+            return _t(
+                'SilverShop\\Storefront.EmailPaymentDocument',
+                'Payment received for order {number}',
+                ['number' => (string) $this->order->Reference]
+            );
+        }
+
         return _t(
             'SilverShop\\Storefront.EmailTitle',
             'Confirmation of order {number}',
@@ -100,6 +128,9 @@ class OrderEmail extends OrderView
      */
     public function Preview(): string
     {
+        if ($this->isShort) {
+            return $this->Intro();
+        }
         $payment = $this->payment();
         $state = $payment->state === OrderPayment::PAID ? $this->paidLabel($payment) : $this->paymentState($payment);
         $steps = $this->stepTexts();
@@ -112,11 +143,20 @@ class OrderEmail extends OrderView
 
     public function Title(): string
     {
-        return _t('SilverShop\\Storefront.ConfirmationTitle', 'Thank you for your order');
+        return $this->isShort
+            ? _t('SilverShop\\Storefront.EmailPaymentTitle', 'We have received the payment')
+            : _t('SilverShop\\Storefront.ConfirmationTitle', 'Thank you for your order');
     }
 
     public function Intro(): string
     {
+        if ($this->isShort) {
+            return _t(
+                'SilverShop\\Storefront.EmailPaymentIntro',
+                'Thank you. The order of {amount} is paid.',
+                ['amount' => $this->Total()]
+            );
+        }
         $isPaid = $this->payment()->state === OrderPayment::PAID;
         $member = $this->order->Member();
         $name = trim((string) ($this->order->FirstName ?: ($member->exists() ? $member->FirstName : '')));

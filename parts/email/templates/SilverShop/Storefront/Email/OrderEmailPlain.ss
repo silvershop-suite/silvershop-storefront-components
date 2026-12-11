@@ -13,7 +13,7 @@ $Intro
     <% end_loop %>
 <% end_if %>
 
-<% if $Steps %>
+<% if not $IsShort && $Steps %>
     <h2><%t SilverShop\Storefront.EmailNext "What happens next" %></h2>
     <% loop $Steps %>{$Pos}. $Text
     <% end_loop %>
@@ -21,6 +21,7 @@ $Intro
 
 <% if $OrderLink %><%t SilverShop\Storefront.ConfirmationView "View the order" %>: $OrderLink<% end_if %>
 
+<% if not $IsShort %>
 <h2><%t SilverShop\Storefront.OrderSummary "Order summary" %> ($CountLabel)</h2>
 <% loop $Lines %>
     $Title: $Total
@@ -48,6 +49,7 @@ $PlainShopText
     <h2>$ReturnsTitle</h2>
     <% if $Returns %><% with $Returns %>$First<% loop $Others %><br>$Text<% end_loop %><% if $Link %><br>$LinkTitle: $Link<% end_if %><% end_with %><% end_if %>
     <% if $Shop.Terms %><% with $Shop.Terms %>$Title: $Link<% end_with %><% end_if %>
+<% end_if %>
 <% end_if %>
 
 <% if $Shop.Email || $Shop.Phone %>

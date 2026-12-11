@@ -46,6 +46,15 @@ class ConfirmationView extends OrderView
     /** The order itself was cancelled, by the customer or the shop. */
     public const ORDER_CANCELLED = 'order-cancelled';
 
+    /** The customer has the confirmation email. These are the values of ConfirmationEmailState(), see emailState(). */
+    private const EMAIL_SENT = 'sent';
+
+    /** Another process is sending it right now: the payment provider's message came in together with the customer. */
+    private const EMAIL_SENDING = 'sending';
+
+    /** It follows when the payment is confirmed. */
+    private const EMAIL_LATER = 'later';
+
     private const UNPAID = [self::FAILED, self::CANCELLED, self::ERROR];
 
     private string $state;
@@ -160,29 +169,34 @@ class ConfirmationView extends OrderView
      */
     public function EmailNote(): string
     {
-        $email = trim((string) $this->order->getLatestEmail());
+        $email = ['email' => trim((string) $this->order->getLatestEmail())];
+        $state = $this->emailState();
         if ($this->IsSuccess()) {
-            return $email !== '' && $this->isEmailed()
-                ? _t(
+            return match ($state) {
+                self::EMAIL_SENT => _t(
                     'SilverShop\\Storefront.ConfirmationEmailed',
                     'The confirmation has been sent to {email}.',
-                    ['email' => $email]
-                )
-                : _t(
+                    $email
+                ),
+                self::EMAIL_SENDING => _t(
+                    'SilverShop\\Storefront.ConfirmationSending',
+                    'We are sending the confirmation to {email}.',
+                    $email
+                ),
+                default => _t(
                     'SilverShop\\Storefront.ConfirmationKeepNumber',
                     'Keep the order number in case you have a question.'
-                );
-        }
-        // Core emails a receipt when the payment comes in.
-        if ($this->IsPending() && $email !== '' && Order::config()->get('send_receipt')) {
-            return _t(
-                'SilverShop\\Storefront.ConfirmationPendingEmail',
-                'As soon as the payment is confirmed, we will send an email to {email}.',
-                ['email' => $email]
-            );
+                ),
+            };
         }
 
-        return '';
+        return $this->IsPending() && $state === self::EMAIL_LATER
+            ? _t(
+                'SilverShop\\Storefront.ConfirmationPendingEmail',
+                'As soon as the payment is confirmed, we will send an email to {email}.',
+                $email
+            )
+            : '';
     }
 
     /**
@@ -269,12 +283,30 @@ class ConfirmationView extends OrderView
         return $form->setTemplate('SilverShop/Storefront/Confirmation/ConfirmationRetryForm');
     }
 
-    private function isEmailed(): bool
+    /**
+     * What became of the confirmation email. silvershop-suite/order-confirmation keeps that since 1.3; before that it
+     * follows from core's settings.
+     */
+    private function emailState(): string
     {
-        // Core sends a confirmation when the shop turned that on, and a receipt when the order is paid.
-        $emailed = (bool) $this->order->ReceiptSent || (bool) OrderProcessor::config()->get('send_confirmation');
-        $this->extend('updateIsEmailed', $emailed);
+        $order = $this->order;
+        if (trim((string) $order->getLatestEmail()) === '') {
+            return '';
+        }
+        $state = match (true) {
+            $order->hasMethod('ConfirmationEmailState') => (string) $order->ConfirmationEmailState(),
+            // Core sends a confirmation when the shop turned that on, and a receipt when the order is paid.
+            $this->IsPending() => Order::config()->get('send_receipt') ? self::EMAIL_LATER : '',
+            $order->ReceiptSent || OrderProcessor::config()->get('send_confirmation') => self::EMAIL_SENT,
+            default => '',
+        };
+        if (!$this->IsSuccess()) {
+            return $state;
+        }
 
-        return $emailed;
+        $wasEmailed = $isEmailed = $state === self::EMAIL_SENT;
+        $this->extend('updateIsEmailed', $isEmailed);
+
+        return $isEmailed === $wasEmailed ? $state : ($isEmailed ? self::EMAIL_SENT : '');
     }
 }

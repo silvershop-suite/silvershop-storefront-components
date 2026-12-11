@@ -26,6 +26,7 @@ final class SampleOrder
         'pickup' => 'Pick-up without a time',
         'download' => 'Only downloads, paid',
         'open' => 'On invoice, still to pay',
+        'payment' => 'Payment received later (short)',
         'reserved' => 'Amount reserved',
         'business' => 'Business, other billing address, notes',
         'discount' => 'Discount, paid for a part',

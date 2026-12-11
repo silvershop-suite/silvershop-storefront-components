@@ -63,7 +63,7 @@ abstract class OrderView extends ModelData
     public function Steps(): ?ArrayList
     {
         $steps = ArrayList::create();
-        foreach (array_filter($this->stepTexts()) as $name => $text) {
+        foreach (array_filter(['pay' => $this->howToPay()] + $this->stepTexts()) as $name => $text) {
             $steps->push(ArrayData::create(['Name' => $name, 'Text' => $text]));
         }
         $this->extend('updateSteps', $steps);
@@ -212,6 +212,15 @@ abstract class OrderView extends ModelData
     protected function isPickup(): bool
     {
         return OrderDetails::singleton()->isPickup($this->order);
+    }
+
+    /**
+     * The shop's own text for a payment method that is settled outside the shop: the account number, the term
+     * (silvershop-suite/order-confirmation, `PaymentText.texts`). Only while something is still to pay.
+     */
+    protected function howToPay(): string
+    {
+        return $this->order->hasMethod('PaymentText') ? trim((string) $this->order->PaymentText()) : '';
     }
 
     /**

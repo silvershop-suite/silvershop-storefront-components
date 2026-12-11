@@ -1,6 +1,6 @@
-<%-- The confirmation email. Every part is an include; those in the card are table rows. Styles are on the elements, by name:
-     see SilverShop\StorefrontComponents\Email\EmailStyles. Scope of all parts: SilverShop\StorefrontComponents\Email\OrderEmail.
-     --%><!DOCTYPE html>
+<%-- The confirmation email, and the short one when the money arrives later ($IsShort). Every part is an include; those in the card are
+     table rows. Styles are on the elements, by name: see SilverShop\StorefrontComponents\Email\EmailStyles. Scope of all parts:
+     SilverShop\StorefrontComponents\Email\OrderEmail. --%><!DOCTYPE html>
 <html lang="$Language" xmlns:o="urn:schemas-microsoft-com:office:office">
 <head>
 <meta charset="utf-8">
@@ -21,12 +21,12 @@
 <% include SilverShop/Storefront/Email/EmailHeader %>
 <% include SilverShop/Storefront/Email/EmailHead %>
 <% if $Downloads %><% include SilverShop/Storefront/Email/EmailDownloads %><% end_if %>
-<% if $Steps %><% include SilverShop/Storefront/Email/EmailSteps %><% end_if %>
+<% if not $IsShort && $Steps %><% include SilverShop/Storefront/Email/EmailSteps %><% end_if %>
 <% if $OrderLink %><% include SilverShop/Storefront/Email/EmailButton %><% end_if %>
-<% include SilverShop/Storefront/Email/EmailOrder %>
+<% if not $IsShort %><% include SilverShop/Storefront/Email/EmailOrder %>
 <% if $Rows %><% include SilverShop/Storefront/Email/EmailDetails %><% end_if %>
 <% if $ShopText %><% include SilverShop/Storefront/Email/EmailShopText %><% end_if %>
-<% if $Returns || $Shop.Terms %><% include SilverShop/Storefront/Email/EmailReturns %><% end_if %>
+<% if $Returns || $Shop.Terms %><% include SilverShop/Storefront/Email/EmailReturns %><% end_if %><% end_if %>
 <% if $Shop.Email || $Shop.Phone %><% include SilverShop/Storefront/Email/EmailQuestions %><% end_if %>
 <% include SilverShop/Storefront/Email/EmailExtra %>
 <tr><td style="$SilverShopEmailStyle('end')">&nbsp;</td></tr>

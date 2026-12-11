@@ -146,6 +146,20 @@ class ConfirmationPageTest extends FunctionalTest
         $this->assertStringContainsString($sent, $this->page($order->ConfirmationLink()), 'the receipt');
     }
 
+    public function testAnEmailFollowsAPendingPaymentWhenCoreSendsTheReceipt(): void
+    {
+        $later = 'As soon as the payment is confirmed, we will send an email to ada@example.com.';
+        $order = $this->order('PendingPurchase');
+        // Also when core already sent a confirmation, as it does when the order is placed.
+        foreach ([false, true] as $isConfirmed) {
+            Config::modify()->set(OrderProcessor::class, 'send_confirmation', $isConfirmed);
+            Config::modify()->set(Order::class, 'send_receipt', true);
+            $this->assertStringContainsString($later, $this->page($order->ConfirmationLink()));
+            Config::modify()->set(Order::class, 'send_receipt', false);
+            $this->assertStringNotContainsString($later, $this->page($order->ConfirmationLink()));
+        }
+    }
+
     /**
      * @param array<string, mixed> $fields
      * @param array<int, string> $expected

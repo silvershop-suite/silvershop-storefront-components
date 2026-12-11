@@ -12,7 +12,8 @@ use SilverStripe\View\SSViewer;
  * Settings and the on/off switch.
  *
  * A site turns it on by listing {@see self::THEME} in SSViewer.themes; core's own emails are sent before that. When
- * they are sent stays core's choice (`OrderProcessor.send_confirmation`, `Order.send_receipt`).
+ * they are sent stays core's choice (`OrderProcessor.send_confirmation`, `Order.send_receipt`), or that of
+ * silvershop-suite/order-confirmation: one per order, as soon as the order is certain (`ConfirmationEmails.enabled`).
  */
 class EmailPart
 {

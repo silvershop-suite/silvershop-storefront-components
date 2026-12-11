@@ -112,8 +112,9 @@ class EmailPreviewTest extends EmailTestCase
         $this->logInWithPermission('ADMIN');
         $before = $this->everything();
         $titles = ['nl_NL' => 'Bedankt voor de bestelling', 'de_DE' => 'Vielen Dank für deine Bestellung'];
+        $short = ['nl_NL' => 'De betaling is ontvangen', 'de_DE' => 'Die Zahlung ist eingegangen'];
         foreach (array_keys(SampleOrder::CASES) as $case) {
-            foreach ($titles as $locale => $title) {
+            foreach ($case === 'payment' ? $short : $titles as $locale => $title) {
                 $link = self::LINK . '/show?case=' . $case . '&locale=' . $locale . '&view=';
                 foreach (['html' => 'not all', 'dark' => 'all'] as $view => $media) {
                     $response = $this->get($link . $view);

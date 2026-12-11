@@ -159,8 +159,9 @@ payment failed or cancelled, already paid. Needs that module; turn it on with a 
 - First what happened and the order number, then what happens next, the order with its totals, and the details: delivery
   with the chosen date and time, addresses, payment, contact and VAT number, gift, notes. The text of the checkout page
   (`PurchaseComplete`) is shown on the thank-you page.
-- It only says what is true for the order. The confirmation email is mentioned when the shop sends one: core's
-  `SilverShop\Checkout\OrderProcessor.send_confirmation` (off by default) or the receipt of a paid order. "What happens
+- It only says what is true for the order. The confirmation email is mentioned when it was sent, is being sent or follows
+  after the payment. silvershop-suite/order-confirmation 1.3 keeps that per order; with an older one it follows from core's
+  settings (`SilverShop\Checkout\OrderProcessor.send_confirmation`, `SilverShop\Model\Order.send_receipt`). "What happens
   next" uses the chosen delivery or pick-up time and leaves out what isn't known; a shipping method without a time shows
   its own description.
 - The payment in words: "Paid", "Still to pay: €21.94". A payment that failed can be tried again on the same page with the
@@ -194,10 +195,14 @@ on with a theme entry, like the cart: `'silvershop-suite/storefront-components:/
 - It is in the language of the order.
 - The button opens the order without signing in, with silvershop-suite/order-confirmation. Without that module only a customer
   with an account gets it, because core doesn't show a guest's order in another browser.
-- **When** an email is sent, and its subject, stay core's: the receipt when an order is paid (`SilverShop\Model\Order.send_receipt`,
-  on), the confirmation when it is placed (`SilverShop\Checkout\OrderProcessor.send_confirmation`, off). With
-  silvershop-suite/order-notifications on the status "Paid" the customer gets two emails about the same thing.
-- Emails that are sent from the CMS don't use the site's themes, so they are still core's own.
+- **When** it is sent is not up to this part. Best is one email per order, as soon as the order is certain: turn on
+  `SilverShop\OrderConfirmation\Email\ConfirmationEmails.enabled` of silvershop-suite/order-confirmation 1.3. Then the chosen time is
+  in this email and silvershop-suite/delivery-scheduling 1.3 doesn't send its own, and the short "payment received" for money that
+  arrives later has the same look. Without it core decides: the receipt when an order is paid (`SilverShop\Model\Order.send_receipt`,
+  on), the confirmation when it is placed (`SilverShop\Checkout\OrderProcessor.send_confirmation`, off).
+- The subject stays core's. With silvershop-suite/order-notifications on the status "Paid" the customer gets two emails about the
+  same thing.
+- Emails that core sends from the CMS don't use the site's themes, so they are still core's own. Those of order-confirmation do.
 
 | Setting on `SilverShop\StorefrontComponents\Email\EmailPart` | Default | |
 |---|---|---|
@@ -280,7 +285,8 @@ class WarrantyExtension extends Extension
 | `notes` | 70 | |
 
 Lines are plain text and are made safe for you. `updateSteps(ArrayList $steps)` does the same for "What happens next", each with a
-`Name` (`prepare`, `hand-over`) and a `Text`. On `OrderEmail` there are also `updateLineDetails(array &$details, OrderItem $item)`
+`Name` (`pay`, `prepare`, `hand-over`) and a `Text`. `pay` is the shop's own text for a payment method, such as the account number for a
+bank transfer (`SilverShop\OrderConfirmation\Email\PaymentText.texts`). On `OrderEmail` there are also `updateLineDetails(array &$details, OrderItem $item)`
 for text under a product, and `updateLink(string &$link)` for the address behind the button.
 
 ### Category and product card

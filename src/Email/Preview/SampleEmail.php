@@ -24,6 +24,9 @@ class SampleEmail extends OrderEmail
     public function __construct(private readonly SampleOrder $sample)
     {
         parent::__construct($sample->order());
+        if ($sample->is('payment')) {
+            $this->forPayment();
+        }
     }
 
     public function forTemplate(): string
