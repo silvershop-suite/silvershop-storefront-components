@@ -35,6 +35,8 @@ class CheckoutSections
         'VatNumberCheckout' => 'contact',
         // silvershop-suite/abandoned-cart: the tick box for the reminder emails, under the email address
         'CartReminderCheckoutComponent' => 'contact',
+        // silvershop-suite/courses: who attends each seat, with the contact details
+        'CourseAttendeesCheckoutComponent' => 'contact',
         'Membership' => 'account',
         'ShippingAddress' => 'delivery',
         'AddressBookShipping' => 'delivery',
