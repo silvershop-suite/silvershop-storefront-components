@@ -43,6 +43,19 @@ final class ProductStatus
 
     private ?bool $canPurchase = null;
 
+    private ?float $sellingPrice = null;
+
+    private ?bool $isReduced = null;
+
+    /**
+     * What silvershop/stock says, asked once: the module asks the database each time.
+     */
+    private ?bool $isStockSoldOut = null;
+
+    private ?int $left = null;
+
+    private bool $isLeftKnown = false;
+
     /**
      * @var array<string, ArrayData|null>
      */
@@ -52,6 +65,11 @@ final class ProductStatus
      * @var list<Variation>|null
      */
     private ?array $variations = null;
+
+    /**
+     * Whether the variations were passed on, with their product already in them.
+     */
+    private bool $isPassedOn = false;
 
     private function __construct(private readonly Product|Variation $buyable)
     {
@@ -93,6 +111,14 @@ final class ProductStatus
     }
 
     /**
+     * What it sells for, asked once: a module may look it up each time (silvershop/discounts does, for its prices).
+     */
+    public function sellingPrice(): float
+    {
+        return $this->sellingPrice ??= (float) $this->buyable->sellingPrice();
+    }
+
+    /**
      * Whether stock (silvershop/stock) is why it can't be bought. What isn't for sale, or not now, is not sold out.
      */
     public function isSoldOut(): bool
@@ -101,7 +127,7 @@ final class ProductStatus
             return false;
         }
         if ($this->buyable instanceof Variation) {
-            return Stock::isSoldOut($this->buyable);
+            return $this->isStockSoldOut();
         }
         if (!$this->buyable->AllowPurchase || !Product::config()->get('global_allow_purchase')) {
             return false;
@@ -110,12 +136,22 @@ final class ProductStatus
             return true;
         }
         foreach ($this->variations() ?: [$this->buyable] as $buyable) {
-            if (!Stock::isSoldOut($buyable)) {
+            if (!self::of($buyable)->isStockSoldOut()) {
                 return false;
             }
         }
 
         return true;
+    }
+
+    /**
+     * The variations when they were passed on ({@see self::setVariations()}), else null.
+     *
+     * @return list<Variation>|null
+     */
+    public function passedVariations(): ?array
+    {
+        return $this->isPassedOn ? $this->variations : null;
     }
 
     /**
@@ -153,21 +189,23 @@ final class ProductStatus
 
         $prices = [];
         foreach ($this->variations() as $variation) {
-            $old = self::of($variation)->oldPrice();
-            $prices[$variation->sellingPrice() . '/' . $old] = $old;
+            $status = self::of($variation);
+            $old = $status->oldPrice();
+            $prices[$status->sellingPrice() . '/' . $old] = $old;
         }
 
         return count($prices) === 1 ? reset($prices) : null;
     }
 
     /**
-     * Who has the variations already passes them on, so nothing is asked twice.
+     * Who has the variations already passes them on, so nothing is asked twice. Each has its product already in it.
      *
      * @param list<Variation> $variations
      */
     public function setVariations(array $variations): void
     {
         $this->variations = $variations;
+        $this->isPassedOn = true;
     }
 
     /**
@@ -175,13 +213,35 @@ final class ProductStatus
      */
     private function variations(): array
     {
-        return $this->variations ??= match (true) {
-            !$this->buyable instanceof Product => [],
-            CourseDates::of($this->buyable) !== null => CourseDates::of($this->buyable),
-            $this->buyable->hasExtension(ProductVariationsExtension::class)
-                => array_values($this->buyable->Variations()->toArray()),
-            default => [],
-        };
+        if ($this->variations === null && $this->buyable instanceof Product) {
+            $this->variations = match (true) {
+                CourseDates::of($this->buyable) !== null => CourseDates::of($this->buyable),
+                $this->buyable->hasExtension(ProductVariationsExtension::class)
+                    => array_values($this->buyable->Variations()->toArray()),
+                default => [],
+            };
+            foreach ($this->variations as $variation) {
+                // Without this each variation looks its product up again, for its price.
+                $variation->setComponent('Product', $this->buyable);
+            }
+        }
+
+        return $this->variations ?? [];
+    }
+
+    private function isStockSoldOut(): bool
+    {
+        return $this->isStockSoldOut ??= Stock::isSoldOut($this->buyable);
+    }
+
+    private function left(): ?int
+    {
+        if (!$this->isLeftKnown) {
+            $this->left = Stock::left($this->buyable);
+            $this->isLeftKnown = true;
+        }
+
+        return $this->left;
     }
 
     /**
@@ -242,7 +302,7 @@ final class ProductStatus
         }
         $left = 0;
         foreach ($this->variations() ?: [$this->buyable] as $buyable) {
-            $number = Stock::left($buyable);
+            $number = self::of($buyable)->left();
             if ($number === null) {
                 return null;
             }
@@ -267,6 +327,7 @@ final class ProductStatus
 
     private function sale(): ?ArrayData
     {
+        self::findReduced($this->variations());
         $isOnSale = false;
         foreach ($this->variations() as $variation) {
             $isOnSale = $isOnSale || self::of($variation)->fact(self::SALE);
@@ -284,13 +345,47 @@ final class ProductStatus
      */
     private function isReduced(): bool
     {
+        if ($this->isReduced !== null) {
+            return $this->isReduced;
+        }
         if (!$this->buyable->hasMethod('SpecificPrices')) {
-            return false;
+            return $this->isReduced = false;
         }
         /** @var DataList<SpecificPrice> $prices */
         $prices = $this->ask('SpecificPrices');
 
-        return SpecificPrice::filter($prices->filter('Price:LessThan', $this->regularPrice()))->exists();
+        return $this->isReduced = SpecificPrice::filter(
+            $prices->filter('Price:LessThan', $this->regularPrice())
+        )->exists();
+    }
+
+    /**
+     * {@see self::isReduced()} for many variations at once: one query instead of one each.
+     *
+     * @param list<Variation> $variations
+     */
+    private static function findReduced(array $variations): void
+    {
+        $statuses = [];
+        foreach ($variations as $variation) {
+            $status = self::of($variation);
+            if ($status->isReduced === null && $variation->hasMethod('SpecificPrices') && $variation->isInDB()) {
+                $statuses[(int) $variation->ID] = $status;
+            }
+        }
+        if (count($statuses) < 2) {
+            return;
+        }
+        $lowest = [];
+        /** @var DataList<SpecificPrice> $prices */
+        $prices = SpecificPrice::get()->filter('ProductVariationID', array_keys($statuses));
+        foreach (SpecificPrice::filter($prices) as $price) {
+            $id = (int) $price->ProductVariationID;
+            $lowest[$id] = min($lowest[$id] ?? INF, (float) $price->Price);
+        }
+        foreach ($statuses as $id => $status) {
+            $status->isReduced = isset($lowest[$id]) && $lowest[$id] < $status->regularPrice();
+        }
     }
 
     /**

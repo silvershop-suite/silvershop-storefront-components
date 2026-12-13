@@ -46,7 +46,7 @@ final class Stock
             $quantity -= (int) $buyable->getTotalStockInCarts();
         }
 
-        return $quantity > 0 || $buyable->getWarehouseStock()?->exists() ? max(0, $quantity) : null;
+        return $quantity > 0 || self::hasRecord($buyable) ? max(0, $quantity) : null;
     }
 
     private static function isAvailable(DataObject $buyable): ?bool
@@ -55,6 +55,18 @@ final class Stock
             return null;
         }
 
-        return $buyable->getWarehouseStock()?->exists() ? (bool) $buyable->hasAvailableStock() : null;
+        return self::hasRecord($buyable) ? (bool) $buyable->hasAvailableStock() : null;
+    }
+
+    /**
+     * Whether the stock is kept. Newer versions of the module keep the records for the rest of the request.
+     */
+    private static function hasRecord(DataObject $buyable): bool
+    {
+        if ($buyable->hasMethod('getWarehouseStockRecords')) {
+            return $buyable->getWarehouseStockRecords() !== [];
+        }
+
+        return $buyable->hasMethod('getWarehouseStock') && (bool) $buyable->getWarehouseStock()?->exists();
     }
 }

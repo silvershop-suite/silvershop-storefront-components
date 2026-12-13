@@ -187,6 +187,33 @@ class ProductStatusTest extends SapphireTest
         $this->assertNull(ProductStatus::of($first)->oldPrice());
     }
 
+    /**
+     * The product asks for the prices of all its variations at once: the same rules as for one.
+     *
+     * @param array<string, mixed> $price
+     */
+    #[DataProvider('prices')]
+    public function testSaleOfOneOfManyVariations(array $price, bool $isOnSale): void
+    {
+        DBDatetime::set_mock_now('2026-12-10 12:00:00');
+        $product = $this->product([], [10, 10, 10]);
+        $second = $product->Variations()->filter('InternalItemID', 'v1')->first();
+        SpecificPrice::create($price + ['ProductVariationID' => $second->ID])->write();
+
+        $this->assertSame($isOnSale ? 'Sale' : null, $this->text($product, ProductStatus::SALE));
+    }
+
+    public function testPriceOfACustomerGroupIsNoSaleOfAVariation(): void
+    {
+        $product = $this->product([], [10, 10]);
+        $group = Group::create(['Title' => 'Resellers']);
+        $group->write();
+        $variation = $product->Variations()->first();
+        SpecificPrice::create(['Price' => 8, 'ProductVariationID' => $variation->ID, 'GroupID' => $group->ID])->write();
+
+        $this->assertNull($this->text($product, ProductStatus::SALE));
+    }
+
     public function testPriceOfTheProductIsNotThatOfItsVariations(): void
     {
         $product = $this->product([], [12, 15]);

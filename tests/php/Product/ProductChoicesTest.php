@@ -264,6 +264,7 @@ class ProductChoicesTest extends ProductTestCase
         $this->assertStringContainsString('schema.org/AggregateOffer', $body);
         $this->assertStringContainsString('itemprop="lowPrice" content="12.00"', $body);
         $this->assertStringContainsString('itemprop="highPrice" content="15.00"', $body);
+        $this->assertStringContainsString('itemprop="offerCount" content="2"', $body);
     }
 
     #[DataProvider('languages')]

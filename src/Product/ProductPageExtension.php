@@ -18,6 +18,7 @@ use SilverStripe\Control\Director;
 use SilverStripe\Control\HTTPRequest;
 use SilverStripe\Control\HTTPResponse;
 use SilverStripe\Control\Middleware\HTTPCacheControlMiddleware;
+use SilverStripe\Core\Config\Config;
 use SilverStripe\Core\Extension;
 use SilverStripe\Core\Injector\Injector;
 use SilverStripe\Forms\Form;
@@ -68,6 +69,9 @@ class ProductPageExtension extends Extension
         if (!ProductPart::isEnabled()) {
             return;
         }
+        // Core's form would look up the values of each variation for its own script, one query each. The part has
+        // them already, and takes core's list out of the form.
+        Config::modify()->set(VariationForm::class, 'include_json', false);
 
         if (ProductPart::config()->get('css')) {
             Requirements::css(self::MODULE . 'parts/base/client/base.css');
@@ -320,7 +324,9 @@ class ProductPageExtension extends Extension
             'HasNoDates' => $allChoices->areDates() && !$allChoices->exist(),
             'Data' => $this->structuredData(
                 $product,
-                $hasPrice && $state !== self::NOT_FOR_SALE ? $this->offer($product, $state, $price, $highest) : null
+                $hasPrice && $state !== self::NOT_FOR_SALE
+                    ? $this->offer($product, $state, [$price, $highest], count($choices?->variations() ?? []))
+                    : null
             ),
         ]);
     }
@@ -355,14 +361,20 @@ class ProductPageExtension extends Extension
         ]);
     }
 
-    private function offer(Product $product, string $state, DBCurrency $price, DBCurrency $highest): ArrayData
+    /**
+     * @param array{DBCurrency, DBCurrency} $prices the lowest and the highest
+     * @param int $count the variations or dates to choose from; 0 when there aren't any to count, like for a bundle
+     */
+    private function offer(Product $product, string $state, array $prices, int $count): ArrayData
     {
+        [$price, $highest] = $prices;
+        $hasRange = $price->getValue() < $highest->getValue();
+
         return ArrayData::create([
             'Currency' => Injector::inst()->get(CurrencyService::class)->getActiveCurrency(),
             'Price' => number_format((float) $price->getValue(), 2, '.', ''),
-            'HighestPrice' => $price->getValue() < $highest->getValue()
-                ? number_format((float) $highest->getValue(), 2, '.', '')
-                : '',
+            'HighestPrice' => $hasRange ? number_format((float) $highest->getValue(), 2, '.', '') : '',
+            'Count' => $hasRange ? $count : 0,
             // Only what the stock says: a shop that doesn't keep it makes no promise.
             'Availability' => match (true) {
                 $state === self::SOLD_OUT => 'SoldOut',

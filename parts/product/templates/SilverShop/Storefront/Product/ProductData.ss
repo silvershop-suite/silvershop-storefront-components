@@ -17,6 +17,7 @@
                 <% if $HighestPrice %>
                     <meta itemprop="lowPrice" content="$Price">
                     <meta itemprop="highPrice" content="$HighestPrice">
+                    <% if $Count %><meta itemprop="offerCount" content="$Count"><% end_if %>
                 <% else %>
                     <meta itemprop="price" content="$Price">
                 <% end_if %>

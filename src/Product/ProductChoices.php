@@ -11,7 +11,6 @@ use SilverShop\Model\Variation\Variation;
 use SilverShop\Page\Product;
 use SilverShop\StorefrontComponents\Card\CourseDates;
 use SilverShop\StorefrontComponents\Card\ProductStatus;
-use SilverShop\StorefrontComponents\Card\Stock;
 use SilverShop\StorefrontComponents\Card\Swatches;
 use SilverStripe\ORM\FieldType\DBCurrency;
 use SilverStripe\ORM\FieldType\DBField;
@@ -286,8 +285,9 @@ final class ProductChoices
 
     private function isOffered(Variation $variation): bool
     {
-        return ProductStatus::of($variation)->canPurchase()
-            || (Stock::isSoldOut($variation) && $variation->sellingPrice() > 0);
+        $status = ProductStatus::of($variation);
+
+        return $status->canPurchase() || ($status->isSoldOut() && $status->sellingPrice() > 0);
     }
 
     /**
@@ -338,7 +338,7 @@ final class ProductChoices
         $this->variations[$key] = [
             'variation' => $variation,
             'values' => $values,
-            'price' => $variation->sellingPrice(),
+            'price' => ProductStatus::of($variation)->sellingPrice(),
             'isSoldOut' => !ProductStatus::of($variation)->canPurchase(),
         ];
     }

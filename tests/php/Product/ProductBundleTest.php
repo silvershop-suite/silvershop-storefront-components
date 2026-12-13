@@ -127,6 +127,8 @@ class ProductBundleTest extends ProductTestCase
         $this->assertMatchesRegularExpression('#product-price="exact" hidden#', $body);
         $this->assertStringContainsString('itemprop="lowPrice" content="47.00"', $body);
         $this->assertStringContainsString('itemprop="highPrice" content="59.00"', $body);
+        // The combinations of a bundle aren't offers of their own.
+        $this->assertStringNotContainsString('offerCount', $body);
         $this->assertStringContainsString('product-price-link="/mug/SilverShopBundlePrice"', $body);
         $this->assertSame(['From 47.00'], $this->prices($this->card($product)));
 

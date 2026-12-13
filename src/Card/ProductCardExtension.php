@@ -71,8 +71,8 @@ class ProductCardExtension extends Extension
     {
         $product = $this->getOwner();
         // The same price as on the product page.
-        $range = $product->hasMethod('PriceRange') ? $product->PriceRange() : null;
-        $price = $range ? $range->Min : DBField::create_field('Currency', $product->sellingPrice());
+        $range = $this->priceRange($product);
+        $price = $range ? $range->Min : DBField::create_field('Currency', ProductStatus::of($product)->sellingPrice());
         $bundle = Bundle::of($product)?->price();
         if ($bundle) {
             $price = DBField::create_field('Currency', $bundle['price']);
@@ -88,6 +88,32 @@ class ProductCardExtension extends Extension
             'CanPurchase' => $canPurchase,
             'Action' => $canPurchase ? $this->action() : '',
             'Badge' => $hasPrice ? $status->fact(ProductStatus::SOLD_OUT) : null,
+        ]);
+    }
+
+    /**
+     * Core's price range (ProductVariationsExtension::PriceRange()): the lowest and highest price of the variations
+     * that have one of their own. On the product page from the variations it has already, so they aren't asked again.
+     */
+    private function priceRange(Product $product): ?ArrayData
+    {
+        $variations = ProductStatus::of($product)->passedVariations();
+        if ($variations === null) {
+            return $product->hasMethod('PriceRange') ? $product->PriceRange() : null;
+        }
+        $prices = [];
+        foreach ($variations as $variation) {
+            if ((float) $variation->Price > 0 || Product::config()->get('allow_zero_price')) {
+                $prices[] = ProductStatus::of($variation)->sellingPrice();
+            }
+        }
+        if ($prices === []) {
+            return null;
+        }
+
+        return ArrayData::create([
+            'HasRange' => min($prices) != max($prices),
+            'Min' => DBField::create_field('Currency', min($prices)),
         ]);
     }
 
