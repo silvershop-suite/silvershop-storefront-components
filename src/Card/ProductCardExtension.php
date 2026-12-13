@@ -6,6 +6,8 @@ namespace SilverShop\StorefrontComponents\Card;
 
 use SilverShop\Page\Product;
 use SilverShop\Page\ProductController;
+use SilverShop\StorefrontComponents\Product\PhotoShape;
+use SilverStripe\Assets\Storage\AssetContainer;
 use SilverStripe\CMS\Controllers\ModelAsController;
 use SilverStripe\Core\Extension;
 use SilverStripe\i18n\i18n;
@@ -33,6 +35,11 @@ class ProductCardExtension extends Extension
     private ?\WeakMap $cards = null;
 
     /**
+     * @var \WeakMap<Product, array<int, AssetContainer|null>>|null
+     */
+    private ?\WeakMap $photos = null;
+
+    /**
      * HasPrice, Price and IsFrom (the variations have different prices, or what has to be chosen for a bundle has),
      * CanPurchase, Action ('add', 'choose' or '')
      * and Badge (null, or its Type and Label: see {@see ProductStatus}).
@@ -42,6 +49,25 @@ class ProductCardExtension extends Extension
         $this->cards ??= new \WeakMap();
 
         return $this->cards[$this->getOwner()] ??= $this->describe();
+    }
+
+    /**
+     * The product's photo (or the shop's default product image) for a card, this wide: cut by the server to the
+     * photo shape of the product ({@see PhotoShape}), square without one, or with its own height for "as uploaded".
+     * Null without a photo.
+     */
+    public function SilverShopCardPhoto(int|string $width): ?AssetContainer
+    {
+        $product = $this->getOwner();
+        $width = max(1, (int) $width);
+        $this->photos ??= new \WeakMap();
+        $photos = $this->photos[$product] ?? [];
+        if (!array_key_exists($width, $photos)) {
+            $photos[$width] = PhotoShape::photo($product->Image(), PhotoShape::of($product), $width);
+            $this->photos[$product] = $photos;
+        }
+
+        return $photos[$width];
     }
 
     /**

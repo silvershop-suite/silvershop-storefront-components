@@ -70,16 +70,41 @@
   pointer-events: none;
 }
 
+/* The frame has the photo shape of the product: --silvershop-photo-ratio (width / height, square without it), with the
+   photo cut to it by the server. The shapes of the "Photo shape" setting are classes below; a theme sets its own default
+   on :root, and --silvershop-photo-fit when the photo shouldn't fill the frame. "As uploaded" has no frame: the photo
+   keeps the ratio of its width and height and sits on its title; a card without one gets a square tile. */
 .silvershop-card__image,
 .silvershop-card__placeholder {
   display: block;
   width: 100%;
   height: auto;
-  aspect-ratio: 1;
+}
+
+:where(.silvershop-card:not(.silvershop-card--natural)) .silvershop-card__image,
+.silvershop-card__placeholder {
+  aspect-ratio: var(--silvershop-photo-ratio, 1);
 }
 
 .silvershop-card__image {
-  object-fit: cover;
+  object-fit: var(--silvershop-photo-fit, cover);
+}
+
+.silvershop-card--square,
+.silvershop-card--natural {
+  --silvershop-photo-ratio: 1;
+}
+
+.silvershop-card--portrait {
+  --silvershop-photo-ratio: 4 / 5;
+}
+
+.silvershop-card--landscape {
+  --silvershop-photo-ratio: 4 / 3;
+}
+
+.silvershop-card--natural > .silvershop-card__media {
+  align-self: end;
 }
 
 .silvershop-card__placeholder {

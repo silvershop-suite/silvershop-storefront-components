@@ -1077,7 +1077,15 @@ body.is-locked { overflow: hidden; }
 }
 .silvershop-product-card__link { display: block; color: inherit; }
 .silvershop-product-card__media .media { border-radius: 0; }
-.silvershop-product-card__image { width: 100%; height: 100%; object-fit: cover; aspect-ratio: 1 / 1; }
+.silvershop-product-card__image { width: 100%; height: 100%; object-fit: var(--silvershop-photo-fit, cover); }
+/* Photo shape of the product (storefront-components PhotoShape): --silvershop-photo-ratio, the photo cut to it by the
+   server. "As uploaded" keeps the photo's own ratio; without a photo the tile is square. */
+:where(.silvershop-product-card:not(.silvershop-product-card--natural)) .silvershop-product-card__image,
+.silvershop-product-card__media .media { aspect-ratio: var(--silvershop-photo-ratio, 1 / 1); }
+.silvershop-product-card--natural .silvershop-product-card__image { height: auto; }
+.silvershop-product-card--square, .silvershop-product-card--natural { --silvershop-photo-ratio: 1; }
+.silvershop-product-card--portrait { --silvershop-photo-ratio: 4 / 5; }
+.silvershop-product-card--landscape { --silvershop-photo-ratio: 4 / 3; }
 .silvershop-product-card:hover .media__art { transform: scale(1.06); }
 .silvershop-product-card__badges { position: absolute; top: .6rem; left: .6rem; display: flex; flex-direction: column; gap: .3rem; align-items: flex-start; pointer-events: none; }
 .silvershop-product-card__wishlist {

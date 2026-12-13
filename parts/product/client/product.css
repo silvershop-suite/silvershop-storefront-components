@@ -30,10 +30,8 @@
   gap: var(--silvershop-space-2);
 }
 
-/* In one column a photo never takes the whole height of a low, wide window */
 .silvershop-product-page__images {
   width: 100%;
-  max-width: max(var(--silvershop-unit) * 18, 80svh);
 }
 
 .silvershop-product-page__buy {
@@ -55,7 +53,6 @@
 
   .silvershop-product-page__images {
     grid-area: images;
-    max-width: none;
   }
 
   .silvershop-product-page__head { grid-area: head; }
@@ -68,11 +65,22 @@
   }
 }
 
-/* Photos and videos: the same tile as on the card, but the whole photo. One fills the strip, the others are beside it */
+/* Photos and videos: the same tile as on the card, but the whole photo. One fills the strip, the others are beside it.
+   The frame has the photo shape: --silvershop-photo-ratio (width / height, square without it) and --silvershop-photo-fit
+   (contain: the whole photo on a tint; cover: it fills the frame and the edges fall off). The shapes of the "Photo shape"
+   setting are classes below; a theme sets its own default on :root. In one column a photo never takes the whole height of
+   a low, wide window. */
 .silvershop-product-images {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--silvershop-space-3);
+  max-width: max(var(--silvershop-unit) * 18, 80svh * var(--silvershop-photo-ratio, 1));
+}
+
+@container silvershop-product-page (min-width: 38em) {
+  .silvershop-product-images {
+    max-width: none;
+  }
 }
 
 .silvershop-product-images__main {
@@ -157,11 +165,49 @@
   display: block;
   width: 100%;
   height: auto;
-  aspect-ratio: 1;
+}
+
+/* "As uploaded" has no frame: a photo keeps the ratio of its width and height, so nothing shifts while it loads */
+:where(.silvershop-product-images:not(.silvershop-product-images--natural)) .silvershop-product-images__image {
+  aspect-ratio: var(--silvershop-photo-ratio, 1);
 }
 
 .silvershop-product-images__image {
+  object-fit: var(--silvershop-photo-fit, contain);
+}
+
+/* The picture of a video is always whole: it shows what the video is */
+.silvershop-product-images__link--video > .silvershop-product-images__image {
   object-fit: contain;
+}
+
+.silvershop-product-images--square {
+  --silvershop-photo-ratio: 1;
+}
+
+.silvershop-product-images--portrait {
+  --silvershop-photo-ratio: 4 / 5;
+  --silvershop-photo-fit: cover;
+}
+
+.silvershop-product-images--landscape {
+  --silvershop-photo-ratio: 4 / 3;
+  --silvershop-photo-fit: cover;
+}
+
+/* Photos of another height in the middle of the strip, a very tall one not higher than the window */
+.silvershop-product-images--natural .silvershop-product-images__item {
+  display: grid;
+  align-items: center;
+}
+
+.silvershop-product-images--natural .silvershop-product-images__image {
+  max-height: 80svh;
+  object-fit: contain;
+}
+
+.silvershop-product-images--natural .silvershop-product-images__image:not(img) {
+  aspect-ratio: 16 / 9;
 }
 
 /* Nothing to see: lower than a photo */

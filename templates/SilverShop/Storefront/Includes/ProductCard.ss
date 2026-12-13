@@ -1,17 +1,18 @@
 <%-- Reusable product card atom. Scope: a product (Link, Image, Title, Price, and
      — when their modules are installed — Brand, reviews, Colours, canPurchase/addLink).
      Reused by the home featured strip, the FeaturedProductsBlock, the PLP grid and the
-     PDP related/upsell/recently-viewed strips. Optional include args:
+     PDP related/upsell/recently-viewed strips. The image has the product's photo shape
+     (PhotoShape: a class, cut to it by the server). Optional include args:
        QuickView=true  — render the quick-view (eye) button (PLP)
        Compact=true    — tighter card (recently-viewed strip)
      The quick-add is a real <form class="js-add-to-cart"> posting to the product's
      add-to-cart action: a plain no-JS POST that lands on the cart, which the sibling
      side-cart enhancement AJAX-intercepts to open the drawer. --%>
-<li class="silvershop-product-card<% if not $canPurchase %> silvershop-product-card--soldout<% end_if %><% if $Compact %> silvershop-product-card--compact<% end_if %>">
+<li class="silvershop-product-card<% if not $canPurchase %> silvershop-product-card--soldout<% end_if %><% if $Compact %> silvershop-product-card--compact<% end_if %><% if $SilverShopPhotoShape %> silvershop-product-card--$SilverShopPhotoShape<% end_if %>">
     <div class="silvershop-product-card__media">
         <a class="silvershop-product-card__link" href="$Link" tabindex="-1" aria-hidden="true">
-            <% if $Image %>
-                <img class="silvershop-product-card__image" src="$Image.Fill(600,600).URL" srcset="$Image.Fill(300,300).URL 300w, $Image.Fill(600,600).URL 600w, $Image.Fill(900,900).URL 900w" sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 360px" alt="$Title.ATT" <% if $Eager && $Eager <= 3 %>loading="eager" fetchpriority="high"<% else %>loading="lazy"<% end_if %> width="600" height="600">
+            <% if $SilverShopCardPhoto(600) %>
+                <img class="silvershop-product-card__image" src="$SilverShopCardPhoto(600).URL" srcset="$SilverShopCardPhoto(300).URL 300w, $SilverShopCardPhoto(600).URL 600w, $SilverShopCardPhoto(900).URL 900w" sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 360px" alt="$Title.ATT" <% if $Eager && $Eager <= 3 %>loading="eager" fetchpriority="high"<% else %>loading="lazy"<% end_if %> width="$SilverShopCardPhoto(600).Width" height="$SilverShopCardPhoto(600).Height">
             <% else %>
                 <span class="media media--1" aria-hidden="true"><svg class="media__art" focusable="false"><use href="#i-box"/></svg></span>
             <% end_if %>

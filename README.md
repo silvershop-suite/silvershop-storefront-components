@@ -324,6 +324,8 @@ product cards and page numbers. Turn it on with a theme entry, like the cart:
 | `plain_forms` | core's `AddProductForm` | Product forms with nothing to choose; a product with another form gets "Choose options" |
 | `choice_products` | gift vouchers | Product types that always need a choice |
 
+The card's photo has the product's photo shape (square by default, see [Photo shape](#photo-shape)).
+
 Templates live in `parts/category/templates/SilverShop/Storefront/Category/` and
 `parts/card/templates/SilverShop/Storefront/Card/`. `ProductCardExtra.ss` is empty and meant for your own buttons on the
 image. The cards also work in your own templates, without the category part:
@@ -382,6 +384,8 @@ form. Bundles, courses and gift vouchers use the same page. Turn it on with a th
 | `max_buttons` | `10` | An option with more values than this is a list |
 | `blocks` | see below | What modules and the site show on the page |
 | `structured_data` | `true` | Data for search engines; left out when silvershop-suite/seo is installed |
+| `photo_shape` | `null` | The shop's photo shape, see [below](#photo-shape); `null`: the stylesheet's (square) |
+| `photo_shapes` | `square`, `portrait`, `landscape`, `natural` | The shapes to choose from: name => `width:height`, or `auto` for the photo's own; `false` leaves one out |
 
 The text about VAT next to the price is the cart's (`tax_note`). Templates live in
 `parts/product/templates/SilverShop/Storefront/Product/`. `ProductExtra.ss` is empty and meant for your own lines under the
@@ -402,6 +406,78 @@ sets up each product once. In a preview the choices aren't filled in again after
 followed on the page; saving to the wishlist comes back to the product's own page (`BackURL`). After that the wishlist block
 sends `silvershop:product:wishlist` (bubbles, `detail`: `id`, `isSaved`), for a count in the site's header. The
 silvershop-suite/storefront theme does this for its quick view.
+
+#### Photo shape
+
+The photos of a product have a frame: square unless a shape is set. "Photo shape" in the CMS, on a product (next to its
+photo) and on a category (under the text):
+
+| Shape | Frame | The photo |
+|---|---|---|
+| Square (1:1) | square | Whole, on a light tint, on the product page; cut to fill the frame on a card |
+| Portrait (4:5) | taller than wide | Cut to fill the frame: the edges of a photo with another shape fall off |
+| Landscape (4:3) | wider than tall | Cut to fill the frame, the same way |
+| As uploaded | none | Its own shape, whole. On the page a very tall one is no higher than the window; on cards the titles still line up |
+| (empty) | | Like its category |
+
+- **Which one counts:** the product's own; else its category (the page it is in) or the nearest category above that, up
+  to the first page that isn't a category; else the other categories it is in (core's "Additional categories"), each
+  with the ones above it, the first in the site tree that has one; else the shop's default (`photo_shape`).
+- The same shape on the product page, the quick view and every product card, so a category's list looks even. A product
+  with a shape of its own stands out in it, on purpose.
+- Enlarged, a photo is always whole. The small photos under the large one stay square: they are buttons to pick a photo,
+  and a row of the same size stays tidy. The picture of a video is always whole.
+- The product page keeps the uploaded photo (`FitMax(1200,1200)`) and frames it in CSS. A card gets its photo cut to the
+  shape by the server (`FillMax(600,750)` for portrait, `ScaleMaxWidth(600)` as uploaded): one file per size, the same
+  number as before, and no more than the card shows.
+- The field is in the CMS when the product or the category part is on. It is a code, not translated (Fluent's
+  `field_exclude`). Without a category or default with a shape there is no extra query; with them all categories are
+  read once per request, never once per card. card-cache stores the shape in its fingerprint, so a card follows a
+  change of its category.
+
+Each shape is a class that sets two variables, which the frame uses:
+
+| Variable | Default | |
+|---|---|---|
+| `--silvershop-photo-ratio` | `1` | Width / height of the frame |
+| `--silvershop-photo-fit` | `contain` (page), `cover` (card) | `contain`: the whole photo on the tint; `cover`: fills the frame |
+
+Classes: `silvershop-product-images--portrait` on the photos of the product page, `silvershop-card--portrait` on a card
+(and `silvershop-product-card--portrait` on the storefront theme's own card); the same for `square`, `landscape` and
+`natural`. A product without a shape gets no class, so a theme sets the default for the whole shop in one line:
+
+```css
+:root { --silvershop-photo-ratio: 4 / 5; --silvershop-photo-fit: cover; }
+```
+
+The cards then cut their square photo to that frame. The YAML way gives them a photo cut from the whole one, which keeps
+more of it:
+
+```yaml
+SilverShop\StorefrontComponents\Product\ProductPart:
+  photo_shape: portrait
+```
+
+A theme changes one shape on its class, for example portrait photos whole instead of cut:
+
+```css
+.silvershop-product-images--portrait { --silvershop-photo-fit: contain; }
+```
+
+A shape of your own: give it a ratio, a class and a name in your language files
+(`SilverShop\StorefrontComponents\Product\ProductPart.PhotoShape_tall`).
+
+```yaml
+SilverShop\StorefrontComponents\Product\ProductPart:
+  photo_shapes:
+    tall: '2:3'
+    natural: false
+```
+
+```css
+.silvershop-product-images--tall,
+.silvershop-card--tall { --silvershop-photo-ratio: 2 / 3; --silvershop-photo-fit: cover; }
+```
 
 #### Blocks on the product page
 

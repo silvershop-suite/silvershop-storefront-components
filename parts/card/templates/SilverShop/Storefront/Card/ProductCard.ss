@@ -1,6 +1,7 @@
 <%-- One product, in a list. The whole card is clickable through the title's link. Nothing on it is about the visitor, so
-     it can be cached. Argument: Eager (the position; the first images load right away). Scope: a product. --%>
-<li class="silvershop-card<% if $SilverShopCard.Badge %> silvershop-card--$SilverShopCard.Badge.Type<% end_if %>">
+     it can be cached. The image has the photo shape of the product (PhotoShape: a class, none for the stylesheet's
+     square). Argument: Eager (the position; the first images load right away). Scope: a product. --%>
+<li class="silvershop-card<% if $SilverShopCard.Badge %> silvershop-card--$SilverShopCard.Badge.Type<% end_if %><% if $SilverShopPhotoShape %> silvershop-card--$SilverShopPhotoShape<% end_if %>">
     <div class="silvershop-card__media">
         <% include SilverShop/Storefront/Card/ProductCardImage Eager=$Eager %>
         <% include SilverShop/Storefront/Card/ProductCardBadge %>

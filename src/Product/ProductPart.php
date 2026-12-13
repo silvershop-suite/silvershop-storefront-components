@@ -49,6 +49,27 @@ class ProductPart implements TemplateGlobalProvider
     private static bool $structured_data = true;
 
     /**
+     * The shape of the photos on the product page and on product cards when neither the product nor one of its
+     * categories has one ("Photo shape" in the CMS, see {@see PhotoShape}): a name from `photo_shapes`. Null: none, so
+     * the stylesheet decides (square, unless a theme sets --silvershop-photo-ratio).
+     */
+    private static ?string $photo_shape = null;
+
+    /**
+     * The photo shapes to choose from, by name: the ratio of width to height, or "auto" for the photo's own. A site
+     * adds one with a rule for its class in its own stylesheet (`.silvershop-product-images--tall` and
+     * `.silvershop-card--tall` set --silvershop-photo-ratio), or leaves one out with false.
+     *
+     * @var array<string, string|false|null>
+     */
+    private static array $photo_shapes = [
+        'square' => '1:1',
+        'portrait' => '4:5',
+        'landscape' => '4:3',
+        'natural' => PhotoShape::AUTO,
+    ];
+
+    /**
      * What modules and the site show on the page, by name. The page has five places: `above-title`, `below-title`,
      * `below-price`, `below-button` and `sections` (under the photos and the form, over the full width).
      *

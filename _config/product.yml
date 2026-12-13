@@ -12,3 +12,19 @@ SilverShop\Forms\AddProductForm:
 SilverShop\Page\Product:
   extensions:
     - SilverShop\StorefrontComponents\Product\ProductMeasureExtension
+    - SilverShop\StorefrontComponents\Product\PhotoShapeExtension
+SilverShop\Page\ProductCategory:
+  extensions:
+    - SilverShop\StorefrontComponents\Product\PhotoShapeExtension
+---
+Name: silvershop-storefront-components-product-fluent
+Only:
+  moduleexists: 'tractorcow/silverstripe-fluent'
+---
+# The photo shape is a code, the same in every language.
+SilverShop\Page\Product:
+  field_exclude:
+    - PhotoShape
+SilverShop\Page\ProductCategory:
+  field_exclude:
+    - PhotoShape

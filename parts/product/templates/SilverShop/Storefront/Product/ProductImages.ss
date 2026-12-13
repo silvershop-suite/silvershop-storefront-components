@@ -1,8 +1,9 @@
 <%-- The photos and videos: a strip to swipe or scroll with small ones below, or a tile of the same size without any. The script
      brings the strip to a small photo or to the chosen variation, and enlarges a photo. Without it, each photo is a link to
-     the large one and each video to its own page. Nothing comes from YouTube or Vimeo before a click on the video. Scope: the
-     product page. --%>
-<div class="silvershop-product-images">
+     the large one and each video to its own page. Nothing comes from YouTube or Vimeo before a click on the video. The frame
+     has the photo shape of the product (PhotoShape: a class, none for the stylesheet's square); the small ones stay square.
+     Scope: the product page. --%>
+<div class="silvershop-product-images<% if $SilverShopPhotoShape %> silvershop-product-images--$SilverShopPhotoShape<% end_if %>">
     <div class="silvershop-product-images__main">
         <% if $SilverShopProduct.Images %>
             <ul class="silvershop-product-images__strip" role="list" aria-label="<%t SilverShop\Storefront.ProductImages "Product images" %>" data-silvershop-product-strip>
