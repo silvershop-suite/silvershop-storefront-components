@@ -52,9 +52,6 @@
 [data-compare-toggle][aria-pressed="true"]  [data-txt="off"],
 [data-compare-toggle][aria-pressed="false"] [data-txt="on"] { display: none; }
 
-/* PDP (in-stock): compare icon button beside the heart in .pdp__icon-actions (square framing, icon-only).
-   Scoped so the labelled compare in the out-of-stock buy box (.pdp__actions--oos) keeps normal button padding. */
-.pdp__icon-actions .btn--compare { padding-inline: .9rem; }
 .btn--compare[aria-pressed="true"] { --_bg: var(--color-primary-soft); --_bg-hover: var(--color-surface-3); --_ink: var(--color-ink); --_ink-hover: var(--color-ink); --_bd: var(--color-ink); --_bd-hover: var(--color-ink); }
 /* PDP specs block (ProductSpecifications.ss) carries its own text link */
 .silvershop-product-specs__compare-link { display: inline-flex; align-items: center; gap: .35rem; font-size: var(--text-sm); font-weight: 600; }

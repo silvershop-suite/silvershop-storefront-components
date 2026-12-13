@@ -35,10 +35,10 @@
         <% end_if %>
         <% if $StockAlertsEnabled %>
             <%-- Back-in-stock notify (silvershop/stock-alerts). On an out-of-stock tile the bell links to the
-                 product's own notify form (the PDP owns the email form) so the grid carries no duplicate form
-                 IDs and the control works with no JS. The $StockAlertsEnabled gate is per-product (feature on +
+                 product's own notify form (the product part's back-in-stock block) so the grid carries no duplicate
+                 form IDs and the control works with no JS. The $StockAlertsEnabled gate is per-product (feature on +
                  silvershop/stock installed + this product not purchasable). --%>
-            <a class="icon-btn silvershop-product-card__notify" href="{$Link}#notify-form" aria-label="<%t SilverShop\Storefront.NotifyWhenBackNamed "Notify me when {title} is back in stock" title=$Title.ATT %>"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-bell"/></svg></a>
+            <a class="icon-btn silvershop-product-card__notify" href="{$Link}#ProductAlertForm_SilverShopAlertForm" aria-label="<%t SilverShop\Storefront.NotifyWhenBackNamed "Notify me when {title} is back in stock" title=$Title.ATT %>"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-bell"/></svg></a>
         <% end_if %>
         <% if $ModuleExists('silvershop-suite/wishlist') %>
             <%-- Wishlist heart. A real POST form so a no-JS click still toggles the wishlist (guest

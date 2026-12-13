@@ -639,9 +639,6 @@ h5 { font-size: var(--text-base); }
 .btn--block { width: 100%; }
 .btn--pill { border-radius: var(--radius-pill); }
 .btn:disabled, .btn[aria-disabled="true"] { opacity: .45; cursor: not-allowed; transform: none; }
-.btn--wish { padding-inline: .9rem; }
-.btn--wish[aria-pressed="true"] { --_ink: var(--color-sale); --_bd: var(--color-sale); }
-.btn--wish[aria-pressed="true"] .icon { fill: currentColor; }
 body.is-locked { overflow: hidden; }
 .btn.is-loading { color: transparent !important; position: relative; pointer-events: none; }
 .btn.is-loading::after {
@@ -750,27 +747,6 @@ body.is-locked { overflow: hidden; }
 }
 .switch__input:checked { background: var(--color-primary); }
 .switch__input:checked::before { translate: 1.05rem 0; }
-
-/* quantity stepper */
-.qty {
-  display: inline-flex; align-items: stretch;
-  border: var(--border-w) solid var(--color-line-strong);
-  border-radius: var(--radius-control);
-  overflow: hidden; height: 2.75rem;
-  background: var(--color-surface);
-}
-.qty__btn {
-  width: 2.6rem; border: 0; background: transparent; color: var(--color-ink);
-  display: grid; place-items: center;
-}
-.qty__btn:hover { background: var(--color-surface-2); }
-.qty__btn:focus-visible { outline-offset: -3px; }
-.qty__input {
-  width: 3rem; text-align: center; border: 0;
-  border-inline: var(--border-w) solid var(--color-line);
-  background: transparent; font-weight: 600; appearance: textfield; -moz-appearance: textfield;
-}
-.qty__input::-webkit-inner-spin-button, .qty__input::-webkit-outer-spin-button { appearance: none; margin: 0; }
 
 /* Badges ---------------------------------------------------------------- */
 .badge {
@@ -1555,46 +1531,6 @@ body.is-locked { overflow: hidden; }
   .facets__apply { display: block; position: sticky; bottom: 0; margin-top: auto; padding-top: var(--space-4); background: var(--color-surface); }
 }
 
-/* PDP */
-.pdp { display: grid; gap: var(--space-7); padding-bottom: var(--section-y); align-items: start; }
-.pdp__buy { display: grid; gap: var(--space-5); align-content: start; }
-.pdp__head { display: grid; gap: .6rem; }
-.pdp__head h1 { margin: 0; font-size: var(--text-2xl); }
-.pdp__head .lede { font-size: var(--text-base); }
-.pdp__rating { display: flex; align-items: center; gap: .6rem; font-size: var(--text-sm); }
-.pdp__rating a { color: var(--color-ink-2); }
-.pdp__options { display: grid; gap: var(--space-5); padding-block: var(--space-5); border-block: var(--border-w) solid var(--color-line); }
-.pdp__actions { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .6rem; }
-.pdp__icon-actions { display: flex; gap: .6rem; }
-.pdp__actions .pdp__icon-actions { grid-column: 1 / -1; }
-.pdp__icon-actions > .btn { flex: 1; }
-
-/* Out-of-stock buy box: availability line under the price + a "Sold out" primary with labelled wishlist/compare. */
-.pdp__availability { font-size: var(--text-ui); margin-top: .1rem; }
-.pdp__availability .stock__dot { width: .7rem; height: .7rem; }
-.pdp__actions.pdp__actions--oos { grid-template-columns: minmax(0, 1fr) auto; }
-.pdp__actions--oos .pdp__oos-wish { display: contents; }
-.pdp__actions--oos .btn--soldout,
-.pdp__actions--oos .btn--notify { grid-column: 1 / -1; }
-.pdp__actions--oos .btn--wish { grid-column: auto; }
-/* Sold-out spans its own row (full width) at all sizes; Save-for-later + Compare share the row below. Three labelled
-   buttons in one row crush the short "Sold out" column in the narrow buy column, so we don't attempt that. */
-.btn--soldout { --_bg: var(--badge-soldout-bg); --_bg-hover: var(--badge-soldout-bg); --_ink: var(--badge-soldout-ink); --_ink-hover: var(--badge-soldout-ink); --_bd: var(--badge-soldout-bg); --_bd-hover: var(--badge-soldout-bg); cursor: not-allowed; }
-.btn--soldout:disabled { opacity: 1; transform: none; }
-.btn--wish--labelled { padding-inline: 1.1rem; }
-.pdp__oos-note { margin: 0; font-size: var(--text-sm); color: var(--color-ink-2); }
-.pdp__oos-note a { color: inherit; font-weight: 600; }
-/* Back-in-stock notify form (silvershop/stock-alerts). The primary slot becomes "Notify me" (.btn--notify, a plain
-   primary button); submitting discloses this form below the actions. The module gates it per-product; without the
-   module the gate is false and the plain "Sold out" path above renders instead. */
-.pdp__notify { display: grid; gap: .6rem; margin-top: var(--space-3); padding: var(--space-4); border: var(--border-w) solid var(--color-line); border-radius: var(--radius-md); background: var(--color-surface-2); }
-.pdp__notify[hidden] { display: none; }
-.pdp__notify .field__label { display: flex; align-items: center; gap: .4rem; }
-.pdp__notify .input-group .input { background: var(--color-surface); }
-.pdp__notify .field__hint { color: var(--color-ink-2); }
-.pdp__notify .notice { margin: 0; }
-.pdp__notify [hidden] { display: none !important; } /* .notice is display:flex — the hidden attribute must still win */
-
 /* Account "My alerts" section (silvershop/stock-alerts) — the member's back-in-stock + price-drop watches. */
 .silvershop-account--alerts .alert-list { list-style: none; margin: 0; padding: 0; border-top: var(--border-w) solid var(--color-line); }
 .alert-row { display: grid; grid-template-columns: 3.25rem minmax(0, 1fr) auto; gap: .25rem var(--space-4); align-items: center; padding: var(--space-4) 0; border-bottom: var(--border-w) solid var(--color-line); }
@@ -1608,24 +1544,6 @@ body.is-locked { overflow: hidden; }
 .alert-row__meta { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem var(--space-3); font-size: var(--text-sm); color: var(--color-ink-2); }
 .alert-row__meta .icon { width: .9rem; height: .9rem; }
 .alert-row__actions { display: flex; align-items: center; gap: .25rem; grid-row: 1 / span 2; }
-.pdp__sku { font-size: var(--text-xs); color: var(--color-ink-3); font-family: var(--font-mono); }
-.pdp__meta { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; font-size: var(--text-sm); color: var(--color-ink-2); }
-.pdp__meta a { color: inherit; }
-.pdp__content { padding-block: var(--section-y); border-top: var(--border-w) solid var(--color-line); display: grid; gap: var(--space-7); }
-.pdp__specs { display: grid; gap: 0; font-size: var(--text-ui); }
-.pdp__specs div { display: grid; grid-template-columns: 10rem 1fr; gap: var(--space-4); padding: .65rem 0; border-bottom: var(--border-w) solid var(--color-line); }
-.pdp__specs dt { color: var(--color-ink-2); }
-.pdp__specs dd { margin: 0; }
-@media (min-width: 900px) {
-  .pdp { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: var(--space-9); }
-  .pdp__buy { position: sticky; top: calc(var(--header-h) + var(--space-5)); }
-  .pdp__actions { grid-template-columns: auto minmax(0, 1fr) auto; }
-  .pdp__actions .pdp__icon-actions { grid-column: auto; }
-  .pdp__icon-actions > .btn { flex: 0 0 auto; }
-  .pdp__content { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: var(--space-9); }
-}
-@media (min-width: 560px) and (max-width: 899px) { .pdp__actions { grid-template-columns: auto minmax(0, 1fr) auto; } .pdp__actions .pdp__icon-actions { grid-column: auto; } .pdp__icon-actions > .btn { flex: 0 0 auto; } }
-
 /* mobile sticky buy bar */
 .stickybar {
   position: fixed; left: 0; right: 0; bottom: 0;
@@ -1636,7 +1554,6 @@ body.is-locked { overflow: hidden; }
   border-top: var(--border-w) solid var(--color-line);
   box-shadow: var(--shadow-lg);
 }
-.stickybar__title { font-size: var(--text-sm); font-weight: 600; margin: 0; }
 @media (min-width: 900px) { .stickybar { display: none; } }
 @media (max-width: 899px) { .has-stickybar main { padding-bottom: 5rem; } .has-stickybar .devbar { bottom: 5.25rem; } }
 
@@ -1688,10 +1605,11 @@ body.is-locked { overflow: hidden; }
 
 /* --------------------------------------------------------------------------
    10. v0.3 — conversion features: predictive search, locale switcher, mega
-       promo tile, cookie consent, modal + lightbox, PDP extras (hover zoom,
-       BNPL line, delivery estimate, desktop buy bar, recently viewed),
-       quick view. Token-driven; no literals. Progressive: every piece has
-       a no-JS fallback (plain search form, footer locale select, links).
+       promo tile, cookie consent, modal, recently viewed, the quick-view
+       button on the card. Token-driven; no literals. Progressive: every piece
+       has a no-JS fallback (plain search form, footer locale select, links).
+       The product page is the product part (parts/product); its buy bar,
+       quick view and price watch are the storefront theme's own.
    -------------------------------------------------------------------------- */
 
 /* 10.1 Predictive search (combobox + panel) ------------------------------ */
@@ -1895,7 +1813,7 @@ body.is-locked .consent, .in-frame .consent { display: none; }
 }
 @media (max-width: 899px) { .has-stickybar .consent { bottom: 4.9rem; } .has-stickybar .consent__inner { border-radius: var(--radius-lg); } }
 
-/* 10.5 Modal (generic) + lightbox ---------------------------------------- */
+/* 10.5 Modal (generic) --------------------------------------------------- */
 .modal {
   position: fixed; inset: 0; z-index: var(--z-modal);
   display: grid; place-items: center; padding: var(--gutter);
@@ -1933,39 +1851,7 @@ body.is-locked .consent, .in-frame .consent { display: none; }
 .pay-schedule-mini div { padding: .6rem .75rem; border-radius: var(--radius-sm); background: var(--color-surface-2); font-variant-numeric: tabular-nums; }
 .pay-schedule-mini span { display: block; font-size: var(--text-xs); color: var(--color-ink-2); }
 
-.lightbox {
-  position: fixed; inset: 0; z-index: var(--z-modal);
-  display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: var(--space-3);
-  padding: var(--space-4) var(--gutter);
-  background: color-mix(in srgb, var(--color-ink) 94%, transparent); color: var(--color-bg);
-}
-.lightbox[hidden] { display: none; }
-.lightbox__bar { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); font-size: var(--text-sm); }
-.lightbox__count { font-variant-numeric: tabular-nums; opacity: .8; }
-.lightbox__title { font-weight: 600; }
-.lightbox .icon-btn { color: inherit; }
-.lightbox .icon-btn:hover { background: color-mix(in srgb, var(--color-bg) 14%, transparent); color: inherit; }
-.lightbox__stage { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--space-3); min-height: 0; }
-.lightbox__media { display: grid; place-items: center; min-height: 0; height: 100%; }
-.lightbox__media .media { width: min(100%, calc((100dvh - 13rem) * .8)); aspect-ratio: 4 / 5; border-radius: var(--radius-media-lg); }
-.lightbox__media .media__art { width: 52%; height: 52%; }
-.lightbox__nav { width: 2.75rem; height: 2.75rem; }
-.lightbox__caption { margin: 0; text-align: center; font-size: var(--text-sm); opacity: .85; }
-.lightbox__thumbs { display: flex; justify-content: center; flex-wrap: wrap; gap: .5rem; margin-top: var(--space-3); }
-.lightbox__thumb { width: 3.25rem; padding: 0; border: 2px solid transparent; border-radius: var(--radius-sm); background: transparent; overflow: hidden; opacity: .7; cursor: pointer; }
-.lightbox__thumb .media { border-radius: 0; }
-.lightbox__thumb .media__art { width: 56%; height: 56%; }
-.lightbox__thumb.is-current { border-color: currentColor; opacity: 1; }
-@media (max-width: 559px) { .lightbox__stage { grid-template-columns: minmax(0, 1fr); } .lightbox__nav { display: none; } }
 
-/* 10.6 PDP extras ---------------------------------------------------------- */
-.product-gallery__main.is-zoomable .media { cursor: zoom-in; }
-@media (hover: hover) {
-  .product-gallery__main.is-zoomable:hover .media__art { transform: scale(1.6); transform-origin: var(--zx, 50%) var(--zy, 50%); }
-}
-.bnpl { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .45rem; margin: -.15rem 0 0; font-size: var(--text-sm); color: var(--color-ink-2); }
-.bnpl strong { color: var(--color-ink); }
-.bnpl .payment-icon { height: 1.4rem; min-width: 2.6rem; font-size: .55rem; }
 .help-btn {
   display: inline-grid; place-items: center; width: 1.3rem; height: 1.3rem; padding: 0;
   border: var(--border-w) solid var(--color-line-strong); border-radius: 50%;
@@ -1973,80 +1859,6 @@ body.is-locked .consent, .in-frame .consent { display: none; }
 }
 .help-btn .icon { width: .85rem; height: .85rem; }
 .help-btn:hover { color: var(--color-ink); border-color: var(--color-ink); }
-.delivery-estimate {
-  display: grid; gap: .6rem; padding: .9rem 1rem;
-  border: var(--border-w) solid var(--color-line); border-radius: var(--radius-md);
-  font-size: var(--text-sm); color: var(--color-ink-2);
-}
-.delivery-estimate p { display: flex; gap: .6rem; align-items: flex-start; margin: 0; }
-.delivery-estimate .icon { flex: none; color: var(--color-ink); margin-top: .1em; }
-.delivery-estimate strong { color: var(--color-ink); }
-.delivery-estimate .stock__dot { display: inline-block; vertical-align: middle; margin-right: .3rem; }
-
-.buybar {
-  position: fixed; left: 0; right: 0; top: var(--header-h);
-  z-index: calc(var(--z-header) - 1);
-  display: none;
-  background: var(--color-surface); color: var(--color-ink);
-  border-bottom: var(--border-w) solid var(--color-line);
-  box-shadow: var(--shadow-md);
-  translate: 0 -120%;
-  visibility: hidden;                                                         /* -120% alone left the bar peeking above the header at load */
-  transition: translate var(--dur) var(--ease), visibility 0s linear var(--dur);
-}
-.buybar.is-visible { translate: 0 0; visibility: visible; transition-delay: 0s; }
-.buybar__inner { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: var(--space-4); min-height: 4rem; }
-.buybar__thumb { width: 2.75rem; border-radius: var(--radius-sm); }
-.buybar__thumb .media__art { width: 56%; height: 56%; }
-.buybar__thumb img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }
-.buybar__text { display: grid; gap: .1rem; min-width: 0; }
-.buybar__text strong { font-size: var(--text-ui); }
-.buybar__text span { font-size: var(--text-xs); color: var(--color-ink-2); }
-.buybar__text .stock__dot { display: inline-block; vertical-align: middle; margin: 0 .25rem 0 .1rem; width: .5rem; height: .5rem; }
-.buybar .silvershop-price { font-size: var(--text-md); }
-@media (min-width: 900px) { .buybar { display: block; } .page-pdp .devbar { bottom: 1rem; } }
-
-/* --- v0.4 sticky add-to-cart bar: states + both placements (rationale §12/§24) -----
-   ONE component, two placements: >=900px it slides DOWN under the sticky header;
-   <900px it slides UP as a bottom bar in the thumb zone (incl. safe-area). The
-   option-sheet modal (§13/§25) for 2-3 unchosen attributes is deferred — a
-   variation product's "Choose options" scrolls to the buy box (buybar.js). */
-.buybar { display: block; }                                                   /* 10.6 hid it <900px; the bar now serves both placements */
-.buybar__inner { grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: var(--space-4); min-height: 4rem; }
-.buybar__text { display: flex; align-items: baseline; gap: .6rem; min-width: 0; }
-.buybar__title { font-size: var(--text-ui); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 0 1 auto; }
-.buybar__meta { display: inline-flex; align-items: center; gap: .45rem; min-width: 0; font-size: var(--text-sm); color: var(--color-ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.buybar__meta > span:first-child { overflow: hidden; text-overflow: ellipsis; }
-.buybar__meta .stock { font-size: inherit; flex: none; }
-.buybar__meta .stock__dot { width: .5rem; height: .5rem; }
-.buybar__sep { color: var(--color-ink-3); }
-.buybar__sep[hidden] { display: none; }
-.buybar__price { font-size: var(--text-md); white-space: nowrap; }
-.buybar__cta { white-space: nowrap; }
-.buybar__cta .icon { flex: none; }
-.buybar__cta[hidden] { display: none !important; }                            /* buybar.js flips Choose options <-> Add to cart by toggling [hidden] */
-/* phones + tablets: the bar is a bottom bar in the thumb zone */
-@media (max-width: 899px) {
-  .buybar {
-    top: auto; bottom: 0;
-    border-bottom: 0; border-top: var(--border-w) solid var(--color-line);
-    box-shadow: var(--shadow-lg);
-    translate: 0 120%;
-    padding-bottom: env(safe-area-inset-bottom);
-  }
-  .buybar.is-visible { translate: 0 0; }
-  .buybar__inner { grid-template-columns: auto auto minmax(0, 1fr) auto; grid-template-areas: "thumb title title cta" "thumb price meta cta"; column-gap: .6rem; row-gap: .05rem; min-height: 3.75rem; padding-block: .5rem; }
-  .buybar__thumb { grid-area: thumb; width: 2.5rem; }
-  .buybar__text { display: contents; }
-  .buybar__title { grid-area: title; font-size: var(--text-sm); }
-  .buybar__meta { grid-area: meta; font-size: var(--text-xs); }
-  .buybar__meta .stock, .buybar__sep { display: none; }                       /* variant only; availability is the button */
-  .buybar__price { grid-area: price; font-size: var(--text-sm); }
-  .buybar__price .silvershop-price__was { display: none; }                    /* the buy box shows the was-price; the bar keeps room for the variant */
-  .buybar__price .silvershop-price__note { display: none; }
-  .buybar__cta { grid-area: cta; align-self: center; }
-}
-
 .shop-recent .block__head { margin-bottom: var(--space-5); }
 .shop-recent__clear { font-size: var(--text-sm); color: var(--color-ink-2); background: none; border: 0; padding: .25rem; text-decoration: underline; }
 .shop-recent__clear:hover { color: var(--color-ink); }
@@ -2065,25 +1877,6 @@ body.is-locked .consent, .in-frame .consent { display: none; }
 .silvershop-product-card:focus-within .silvershop-product-card__view { opacity: 1; translate: 0 0; }
 .silvershop-product-card__view:hover { background: var(--color-surface); }
 @media (hover: none) { .silvershop-product-card__view { display: none; } }
-.quickview { display: grid; gap: var(--space-5); }
-@media (min-width: 700px) { .quickview { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); } }
-.quickview__media .media { aspect-ratio: 4 / 5; border-radius: var(--radius-media-lg); }
-.quickview__media .media__art { width: 56%; height: 56%; }
-.quickview__thumbs { display: flex; gap: .5rem; margin-top: .6rem; }
-.quickview__thumbs .media { width: 3.5rem; aspect-ratio: 1; border-radius: var(--radius-sm); }
-.quickview__thumbs .media__art { width: 56%; height: 56%; }
-.quickview__body { display: grid; gap: var(--space-4); align-content: start; }
-.quickview__head { display: grid; gap: var(--space-2); }
-.quickview__title { margin: 0; font-size: var(--text-xl); }
-.quickview__lede { margin: 0; color: var(--color-ink-2); font-size: var(--text-ui); line-height: 1.5; }
-.quickview__actions { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .6rem; }
-.quickview__link { display: inline-flex; align-items: center; gap: .35rem; font-size: var(--text-sm); font-weight: 600; }
-.quickview__wish { display: grid; }
-/* Fetched-fragment loading state (shop.js injects this before the body swap). */
-.quickview__loading { display: flex; align-items: center; justify-content: center; gap: .6rem; min-height: 8rem; color: var(--color-ink-2); font-size: var(--text-sm); }
-.quickview__spinner { width: 1.25rem; height: 1.25rem; border-radius: 50%; border: 2px solid var(--color-line); border-top-color: var(--color-accent); animation: spin .7s linear infinite; }
-@media (prefers-reduced-motion: reduce) { .quickview__spinner { animation: none; } }
-
 /* --------------------------------------------------------------------------
    brands (silvershop/brands storefront: index directory + brand landing)
    Additive section — owned by the brands-pages slice. Theme override templates
@@ -2247,26 +2040,6 @@ a.brand-az__item.is-active { background: var(--color-primary); color: var(--colo
 /* Card quick-add: the <form> wrapper must not affect layout — the quick-add
    button stays absolutely positioned within .silvershop-product-card__media. */
 .silvershop-product-card__form { display: contents; }
-
-/* Themed add-to-cart form (core AddProductForm / VariationForm via
-   templates/SilverShop/Forms/AddProductForm.ss). */
-.pdp__form { display: grid; gap: var(--space-4); }
-.pdp__form-fields { display: grid; gap: var(--space-4); }
-.pdp__form-fields .field { display: grid; gap: .4rem; }
-.pdp__form-fields label { font-size: var(--text-sm); font-weight: 600; color: var(--color-ink); }
-.pdp__form-fields select,
-.pdp__form-fields input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]),
-.pdp__form-fields textarea {
-  font: inherit; width: 100%; min-height: 2.75rem; padding: .5rem .7rem;
-  color: var(--color-ink); background: var(--color-surface);
-  border: var(--border-w) solid var(--color-line); border-radius: var(--radius-input);
-}
-.pdp__form-fields select:focus-visible,
-.pdp__form-fields input:focus-visible,
-.pdp__form-fields textarea:focus-visible { outline: var(--focus-w) solid var(--color-focus); outline-offset: 2px; }
-.pdp__form-message { margin: 0; padding: .55rem .8rem; border-radius: var(--radius-input); font-size: var(--text-sm); background: var(--color-surface-2); color: var(--color-ink-2); }
-.pdp__form-message.good, .pdp__form-message.success { background: var(--color-success-soft); color: var(--color-success); }
-.pdp__form-message.bad, .pdp__form-message.error, .pdp__form-message.required { background: var(--color-danger-soft); color: var(--color-danger); }
 
 /* Real product images in the gallery (silvershop/product-gallery → <img>). */
 .product-gallery__main-image { display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover; }
@@ -2901,18 +2674,3 @@ a.brand-az__item.is-active { background: var(--color-primary); color: var(--colo
 @media (min-width: 900px) { .state-demo__grid { grid-template-columns: repeat(auto-fit, minmax(22rem, 1fr)); } }
 .state-demo__grid .auth-panel { background: var(--color-surface); }
 
-/* Colour-variation swatch picker — the "Colour" variation <select> enhanced into
-   clickable swatches by shop.js (silvershop-suite/colors). Mirrors .product-colors. */
-.swatch-picker { display: flex; flex-wrap: wrap; gap: .6rem; }
-.swatch-picker__native { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
-.swatch-picker__item {
-  --swatch: var(--color-surface-3);
-  position: relative; display: block; width: 2.25rem; height: 2.25rem; padding: 0; border: 0; border-radius: 50%;
-  background: var(--swatch); cursor: pointer; box-shadow: inset 0 0 0 1px rgb(0 0 0 / .14);
-  transition: box-shadow var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease);
-}
-.swatch-picker__item:hover { box-shadow: inset 0 0 0 1px rgb(0 0 0 / .14), 0 0 0 2px var(--color-bg), 0 0 0 3px var(--color-ink-3); }
-.swatch-picker__item:focus-visible { outline: 0; box-shadow: inset 0 0 0 1px rgb(0 0 0 / .14), 0 0 0 2px var(--color-bg), 0 0 0 3px var(--color-accent); }
-.swatch-picker__item.is-active { box-shadow: inset 0 0 0 1px rgb(0 0 0 / .14), 0 0 0 2px var(--color-bg), 0 0 0 4px var(--color-ink); }
-.swatch-picker__item--label { width: auto; height: auto; min-width: 2.25rem; border-radius: var(--radius); padding: .4rem .8rem; background: var(--color-surface-2); color: var(--color-ink); font-size: var(--text-sm); box-shadow: inset 0 0 0 1px var(--color-line); }
-.swatch-picker__item--label.is-active { box-shadow: 0 0 0 2px var(--color-ink); }

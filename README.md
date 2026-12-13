@@ -12,11 +12,9 @@ The silvershop-suite/storefront theme builds on this package and adds the whole-
 
 - **Templates** for the shop pages, replacing core's:
   - product list (`ProductCategory`) with header, toolbar, facets, active filters and pagination;
-  - product page (`Product`) with gallery, buy box, sticky buy bar, long content, food information, bundle contents,
-    upsells, reviews and related products;
   - product card, price tag, rating, breadcrumb and icon sprite;
-  - checkout (single page) and the order confirmation, failed and order pages (the cart and a stepped checkout are parts,
-    see [Parts](#parts));
+  - checkout (single page) and the order confirmation, failed and order pages (the cart, a stepped checkout and the product
+    page are parts, see [Parts](#parts));
   - account: dashboard, order history and order, address book, profile, wishlist, alerts;
   - register, brands, search and product comparison pages.
 - **`client/dist/components.css`**: the compiled stylesheet, loaded on every frontend page. Sources in
@@ -396,6 +394,14 @@ A site that shows the product in a template of its own (a content block, for exa
     <% include SilverShop/Storefront/Product/ProductPageBody %>
 </div>
 ```
+
+A product shown later in another page, like a quick view on a category page, gets `data-silvershop-product="preview"` and
+the address of its own page in `data-silvershop-product-link`. After putting it in the page, load the part's stylesheet and
+script there if they aren't yet, and send `document.dispatchEvent(new CustomEvent('silvershop:product:added'))`: the script
+sets up each product once. In a preview the choices aren't filled in again after another form and the reviews link isn't
+followed on the page; saving to the wishlist comes back to the product's own page (`BackURL`). After that the wishlist block
+sends `silvershop:product:wishlist` (bubbles, `detail`: `id`, `isSaved`), for a count in the site's header. The
+silvershop-suite/storefront theme does this for its quick view.
 
 #### Blocks on the product page
 

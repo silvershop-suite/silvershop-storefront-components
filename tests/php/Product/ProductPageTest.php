@@ -54,27 +54,20 @@ class ProductPageTest extends ProductTestCase
     }
 
     /**
-     * The old product page and quick view (the storefront theme) still show the form with their own template.
+     * The old product page of this package is gone: with the package's own theme set listed, and the part not, the page
+     * is core's.
      */
-    #[DataProvider('oldIncludes')]
-    public function testOldTemplatesKeepTheirForm(string $include): void
+    public function testNoOldProductPage(): void
     {
-        SSViewer::set_themes(['$public', '$default']);
-        $controller = ProductController::create($this->product());
-        $controller->setRequest(Controller::curr()->getRequest());
+        SSViewer::set_themes(['$public', 'silvershop-suite/storefront-components', self::PAGE, '$default']);
+        $this->assertFalse(ProductPart::isEnabled());
+        $this->product();
 
-        $html = (string) $controller->renderWith('SilverShop/Storefront/Includes/Product/' . $include);
-        $this->assertStringContainsString('class="pdp__actions"', $html);
-        $this->assertStringContainsString('class="qty__btn"', $html);
-        $this->assertSame(1, substr_count($html, 'name="Quantity"'));
-    }
-
-    /**
-     * @return array<string, array{string}>
-     */
-    public static function oldIncludes(): array
-    {
-        return ['product page' => ['BuyBox'], 'quick view' => ['QuickView']];
+        $body = $this->body();
+        $this->assertStringContainsString('class="silvershop-product__title"', $body);
+        $this->assertStringNotContainsString('pdp', $body);
+        $this->assertStringNotContainsString('buybar', $body);
+        $this->assertStringNotContainsString('silvershop-product-page', $body);
     }
 
     public function testSimpleProduct(): void

@@ -6,10 +6,11 @@
  *
  * The prices and texts come from the server (data-silvershop-product-variations on the form, or an answer to
  * data-silvershop-product-price-link), none of it is about the visitor.
+ *
+ * For a site: a product that is put in the page later (a quick view) is set up after the event silvershop:product:added on
+ * the document. After saving to the wishlist the block sends silvershop:product:wishlist (detail: id, isSaved).
  */
 
-const product = document.querySelector('[data-silvershop-product]');
-const find = (selector) => product.querySelector(selector);
 const textOf = (element) => element.textContent.replace(/\s+/g, ' ').trim();
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -26,8 +27,8 @@ function photoStrip(element) {
   return { element, current, show };
 }
 
-function setUpPhotos() {
-  const element = find('[data-silvershop-product-strip]');
+function setUpPhotos(product) {
+  const element = product.querySelector('[data-silvershop-product-strip]');
   if (!element) return () => {};
   const strip = photoStrip(element);
   const links = [...element.querySelectorAll('a')];
@@ -56,7 +57,7 @@ function setUpPhotos() {
       strip.show(number);
     });
   });
-  setUpZoom(strip);
+  setUpZoom(product, strip);
   mark();
 
   return strip.show;
@@ -129,8 +130,8 @@ function videoStage(link, template) {
 // Enlarged view
 // ---------------------------------------------------------------------------------------------------------------
 
-function setUpZoom(photos) {
-  const dialog = find('[data-silvershop-product-zoom]');
+function setUpZoom(product, photos) {
+  const dialog = product.querySelector('[data-silvershop-product-zoom]');
   const links = [...product.querySelectorAll('[data-silvershop-product-enlarge]')];
   if (!dialog) return;
   const strip = photoStrip(dialog.querySelector('[data-silvershop-product-zoom-strip]'));
@@ -210,7 +211,7 @@ function isNewTab(event) {
 // ---------------------------------------------------------------------------------------------------------------
 
 /** The price on the page: "From" and the exact one, or only that when nothing that has to be chosen changes it. */
-function priceTag() {
+function priceTag(product) {
   const prices = [...product.querySelectorAll('[data-silvershop-product-price]')];
   return {
     show: (price, isFrom) => prices.forEach((element) => {
@@ -223,9 +224,9 @@ function priceTag() {
 }
 
 /** A bundle: the server adds up what is chosen, as it does in the cart. */
-function setUpBundle(form, announce) {
-  const tag = priceTag();
-  const separately = find('[data-silvershop-product-separately]');
+function setUpBundle(product, form, announce) {
+  const tag = priceTag(product);
+  const separately = product.querySelector('[data-silvershop-product-separately]');
   const [first] = tag.shown();
   if (!first) return;
   const onOpening = {
@@ -279,14 +280,14 @@ function setUpBundle(form, announce) {
 // Choices
 // ---------------------------------------------------------------------------------------------------------------
 
-function setUpChoices(form, announce, showPhoto, alert) {
+function setUpChoices(product, form, announce, showPhoto, alert) {
   const { variations, labels } = JSON.parse(form.dataset.silvershopProductVariations);
   const choices = [...form.querySelectorAll('[data-silvershop-product-choice]')];
   const buy = form.querySelector('[data-silvershop-product-buy]');
-  const tag = priceTag();
-  const code = find('[data-silvershop-product-code]');
+  const tag = priceTag(product);
+  const code = product.querySelector('[data-silvershop-product-code]');
   const productCode = code ? code.textContent : '';
-  const oldPrice = find('[data-silvershop-product-old-price]');
+  const oldPrice = product.querySelector('[data-silvershop-product-old-price]');
   const productOldPrice = oldPrice && !oldPrice.hidden ? oldPriceValue(oldPrice).textContent : '';
   // What depends on the choice, like how many are left; with what is true for the product as a whole.
   const facts = [...product.querySelectorAll('[data-silvershop-product-fact]')].map((element) => {
@@ -602,14 +603,19 @@ function keepChoices(form) {
  * The heart of silvershop-suite/wishlist: its form is sent in the background, and the button of the page that comes back takes
  * the place of this one. The module's own script for more than one list does its own work.
  */
-function setUpWishlist(keep) {
+function setUpWishlist(product, keep) {
   const WISHLIST = '[data-silvershop-product-wishlist]';
-  const block = find(WISHLIST);
+  const block = product.querySelector(WISHLIST);
   if (!block) return;
-  const status = find('[data-silvershop-product-wishlist-status]');
+  const status = product.querySelector('[data-silvershop-product-wishlist-status]');
   let isSending = false;
 
-  const post = (form) => fetch(form.action, { method: 'POST', body: new FormData(form), credentials: 'same-origin' });
+  const post = (form) => {
+    const body = new FormData(form);
+    // The module goes back to the page it was sent from: for a product in another page, that page doesn't have the button.
+    if (product.dataset.silvershopProductLink) body.set('BackURL', product.dataset.silvershopProductLink);
+    return fetch(form.action, { method: 'POST', body, credentials: 'same-origin' });
+  };
   const send = async (form) => {
     const response = await post(form);
     if (response.ok) return response;
@@ -636,9 +642,13 @@ function setUpWishlist(keep) {
     isSending = false;
     const button = answer?.querySelector('button');
     if (button) {
+      const isSaved = button.classList.contains('is-saved');
       block.replaceChildren(...answer.childNodes);
       button.focus({ preventScroll: true });
-      status.textContent = button.classList.contains('is-saved') ? status.dataset.saved : status.dataset.removed;
+      status.textContent = isSaved ? status.dataset.saved : status.dataset.removed;
+      // For the site, like a count in its header.
+      const id = Number(form.elements.namedItem('ProductID')?.value) || 0;
+      block.dispatchEvent(new CustomEvent('silvershop:product:wishlist', { bubbles: true, detail: { id, isSaved } }));
       return;
     }
     keep();
@@ -676,8 +686,8 @@ async function sendAlert(form, submitter) {
 }
 
 /** The form for who wants to know when a product, size or date is back: for the chosen one when that is sold out. */
-function setUpAlert(keep) {
-  const form = find('[data-silvershop-product-alert]');
+function setUpAlert(product, keep) {
+  const form = product.querySelector('[data-silvershop-product-alert]');
   if (!form) return { follow: () => {} };
   const fields = form.querySelector('[data-silvershop-product-alert-fields]');
   const which = form.querySelector('[data-silvershop-product-alert-which]');
@@ -752,7 +762,7 @@ function setUpAlert(keep) {
 // ---------------------------------------------------------------------------------------------------------------
 
 /** To the reviews on this page, whatever is behind the address in the bar. */
-function setUpJumps() {
+function setUpJumps(product) {
   product.querySelectorAll('[data-silvershop-product-jump]').forEach((link) => {
     link.addEventListener('click', (event) => {
       if (isNewTab(event) || !document.getElementById(link.dataset.silvershopProductJump)) return;
@@ -763,7 +773,7 @@ function setUpJumps() {
 }
 
 /** After sending a review the page opens at that form, with the answer. The module folds the form away again: unfold it. */
-function showSentForm() {
+function showSentForm(product) {
   const form = window.location.hash && document.getElementById(window.location.hash.slice(1));
   const folded = form && product.contains(form) && form.closest('[hidden]');
   if (!folded) return;
@@ -773,15 +783,23 @@ function showSentForm() {
   form.scrollIntoView();
 }
 
-if (product) {
-  const form = find('form.silvershop-product-form');
+/**
+ * One product: the one of the page, or one that a site shows in another page later, like in a quick view. That one has
+ * data-silvershop-product="preview" and the address of its own page in data-silvershop-product-link: what only the page
+ * of the product does (filling in the choices again, going to the reviews) is left out.
+ */
+function setUpProduct(product) {
+  const form = product.querySelector('form.silvershop-product-form');
+  const isPreview = product.dataset.silvershopProduct === 'preview';
   // First: what follows looks at what is chosen.
-  const keep = keepChoices(form);
-  const showPhoto = setUpPhotos();
-  const alert = setUpAlert(keep);
-  setUpWishlist(keep);
-  setUpJumps();
-  showSentForm();
+  const keep = isPreview ? () => {} : keepChoices(form);
+  const showPhoto = setUpPhotos(product);
+  const alert = setUpAlert(product, keep);
+  setUpWishlist(product, keep);
+  if (!isPreview) {
+    setUpJumps(product);
+    showSentForm(product);
+  }
   if (form) {
     const status = form.querySelector('[data-silvershop-product-status]');
     let timer = 0;
@@ -793,7 +811,19 @@ if (product) {
     setUpErrors(form);
     setUpGroups(form);
     setUpQuantity(form, announce);
-    if (form.dataset.silvershopProductVariations) setUpChoices(form, announce, showPhoto, alert);
-    if (form.dataset.silvershopProductPriceLink) setUpBundle(form, announce);
+    if (form.dataset.silvershopProductVariations) setUpChoices(product, form, announce, showPhoto, alert);
+    if (form.dataset.silvershopProductPriceLink) setUpBundle(product, form, announce);
   }
 }
+
+/** Each product once. A site that puts one in the page later sends silvershop:product:added after that. */
+function setUpAll() {
+  document.querySelectorAll('[data-silvershop-product]').forEach((product) => {
+    if ('silvershopProductReady' in product.dataset) return;
+    product.dataset.silvershopProductReady = '';
+    setUpProduct(product);
+  });
+}
+
+setUpAll();
+document.addEventListener('silvershop:product:added', setUpAll);
