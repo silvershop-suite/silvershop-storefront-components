@@ -56,6 +56,12 @@ class CartRequirements extends Extension
                     'updated' => _t('SilverShop\Storefront.CartUpdated', 'Your cart has been updated'),
                     'loading' => _t('SilverShop\Storefront.CartLoading', 'Loading your cart'),
                     'error' => _t('SilverShop\Storefront.CartError', 'Something went wrong. Please try again.'),
+                    // {minimum} is filled in by the script, per line
+                    'minimum' => _t(
+                        'SilverShop\Storefront.CartQuantityMinimum',
+                        'Choose at least {minimum}. To take it out, use the {remove} button.',
+                        ['minimum' => '{minimum}', 'remove' => _t('SilverShop\Generic.Remove', 'Remove')]
+                    ),
                 ],
             ],
             JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_UNESCAPED_SLASHES

@@ -9,6 +9,12 @@
  * - One-page checkout with shipping methods: when the delivery address or the method changes, the server saves them and
  *   sends the methods for that address and the order summary with the new total. Without script the server checks the
  *   method against the address when the order is placed, and shows the new total before taking it.
+ * - Delivery step of the stepped checkout: the same for the chosen method (the address is known), so the summary shows
+ *   its cost before "Continue". Without script it does after "Continue".
+ * - One-page checkout: the password for an account only shows (and is asked for) once "create an account" is ticked.
+ *   Without script it stays visible, and the server ignores it unless the box is ticked.
+ * - Paying a placed order again: the card fields only while a method that takes them is chosen, and required then.
+ *   Without script they are all shown, and the server only asks for them for such a method.
  */
 
 const NARROW = '(max-width: 52em)';
@@ -127,6 +133,63 @@ function delivery() {
   if (form.dataset.silvershopCheckoutDeliveryPending) later();
 }
 
+function account() {
+  const box = document.querySelector('[data-silvershop-checkout] input[name="SilverShopCreateAccount"]');
+  const section = box && box.closest('fieldset');
+  if (!section) return;
+  const holder = box.closest('[id$="_Holder"]');
+  const apply = () => {
+    [...section.children].forEach((child) => {
+      if (child === holder || child.matches('legend') || !child.matches('[id$="_Holder"]')) return;
+      child.hidden = !box.checked;
+      child.querySelectorAll('input[type="password"]').forEach((input) => {
+        input.required = box.checked;
+        if (box.checked) input.setAttribute('aria-required', 'true');
+        else input.removeAttribute('aria-required');
+      });
+    });
+  };
+  box.addEventListener('change', apply);
+  apply();
+}
+
+function cardFields() {
+  document.querySelectorAll('[data-silvershop-checkout] form').forEach((form) => {
+    // Core's list: per payment method the card fields it needs.
+    const lookup = form.querySelector('[data-gateways]');
+    const fieldset = lookup && lookup.closest('fieldset');
+    if (!fieldset) return;
+    let needs = {};
+    try {
+      needs = JSON.parse(lookup.dataset.gateways || '{}');
+    } catch (error) {
+      return;
+    }
+    const apply = () => {
+      const chosen = form.querySelector('input[name="PaymentMethod"]:checked');
+      const names = (chosen && needs[chosen.value]) || [];
+      // Hidden fields are left out when the form is sent, and not checked by the browser.
+      fieldset.hidden = names.length === 0;
+      fieldset.disabled = names.length === 0;
+      fieldset.querySelectorAll('input:not([type="hidden"]), select, textarea').forEach((control) => {
+        const needed = names.includes(control.name);
+        control.required = needed;
+        if (needed) control.setAttribute('aria-required', 'true');
+        else control.removeAttribute('aria-required');
+        const holder = control.closest('[id$="_Holder"]');
+        if (holder && holder !== fieldset && !holder.matches('fieldset')) holder.hidden = !needed;
+      });
+      fieldset.querySelectorAll('fieldset').forEach((group) => {
+        group.hidden = ![...group.querySelectorAll('input, select')].some((control) => names.includes(control.name));
+      });
+    };
+    form.addEventListener('change', (event) => {
+      if (event.target && event.target.name === 'PaymentMethod') apply();
+    });
+    apply();
+  });
+}
+
 function focusErrors() {
   // Tie each error to its field, so it is read out with the field, whatever markup the site uses.
   document.querySelectorAll('.silvershop-checkout-form__fields [aria-invalid="true"]').forEach((field) => {
@@ -157,7 +220,9 @@ function focusErrors() {
 if (document.querySelector('[data-silvershop-checkout]')) {
   foldSummary();
   sameBilling();
+  account();
   delivery();
+  cardFields();
   focusErrors();
   document.addEventListener('submit', sendOnce);
   // Back to a page kept by the browser: let the form be sent again.

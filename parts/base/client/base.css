@@ -31,6 +31,10 @@
   --silvershop-bad-text: color-mix(in srgb, var(--silvershop-bad) 80%, var(--silvershop-ink));
   --silvershop-radius: var(--bs-border-radius, 6px);
   --silvershop-page-width: 1200px;
+  /* The focus ring: a ring in the text colour of the page with a halo in its background colour between it and the
+     element, so it shows on a light and a dark background and around a button in the accent colour */
+  --silvershop-focus: var(--silvershop-ink);
+  --silvershop-focus-halo: var(--silvershop-surface);
 }
 
 :where(.silvershop-ui) {
@@ -143,11 +147,12 @@
   text-decoration-thickness: 2px;
 }
 
-/* Focus, the same everywhere */
+/* Focus, the same everywhere: not in the element's own text colour, which is white on a primary button */
 :where(.silvershop-ui) :is(.silvershop-ui-button, .silvershop-ui-link, .silvershop-ui-input, .silvershop-ui-quantity__step, .silvershop-ui-quantity__input):focus-visible,
 .silvershop-ui.silvershop-cart-link:focus-visible {
-  outline: 2px solid currentColor;
+  outline: 2px solid var(--silvershop-focus, currentColor);
   outline-offset: 2px;
+  box-shadow: 0 0 0 2px var(--silvershop-focus-halo, transparent);
 }
 
 /* Text input */
@@ -198,6 +203,11 @@
   gap: var(--silvershop-space-1);
 }
 
+/* A field a script hides (one the chosen option doesn't need) */
+.silvershop-ui-fields div[id$="_Holder"][hidden] {
+  display: none;
+}
+
 /* The space under a field, at zero specificity: a site whose form templates space their fields themselves
    (e.g. Bootstrap's mb-4) keeps its own spacing instead of getting both */
 :where(.silvershop-ui-fields div[id$="_Holder"]) {
@@ -245,8 +255,9 @@
 }
 
 .silvershop-ui-fields :is(input, select, textarea):focus-visible {
-  outline: 2px solid currentColor;
+  outline: 2px solid var(--silvershop-focus, currentColor);
   outline-offset: 2px;
+  box-shadow: 0 0 0 2px var(--silvershop-focus-halo, transparent);
 }
 
 .silvershop-ui-fields input[type="checkbox"] {
@@ -433,8 +444,9 @@
 }
 
 :where(.silvershop-ui) .silvershop-ui-chip:has(:focus-visible) {
-  outline: 2px solid currentColor;
+  outline: 2px solid var(--silvershop-focus, currentColor);
   outline-offset: 2px;
+  box-shadow: 0 0 0 2px var(--silvershop-focus-halo, transparent);
 }
 
 /* Price */

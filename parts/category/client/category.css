@@ -80,8 +80,9 @@
 
 .silvershop-category-links__link:focus-visible,
 .silvershop-category-pages__link:focus-visible {
-  outline: 2px solid currentColor;
+  outline: 2px solid var(--silvershop-focus, currentColor);
   outline-offset: 2px;
+  box-shadow: 0 0 0 2px var(--silvershop-focus-halo, transparent);
 }
 
 /* Smaller where they would take many lines */

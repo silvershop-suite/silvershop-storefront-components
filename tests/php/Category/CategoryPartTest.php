@@ -205,6 +205,19 @@ class CategoryPartTest extends FunctionalTest
         $this->assertStringNotContainsString('rel="next"', $this->body('shop?start=4'));
     }
 
+    public function testPageTwoAndLaterSayWhichPageInTheTitle(): void
+    {
+        $this->products(array_combine(range('A', 'E'), range(1, 5)));
+
+        $first = $this->body('shop');
+        $this->assertStringContainsString('<title>Shop</title>', $first);
+        $this->assertMatchesRegularExpression('#<h1 class="silvershop-category__title">Shop</h1>#', $first);
+
+        $second = $this->body('shop?start=2');
+        $this->assertStringContainsString('<title>Shop – page 2</title>', $second);
+        $this->assertMatchesRegularExpression('#<h1 class="silvershop-category__title">Shop</h1>#', $second, 'heading');
+    }
+
     /**
      * @param array<int, int|string> $expected
      */

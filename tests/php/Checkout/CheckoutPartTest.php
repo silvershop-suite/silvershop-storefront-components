@@ -164,6 +164,15 @@ class CheckoutPartTest extends FunctionalTest
         $this->assertNotSame('Cart', $order->Status, 'the order is placed');
     }
 
+    public function testTheAddressStartsWithTheNameFromTheContactStep(): void
+    {
+        $this->send('checkout', ['FirstName' => 'Ada', 'Surname' => 'Lovelace', 'Email' => 'ada@example.com']);
+
+        $body = $this->page('checkout/shippingaddress');
+        $this->assertMatchesRegularExpression('/<input[^>]*name="[^"]*_FirstName"[^>]*value="Ada"/', $body);
+        $this->assertMatchesRegularExpression('/<input[^>]*name="[^"]*_Surname"[^>]*value="Lovelace"/', $body);
+    }
+
     public function testTheReviewUsesTheCountrysAddressLayout(): void
     {
         AddressModel::add_extension(FormattedAddressStub::class);

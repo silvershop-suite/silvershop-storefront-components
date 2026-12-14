@@ -71,6 +71,14 @@ class CheckoutPart
      */
     private static int $repeat_window = 1800;
 
+    /**
+     * Forms on the checkout page that work on an order already placed, not on the cart: never taken for a checkout form
+     * sent again. Default: core's form to pay for a placed order again or cancel it (`OrderActionsForm`).
+     *
+     * @var array<int, string>
+     */
+    private static array $placed_order_forms = ['ActionsForm'];
+
     public static function isEnabled(): bool
     {
         $enabled = static::config()->get('enabled');

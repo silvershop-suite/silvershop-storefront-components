@@ -15,8 +15,9 @@ use SilverStripe\Forms\FormField;
 
 /**
  * Core's one-page checkout form in sections (contact, delivery address, billing address, payment, ...), with
- * "billing address same as delivery" handled on the server ({@see SameBillingValidator}). A field from a component it
- * doesn't know lands in "Additional details", so nothing is ever dropped.
+ * "billing address same as delivery" handled on the server ({@see SameBillingValidator}) and the account as a choice
+ * ({@see AccountChoice}). A field from a component it doesn't know lands in "Additional details", so nothing is ever
+ * dropped.
  */
 class CheckoutSections
 {
@@ -43,6 +44,8 @@ class CheckoutSections
         'ShippingCheckoutComponent' => 'shipping',
         'ShippingMethodComponent' => 'shipping',
         'DeliveryScheduleCheckoutComponent' => 'shipping',
+        // silvershop-suite/shipping-myparcel: the carrier's delivery options (home, evening, a parcel point)
+        'MyParcelDeliveryOptions' => 'shipping',
         'BillingAddress' => 'billing',
         'AddressBookBilling' => 'billing',
         'Payment' => 'payment',
@@ -56,11 +59,17 @@ class CheckoutSections
      */
     private const METHOD_FIRST = ['ShippingCheckoutComponent', 'ShippingMethodComponent'];
 
+    /**
+     * Components whose fields come right after those, before the rest of the section (a delivery date picker).
+     */
+    private const AFTER_METHOD = ['MyParcelDeliveryOptions'];
+
     public function apply(Form $form): void
     {
         $this->companyOnce($form);
         $fields = $form->Fields();
         $buckets = array_fill_keys(self::ORDER, []);
+        $leads = array_fill_keys(self::ORDER, []);
         $end = [];
         foreach ($fields as $field) {
             $component = $this->component($field);
@@ -71,16 +80,31 @@ class CheckoutSections
             $section = self::COMPONENT_SECTION[$component] ?? 'extra';
             if (in_array($component, self::METHOD_FIRST, true)) {
                 // The shipping method comes before what depends on it (a delivery date picker).
-                array_unshift($buckets[$section], $field);
+                array_unshift($leads[$section], $field);
+            } elseif (in_array($component, self::AFTER_METHOD, true)) {
+                $leads[$section][] = $field;
             } else {
                 $buckets[$section][] = $field;
             }
+        }
+        foreach ($leads as $section => $lead) {
+            $buckets[$section] = [...$lead, ...$buckets[$section]];
         }
         if (!array_filter($buckets)) {
             return;
         }
 
         $sameBilling = !empty($buckets['billing']) && !empty($buckets['delivery']) && $this->hasPlainBilling($form);
+        if (!empty($buckets['account'])) {
+            $sent = $this->sentData($form);
+            $buckets['account'] = AccountChoice::singleton()
+                ->fields($form, $buckets['account'], !empty($sent[AccountChoice::FIELD]));
+        }
+        $hasChoice = in_array(
+            AccountChoice::FIELD,
+            array_map(static fn (FormField $field): string => (string) $field->getName(), $buckets['account']),
+            true
+        );
         $grouped = FieldList::create();
         foreach (self::ORDER as $section) {
             if (empty($buckets[$section])) {
@@ -105,7 +129,7 @@ class CheckoutSections
         }
         $form->setFields($grouped);
 
-        if ($sameBilling && $form instanceof CheckoutForm) {
+        if (($sameBilling || $hasChoice) && $form instanceof CheckoutForm) {
             $form->setValidator(SameBillingValidator::create($form->getConfig()));
         }
     }
@@ -114,7 +138,9 @@ class CheckoutSections
     {
         return match ($section) {
             'contact' => _t('SilverShop\\Storefront.CheckoutSectionContact', 'Contact details'),
-            'account' => _t('SilverShop\\Storefront.CheckoutSectionAccount', 'Create an account'),
+            'account' => AccountChoice::singleton()->isChoice()
+                ? _t('SilverShop\\Storefront.CheckoutSectionAccountOptional', 'Account (optional)')
+                : _t('SilverShop\\Storefront.CheckoutSectionAccount', 'Create an account'),
             'delivery' => _t('SilverShop\\Storefront.CheckoutSectionDelivery', 'Delivery address'),
             'shipping' => _t('SilverShop\\Storefront.CheckoutGroupDelivery', 'Delivery'),
             'billing' => _t('SilverShop\\Storefront.CheckoutSectionBilling', 'Billing address'),

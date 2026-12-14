@@ -20,9 +20,10 @@ use SilverStripe\i18n\i18n;
 use SilverStripe\ORM\FieldType\DBField;
 
 /**
- * The card form on core's payment page (`checkout/payment`, for a gateway that takes the card on the shop's own page):
- * the part's labels in every language, autofill, the expiry date as one group with a legend and a button that says
- * what it charges. omnipay's own labels are English or poorly translated ("Verstrijken").
+ * The card form on core's payment page (`checkout/payment`, for a gateway that takes the card on the shop's own page)
+ * and on the form to pay a placed order again: the part's labels in every language, autofill, the expiry date as one
+ * group with a legend and a button that says what it charges. omnipay's own labels are English or poorly translated
+ * ("Verstrijken").
  */
 class CardFields
 {
@@ -48,7 +49,10 @@ class CardFields
      */
     private const DUMMY_NOTICE = 'dummypaymentmessage';
 
-    public function apply(Form $form, ?Order $order): void
+    /**
+     * @param string|null $action the button that pays (default: the form's first)
+     */
+    public function apply(Form $form, ?Order $order, ?string $action = null): void
     {
         foreach ($form->Fields()->dataFields() as $field) {
             $key = $this->cardKey((string) $field->getName());
@@ -76,8 +80,8 @@ class CardFields
             );
         }
 
-        $action = $form->Actions()->first();
-        if ($action instanceof FormAction && $order instanceof Order) {
+        $button = $action === null ? $form->Actions()->first() : $form->Actions()->fieldByName($action);
+        if ($button instanceof FormAction && $order instanceof Order) {
             // The amount core charges: it recalculates a cart right before paying.
             if ($order->IsCart()) {
                 $order->calculate();
@@ -89,7 +93,7 @@ class CardFields
                 $order->TotalOutstanding(true)
             );
             $nice = strip_tags((string) ($amount->hasMethod('Nice') ? $amount->Nice() : $amount->forTemplate()));
-            $action->setTitle(_t(self::KEY . 'CheckoutPayAmount', 'Pay {amount}', ['amount' => $nice]));
+            $button->setTitle(_t(self::KEY . 'CheckoutPayAmount', 'Pay {amount}', ['amount' => $nice]));
         }
     }
 

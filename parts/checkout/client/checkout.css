@@ -197,6 +197,17 @@ a.silvershop-checkout-progress__link {
   }
 }
 
+/* The card fields when paying a placed order again: under a legend like that of the payment methods above them */
+.silvershop-checkout-form__fields .silvershop-checkout-card > legend {
+  float: left;
+  width: 100%;
+  margin-bottom: var(--silvershop-space-2);
+  padding: 0;
+  font-size: 1em;
+  font-weight: 600;
+  line-height: inherit;
+}
+
 /* The card form of the payment page: month and year of the expiry date side by side under one legend, the security
    code half width when there is room */
 .silvershop-checkout-form__fields .silvershop-checkout-card-expiry {
@@ -240,8 +251,9 @@ a.silvershop-checkout-progress__link {
 }
 
 .silvershop-checkout-form__errors:focus {
-  outline: 2px solid currentColor;
+  outline: 2px solid var(--silvershop-focus, currentColor);
   outline-offset: 2px;
+  box-shadow: 0 0 0 2px var(--silvershop-focus-halo, transparent);
 }
 
 .silvershop-checkout-form__errors-title {
@@ -332,8 +344,9 @@ a.silvershop-checkout-progress__link {
 }
 
 .silvershop-checkout-option:has(:focus-visible) {
-  outline: 2px solid currentColor;
+  outline: 2px solid var(--silvershop-focus, currentColor);
   outline-offset: 2px;
+  box-shadow: 0 0 0 2px var(--silvershop-focus-halo, transparent);
 }
 
 .silvershop-checkout-option__input {
@@ -412,8 +425,9 @@ a.silvershop-checkout-progress__link {
 }
 
 .silvershop-checkout-chips > li:has(:focus-visible) > label {
-  outline: 2px solid currentColor;
+  outline: 2px solid var(--silvershop-focus, currentColor);
   outline-offset: 2px;
+  box-shadow: 0 0 0 2px var(--silvershop-focus-halo, transparent);
 }
 
 /* Day first, then a time (silvershop-suite/delivery-scheduling): both as tiles */
@@ -439,8 +453,9 @@ a.silvershop-checkout-progress__link {
 }
 
 .silvershop-checkout-options [data-schedule-days] :is(input:focus-visible + label, button:focus-visible) {
-  outline: 2px solid currentColor;
+  outline: 2px solid var(--silvershop-focus, currentColor);
   outline-offset: 2px;
+  box-shadow: 0 0 0 2px var(--silvershop-focus-halo, transparent);
 }
 
 .silvershop-checkout-options [data-schedule-days] small {

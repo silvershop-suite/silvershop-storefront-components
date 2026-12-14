@@ -405,8 +405,9 @@
 }
 
 :is(.silvershop-product-brand__link, .silvershop-product-rating__link, .silvershop-product-points__link):focus-visible {
-  outline: 2px solid currentColor;
+  outline: 2px solid var(--silvershop-focus, currentColor);
   outline-offset: 2px;
+  box-shadow: 0 0 0 2px var(--silvershop-focus-halo, transparent);
 }
 
 /* Under the button: short lines with an icon, quieter than the form */
@@ -649,6 +650,7 @@
 /* Inside its own space: the unit is right beside it */
 .silvershop-product-quantity--measure .silvershop-ui-quantity__input:focus-visible {
   outline-offset: -2px;
+  box-shadow: none;
 }
 
 @media (scripting: none) {
@@ -897,8 +899,9 @@
 }
 
 .silvershop-product-bundle__link:focus-visible {
-  outline: 2px solid currentColor;
+  outline: 2px solid var(--silvershop-focus, currentColor);
   outline-offset: 2px;
+  box-shadow: 0 0 0 2px var(--silvershop-focus-halo, transparent);
 }
 
 .silvershop-product-bundle__price {

@@ -173,8 +173,9 @@
 }
 
 .silvershop-card__link:focus-visible::after {
-  outline: 2px solid currentColor;
+  outline: 2px solid var(--silvershop-focus, currentColor);
   outline-offset: 4px;
+  box-shadow: 0 0 0 4px var(--silvershop-focus-halo, transparent);
 }
 
 .silvershop-card__rating {

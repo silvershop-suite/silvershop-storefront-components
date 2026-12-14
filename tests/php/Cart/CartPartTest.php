@@ -87,6 +87,14 @@ class CartPartTest extends FunctionalTest
         $this->assertSame($first[1], $second[1]);
     }
 
+    public function testTheScriptCanSayWhyAQuantityIsNotTaken(): void
+    {
+        preg_match('/id="silvershop-cart-settings">([^<]*)</', (string) $this->get('mug')->getBody(), $settings);
+        $labels = json_decode(html_entity_decode($settings[1]), true, 512, JSON_THROW_ON_ERROR)['labels'];
+
+        $this->assertSame('Choose at least {minimum}. To take it out, use the Remove button.', $labels['minimum']);
+    }
+
     public function testStylesheetAndScriptCanBeTurnedOff(): void
     {
         Config::modify()->set(CartPart::class, 'css', false);

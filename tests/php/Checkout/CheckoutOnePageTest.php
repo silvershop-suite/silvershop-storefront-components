@@ -6,7 +6,9 @@ namespace SilverShop\StorefrontComponents\Tests\Checkout;
 
 use PHPUnit\Framework\Attributes\RequiresPhpExtension;
 use SilverShop\Cart\ShoppingCart;
+use SilverShop\Checkout\CheckoutConfig;
 use SilverShop\Model\Order;
+use SilverShop\Page\AccountPage;
 use SilverShop\Page\CartPage;
 use SilverShop\Page\CheckoutPage;
 use SilverShop\Page\Product;
@@ -15,6 +17,7 @@ use SilverStripe\Control\HTTPResponse;
 use SilverStripe\Core\Config\Config;
 use SilverStripe\Dev\FunctionalTest;
 use SilverStripe\Omnipay\Model\Payment;
+use SilverStripe\Security\Member;
 use SilverStripe\Security\SecurityToken;
 use SilverStripe\View\SSViewer;
 
@@ -102,6 +105,105 @@ class CheckoutOnePageTest extends FunctionalTest
         $this->assertSame('Cart', Order::get()->first()->Status);
     }
 
+    public function testTheAccountIsAChoiceWithTheContactEmail(): void
+    {
+        $this->logOut();
+        $body = $this->page();
+
+        $this->assertMatchesRegularExpression(
+            '#silvershop-checkout-section--account[^>]*>\s*<legend>Account \(optional\)</legend>#',
+            $body
+        );
+        $this->assertMatchesRegularExpression('/<input[^>]*name="SilverShopCreateAccount"/', $body);
+        $this->assertDoesNotMatchRegularExpression('/name="SilverShopCreateAccount"[^>]*checked/', $body);
+        $this->assertStringNotContainsString('Membership_Email', $body, 'no second email address');
+        // without script the password stays visible, and isn't required
+        $this->assertMatchesRegularExpression('/<input[^>]*type="password"[^>]*Membership_Password/', $body);
+        $this->assertDoesNotMatchRegularExpression('/<input[^>]*Membership_Password[^>]*required/', $body);
+    }
+
+    #[RequiresPhpExtension('bcmath')]
+    public function testWithoutTheBoxAPasswordIsIgnoredAndTheOrderIsAGuestOrder(): void
+    {
+        $this->logOut();
+        $response = $this->send($this->guest(), $this->password('Correct-Horse-Battery-9'));
+
+        $this->assertSame(302, $response->getStatusCode());
+        $order = Order::get()->filter('Email', 'ada@example.com')->first();
+        $this->assertNotSame('Cart', $order->Status, 'the order is placed');
+        $this->assertSame(0, (int) $order->MemberID);
+        $this->assertNull(Member::get()->filter('Email', 'ada@example.com')->first(), 'no account');
+    }
+
+    #[RequiresPhpExtension('bcmath')]
+    public function testWithTheBoxAndAPasswordTheAccountIsCreatedWithTheContactEmail(): void
+    {
+        // a signed-in customer's order links to the account page
+        $account = AccountPage::create(['Title' => 'Account', 'URLSegment' => 'account']);
+        $account->write();
+        $account->publishSingle();
+        $this->logOut();
+        $response = $this->send(
+            $this->guest() + ['SilverShopCreateAccount' => '1'],
+            $this->password('Correct-Horse-Battery-9')
+        );
+
+        $this->assertSame(302, $response->getStatusCode());
+        $member = Member::get()->filter('Email', 'ada@example.com')->first();
+        $this->assertNotNull($member, 'account created');
+        $this->assertSame('Ada', $member->FirstName);
+        $order = Order::get()->filter('Email', 'ada@example.com')->first();
+        $this->assertNotSame('Cart', $order->Status);
+        $this->assertSame((int) $member->ID, (int) $order->MemberID);
+    }
+
+    public function testWithTheBoxAndNoPasswordThePasswordIsAskedFor(): void
+    {
+        $this->logOut();
+        $this->send($this->guest() + ['SilverShopCreateAccount' => '1'], $this->password(''));
+
+        $body = $this->page();
+        $this->assertStringContainsString('Please check the following:', $body);
+        $this->assertMatchesRegularExpression(
+            '/data-silvershop-checkout-error="[^"]*Membership_Password"[^>]*>Choose a password to create the/',
+            $body
+        );
+        $this->assertMatchesRegularExpression('/name="SilverShopCreateAccount"[^>]*checked/', $body, 'as sent');
+        $this->assertSame('Cart', Order::get()->first()->Status);
+        $this->assertNull(Member::get()->filter('Email', 'ada@example.com')->first());
+    }
+
+    public function testAShopThatRequiresAnAccountKeepsCoresFields(): void
+    {
+        $this->logOut();
+        Config::modify()->set(CheckoutConfig::class, 'membership_required', true);
+        $body = $this->page();
+
+        $this->assertStringNotContainsString('SilverShopCreateAccount', $body);
+        $this->assertStringContainsString('<legend>Create an account</legend>', $body);
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private function guest(): array
+    {
+        return self::CONTACT + $this->address('ShippingAddress') + ['BillingSameAsShipping' => '1'];
+    }
+
+    /**
+     * Core's password and confirmation, as the browser sends them.
+     *
+     * @return array<string, array<string, string>>
+     */
+    private function password(string $password): array
+    {
+        return ['SilverShop-Checkout-Component-Membership_Password' => [
+            '_Password' => $password,
+            '_ConfirmPassword' => $password,
+        ]];
+    }
+
     /**
      * @return array<string, string>
      */
@@ -126,8 +228,9 @@ class CheckoutOnePageTest extends FunctionalTest
 
     /**
      * @param array<string, string> $values field name, or the end of a namespaced one => value
+     * @param array<string, mixed> $extra sent as they are
      */
-    private function send(array $values): HTTPResponse
+    private function send(array $values, array $extra = []): HTTPResponse
     {
         $body = $this->page();
         $this->assertSame(1, preg_match('/<form[^>]*action="([^"]+)"/', $body, $form));
@@ -143,6 +246,6 @@ class CheckoutOnePageTest extends FunctionalTest
             }
         }
 
-        return $this->post(html_entity_decode($form[1]), $data);
+        return $this->post(html_entity_decode($form[1]), $extra + $data);
     }
 }

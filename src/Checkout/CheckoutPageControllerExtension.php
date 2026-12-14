@@ -11,6 +11,7 @@ use SilverShop\Model\Order;
 use SilverShop\ORM\FieldType\ShopCurrency;
 use SilverShop\Page\CartPage;
 use SilverShop\Page\CheckoutPageController;
+use SilverShop\Shipping\Model\ShippingMethod;
 use SilverShop\StorefrontComponents\Order\OrderDetails;
 use SilverStripe\Control\HTTPRequest;
 use SilverStripe\Control\HTTPResponse;
@@ -28,6 +29,7 @@ use SilverStripe\Omnipay\GatewayInfo;
 use SilverStripe\ORM\DataObject;
 use SilverStripe\ORM\FieldType\DBField;
 use SilverStripe\ORM\FieldType\DBHTMLText;
+use SilverStripe\Security\SecurityToken;
 use SilverStripe\SiteConfig\SiteConfig;
 use SilverStripe\View\Requirements;
 
@@ -41,7 +43,7 @@ class CheckoutPageControllerExtension extends Extension
 {
     private const MODULE = 'silvershop-suite/storefront-components:';
 
-    private static array $allowed_actions = ['silvershopdelivery'];
+    private static array $allowed_actions = ['silvershopdelivery', 'silvershopshipping'];
 
     /**
      * Hidden field on the form that places the order: the order as the customer saw it.
@@ -49,6 +51,11 @@ class CheckoutPageControllerExtension extends Extension
     public const SEEN_FIELD = 'SilverShopCheckoutSeen';
 
     private const CHANGED_SESSION = 'SilverShop.CheckoutChanged';
+
+    /**
+     * The order whose shipping method was saved by the script in the delivery step, without "Continue" yet.
+     */
+    private const SHIPPING_SESSION = 'SilverShop.CheckoutShippingUnconfirmed';
 
     /**
      * The notice of this request, once read (reading clears it from the session).
@@ -223,8 +230,12 @@ class CheckoutPageControllerExtension extends Extension
             $rows->push($this->row($label, $contact, 'contactdetails'));
         }
 
+        // Picked up in the store (silvershop-suite/click-and-collect): the address is not where it goes, so it is shown
+        // as the billing address, as on the page after ordering.
+        $isPickup = $details->isPickup($order);
         $shipping = $order->ShippingAddress();
-        if ($shipping->exists()) {
+        $isSame = $details->hasSameAddress($order);
+        if ($shipping->exists() && !$isPickup) {
             $rows->push($this->row(
                 _t('SilverShop\\Storefront.CheckoutReviewDelivery', 'Delivery address'),
                 $details->address($shipping),
@@ -233,24 +244,33 @@ class CheckoutPageControllerExtension extends Extension
         }
         $billing = $order->BillingAddress();
         if ($billing->exists()) {
-            $lines = $details->hasSameAddress($order)
-                ? [_t('SilverShop\\Storefront.CheckoutReviewSameAddress', 'Same as the delivery address')]
-                : $details->address($billing);
+            $lines = match (true) {
+                $isSame && $isPickup => $details->address($shipping),
+                $isSame => [_t('SilverShop\\Storefront.CheckoutReviewSameAddress', 'Same as the delivery address')],
+                default => $details->address($billing),
+            };
             $rows->push($this->row(
                 _t('SilverShop\\Storefront.CheckoutReviewBilling', 'Billing address'),
                 $lines,
-                'billingaddress'
+                // Typed in the address step when it is the same address.
+                $isSame && $isPickup ? 'shippingaddress' : 'billingaddress'
             ));
         }
 
         $method = $order->hasMethod('ShippingMethod') ? $order->ShippingMethod() : null;
         if ($method && $method->exists()) {
-            // The chosen date and time goes with the method.
-            $rows->push($this->row(
+            // The chosen date and time goes with the method, and the store or parcel point to collect from.
+            $row = $this->row(
                 _t('SilverShop\\Storefront.CheckoutReviewShipping', 'Delivery'),
                 array_values(array_filter([(string) $method->Name, $details->moment($order)])),
                 'shippingmethod'
-            ));
+            );
+            $store = $details->deliveryPlace($order);
+            $value = $row->getField('Value');
+            if ($store !== '' && $value instanceof DBHTMLText) {
+                $row->setField('Value', DBField::create_field('HTMLFragment', $value->getValue() . '<br>' . $store));
+            }
+            $rows->push($row);
         }
 
         $gift = $details->gift($order);
@@ -378,6 +398,41 @@ class CheckoutPageControllerExtension extends Extension
         $form->Fields()->push(HiddenField::create(self::SEEN_FIELD, '', $this->fingerprint($order)));
     }
 
+    /**
+     * The address step after the contact step: the name in the address starts as the name just given, instead of
+     * asking it again. The customer can still change it (a parcel for someone else).
+     */
+    protected function updateShippingAddressForm(Form $form): void
+    {
+        $this->nameFromContact($form);
+    }
+
+    protected function updateBillingAddressForm(Form $form): void
+    {
+        $this->nameFromContact($form);
+    }
+
+    private function nameFromContact(Form $form): void
+    {
+        $order = ShoppingCart::curr();
+        if (!CheckoutPart::isEnabled() || !$order instanceof Order) {
+            return;
+        }
+        foreach (['FirstName', 'Surname'] as $name) {
+            $value = trim((string) $order->getField($name));
+            if ($value === '') {
+                continue;
+            }
+            foreach ($form->Fields()->dataFields() as $field) {
+                // Only an empty field: a saved address, the customer's own input or a refused form keep theirs.
+                $isEmpty = trim((string) $field->dataValue()) === '';
+                if ($isEmpty && str_ends_with((string) $field->getName(), '_' . $name)) {
+                    $field->setValue($value);
+                }
+            }
+        }
+    }
+
     protected function updatePaymentMethodForm(Form $form): void
     {
         $this->optionCards($form);
@@ -386,6 +441,91 @@ class CheckoutPageControllerExtension extends Extension
     protected function updateShippingMethodForm(Form $form): void
     {
         $this->optionCards($form);
+        if (CheckoutPart::isEnabled()) {
+            // With script, the summary beside the step follows the chosen method ({@see silvershopshipping()}).
+            $form->setAttribute('data-silvershop-checkout-delivery', $this->getOwner()->Link('silvershopshipping'));
+            $form->setAttribute('data-silvershop-checkout-delivery-method', 'ShippingMethodID');
+        }
+    }
+
+    /**
+     * For the script in the delivery step of the stepped checkout: saves the shipping method chosen (one offered for
+     * the order's address) and answers with the order summary as JSON, so the shipping cost and total beside the step
+     * are right before "Continue". Until "Continue" the step counts as unfinished: what goes with the method (a
+     * delivery time, gift options) is only saved there. Without script the summary follows after "Continue".
+     */
+    public function silvershopshipping(HTTPRequest $request): HTTPResponse
+    {
+        HTTPCacheControlMiddleware::singleton()->disableCache(true);
+        $owner = $this->getOwner();
+        $response = HTTPResponse::create()->addHeader('Content-Type', 'application/json; charset=utf-8');
+        $order = ShoppingCart::curr();
+        $id = $request->postVar('ShippingMethodID');
+        $isValid = CheckoutPart::isEnabled() && $request->isPOST() && $order instanceof Order && is_numeric($id)
+            && $order->hasMethod('getShippingEstimates') && SecurityToken::inst()->checkRequest($request);
+        $method = $isValid ? $order->getShippingEstimates()->find('ID', (int) $id) : null;
+        if (!$method instanceof ShippingMethod || !$order->hasMethod('setShippingMethod')) {
+            return $response->setStatusCode(400)->setBody('{}');
+        }
+        try {
+            $saved = $order->setShippingMethod($method) !== false;
+        } catch (\Exception) {
+            $saved = false;
+        }
+        if ($saved) {
+            $order->calculate();
+            $order->write();
+            $request->getSession()->set(self::SHIPPING_SESSION, (int) $order->ID);
+        }
+        /** @var ShopCurrency $total */
+        $total = DBField::create_field(ShopCurrency::class, $order->getField('Total'));
+
+        return $response->setBody((string) json_encode([
+            'summary' => (string) $owner->renderWith('SilverShop/Storefront/Checkout/CheckoutSummary'),
+            'message' => _t(
+                'SilverShop\\Storefront.CheckoutSummaryUpdated',
+                'Order summary updated. Total: {total}',
+                ['total' => $total->Nice()]
+            ),
+        ], JSON_THROW_ON_ERROR));
+    }
+
+    /**
+     * "Continue" in the delivery step: the method and what goes with it are saved.
+     */
+    protected function onSetShippingMethod(): void
+    {
+        $this->getOwner()->getRequest()->getSession()->clear(self::SHIPPING_SESSION);
+    }
+
+    /**
+     * A method the script saved without "Continue" leaves the delivery step unfinished: a later step (or the progress
+     * link to it) goes there first, so the delivery time and gift options are saved for that method too.
+     *
+     * @param array<string, mixed> $steps
+     */
+    protected function updateFirstIncompleteCheckoutStep(
+        ArrayData $result,
+        ?Order $order = null,
+        array $steps = []
+    ): void {
+        $session = $this->getOwner()->getRequest()->getSession();
+        $pending = (int) $session->get(self::SHIPPING_SESSION);
+        if (!CheckoutPart::isEnabled() || $pending === 0 || !$order instanceof Order) {
+            return;
+        }
+        if ($pending !== (int) $order->ID) {
+            $session->clear(self::SHIPPING_SESSION);
+
+            return;
+        }
+        $names = array_keys($steps);
+        $shipping = array_search('shippingmethod', $names, true);
+        $step = (string) $result->getField('Step');
+        $current = $step === '' ? false : array_search($step, $names, true);
+        if ($shipping !== false && ($current === false || $current > $shipping)) {
+            $result->setField('Step', 'shippingmethod');
+        }
     }
 
     /**
@@ -583,6 +723,11 @@ class CheckoutPageControllerExtension extends Extension
     private function repeatedSubmit(string $action): ?HTTPResponse
     {
         if (!str_ends_with($action, 'Form') || ShoppingCart::curr() instanceof Order) {
+            return null;
+        }
+        // Paying again for a placed order (or cancelling it) has no cart by nature: let core's form handle it.
+        $placed = array_map('strtolower', (array) CheckoutPart::config()->get('placed_order_forms'));
+        if (in_array(strtolower($action), $placed, true)) {
             return null;
         }
         $owner = $this->getOwner();

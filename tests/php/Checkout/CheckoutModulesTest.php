@@ -17,6 +17,8 @@ use SilverStripe\Forms\CompositeField;
 use SilverStripe\Forms\FieldList;
 use SilverStripe\Forms\Form;
 use SilverStripe\Forms\FormField;
+use SilverStripe\Forms\HiddenField;
+use SilverStripe\Forms\LiteralField;
 use SilverStripe\Forms\OptionsetField;
 use SilverStripe\Forms\TextareaField;
 use SilverStripe\Forms\TextField;
@@ -117,6 +119,39 @@ class CheckoutModulesTest extends SapphireTest
             'with the business block the company name is asked once'
         );
         $this->assertNotNull($form->Fields()->dataFieldByName('SilverShop-Checkout-Component-ShippingAddress_Address'));
+    }
+
+    public function testTheCarriersDeliveryOptionsComeRightUnderTheMethod(): void
+    {
+        $myParcel = 'SilverShop-ShippingMyParcel-Checkout-MyParcelDeliveryOptions_';
+        $form = $this->form(
+            TextField::create('SilverShop-Checkout-Component-CustomerDetails_Email', 'Email'),
+            OptionsetField::create(
+                'SilverShop-DeliveryScheduling-Checkout-DeliveryScheduleCheckoutComponent_DeliveryScheduleSlot',
+                'Time',
+                ['asap' => 'As soon as possible']
+            ),
+            LiteralField::create($myParcel . 'MyParcelDeliveryOptionsMount', '<div id="myparcel"></div>'),
+            HiddenField::create($myParcel . 'MyParcelDeliveryOptions'),
+            OptionsetField::create(
+                'SilverShop-StorefrontComponents-Checkout-ShippingMethodComponent_ShippingMethodID',
+                'Shipping',
+                [1 => 'Post']
+            )
+        );
+        CheckoutSections::singleton()->apply($form);
+
+        $this->assertNull($form->Fields()->fieldByName('CheckoutSection_extra'), 'not under "Additional details"');
+        $names = [];
+        foreach ($form->Fields()->fieldByName('CheckoutSection_shipping')->getChildren() as $field) {
+            $names[] = $field->getName();
+        }
+        $this->assertSame([
+            'SilverShop-StorefrontComponents-Checkout-ShippingMethodComponent_ShippingMethodID',
+            $myParcel . 'MyParcelDeliveryOptionsMount',
+            $myParcel . 'MyParcelDeliveryOptions',
+            'SilverShop-DeliveryScheduling-Checkout-DeliveryScheduleCheckoutComponent_DeliveryScheduleSlot',
+        ], $names);
     }
 
     public function testTheReminderBoxIsAskedWithTheContactDetails(): void

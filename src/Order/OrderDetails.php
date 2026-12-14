@@ -7,9 +7,12 @@ namespace SilverShop\StorefrontComponents\Order;
 use SilverShop\Model\Address;
 use SilverShop\Model\Order;
 use SilverShop\ORM\FieldType\ShopCurrency;
+use SilverStripe\Core\Config\Configurable;
 use SilverStripe\Core\Convert;
+use SilverStripe\Core\Extension;
 use SilverStripe\Core\Injector\Injectable;
 use SilverStripe\Model\ModelData;
+use SilverStripe\ORM\DataObject;
 use SilverStripe\ORM\FieldType\DBField;
 use SilverStripe\ORM\FieldType\DBHTMLText;
 
@@ -20,7 +23,19 @@ use SilverStripe\ORM\FieldType\DBHTMLText;
  */
 class OrderDetails
 {
+    use Configurable;
     use Injectable;
+
+    /**
+     * The order extension of silvershop-suite/click-and-collect: the order is picked up in a store of the shop.
+     */
+    private static string $store_pickup_extension = 'SilverShop\\ClickAndCollect\\Extension\\OrderPickupExtension';
+
+    /**
+     * The order extension of silvershop-suite/shipping-myparcel: the carrier's delivery options, among them a parcel
+     * point to collect from.
+     */
+    private static string $parcel_point_extension = 'SilverShop\\ShippingMyParcel\\Extension\\MyParcelOrderExtension';
 
     /**
      * Name, company, email, phone and VAT number.
@@ -100,7 +115,9 @@ class OrderDetails
      */
     public function moment(Order $order): string
     {
-        $moment = $order->hasMethod('SelectedWindowSummary') ? trim((string) $order->SelectedWindowSummary()) : '';
+        $moment = $order->hasMethod('SelectedWindowSummary') && $this->asksMoment($order)
+            ? trim((string) $order->SelectedWindowSummary())
+            : '';
 
         // "09:00–12:00" stays on one line.
         return str_replace('–', "\u{2060}–\u{2060}", $moment);
@@ -111,7 +128,19 @@ class OrderDetails
      */
     public function isAsap(Order $order): bool
     {
-        return $order->hasMethod('IsAsapDelivery') && (bool) $order->IsAsapDelivery();
+        return $order->hasMethod('IsAsapDelivery') && (bool) $order->IsAsapDelivery() && $this->asksMoment($order);
+    }
+
+    /**
+     * Whether the chosen shipping method lets the customer choose a moment: delivery-scheduling's per-method
+     * `ScheduleChoice` "none" (a carrier that plans its own delivery) leaves a moment saved for another method out.
+     */
+    private function asksMoment(Order $order): bool
+    {
+        $method = $this->shippingMethod($order);
+
+        return !$method instanceof DataObject || !$method->hasField('ScheduleChoice')
+            || (string) $method->getField('ScheduleChoice') !== 'none';
     }
 
     /**
@@ -123,13 +152,64 @@ class OrderDetails
     }
 
     /**
-     * The store's name and address, as safe HTML, when the order is picked up.
+     * The store's name and address, as safe HTML, when the order is picked up in a store (click-and-collect). Asked
+     * of that module's own extension: shipping-myparcel adds a method of the same name for its parcel point.
      */
     public function pickupStore(Order $order): string
     {
-        return $this->isPickup($order) && $order->hasMethod('PickupLocationSummary')
-            ? trim((string) $order->PickupLocationSummary())
-            : '';
+        if (!$this->isPickup($order)) {
+            return '';
+        }
+
+        $extension = (string) static::config()->get('store_pickup_extension');
+
+        return $this->askExtension($order, $extension, 'PickupLocationSummary');
+    }
+
+    /**
+     * The carrier's parcel point the customer collects from (shipping-myparcel), as safe HTML: only with a shipping
+     * method that sends the order, never next to a pickup in the shop's own store (a point chosen before the
+     * customer switched to that pickup). shipping-myparcel itself clears its choice for a method it doesn't serve.
+     */
+    public function parcelPoint(Order $order): string
+    {
+        $isSent = $this->shippingMethod($order) instanceof DataObject && !$this->isPickup($order);
+        if (!$isSent || !$order->hasMethod('IsMyParcelPickup') || !$order->IsMyParcelPickup()) {
+            return '';
+        }
+
+        $extension = (string) static::config()->get('parcel_point_extension');
+
+        return $this->askExtension($order, $extension, 'pickupLocationSummary');
+    }
+
+    /**
+     * Where the order goes after the method: the store (pickup) or the parcel point, as safe HTML.
+     */
+    public function deliveryPlace(Order $order): string
+    {
+        return $this->pickupStore($order) ?: $this->parcelPoint($order);
+    }
+
+    /**
+     * A method of one module's extension on the order, called on that extension even when another module adds a
+     * method with the same name (PHP method names ignore case). Without that extension: the order's own method of
+     * that name, if any.
+     */
+    private function askExtension(Order $order, string $extension, string $method): string
+    {
+        $instance = $extension !== '' && $order->hasExtension($extension)
+            ? $order->getExtensionInstance($extension)
+            : null;
+        if (!$instance instanceof Extension || !method_exists($instance, $method)) {
+            return $order->hasMethod($method) ? trim((string) $order->$method()) : '';
+        }
+        $instance->setOwner($order);
+        try {
+            return trim((string) $instance->$method());
+        } finally {
+            $instance->clearOwner();
+        }
     }
 
     /**

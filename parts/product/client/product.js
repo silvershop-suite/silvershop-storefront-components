@@ -138,10 +138,15 @@ function setUpZoom(product, photos) {
   const steps = [...dialog.querySelectorAll('[data-silvershop-product-zoom-step]')];
   const videos = new Map();
   let last = 0;
+  // Where a step (button or arrow key) goes while the strip is still sliding there: the photo that counts, also when
+  // the view is closed or stepped again before it arrives.
+  let target = null;
 
   const mark = () => {
     if (!dialog.open) return;
-    last = strip.current();
+    const current = strip.current();
+    if (current === target) target = null;
+    last = target ?? current;
     // Out of view it doesn't play on.
     videos.forEach((video, index) => { if (index !== last) video.stop(); });
     steps.forEach((button) => {
@@ -167,7 +172,16 @@ function setUpZoom(product, photos) {
       return item;
     }));
   };
-  const step = (direction) => strip.show(strip.current() + direction);
+  const step = (direction) => {
+    target = Math.max(0, Math.min((target ?? strip.current()) + direction, links.length - 1));
+    strip.show(target);
+    mark();
+  };
+  // The visitor swipes or scrolls: the strip itself says where it is again.
+  const release = () => {
+    target = null;
+    mark();
+  };
 
   links.forEach((link, index) => {
     link.addEventListener('click', (event) => {
@@ -176,6 +190,7 @@ function setUpZoom(product, photos) {
       if (!strip.element.children.length) fill();
       dialog.showModal();
       dialog.querySelector('[data-silvershop-product-zoom-close]').focus();
+      target = null;
       strip.show(index, 'instant');
       mark();
       // The click was on the video, which says where it comes from.
@@ -183,6 +198,8 @@ function setUpZoom(product, photos) {
     });
   });
   strip.element.addEventListener('scroll', mark, { passive: true });
+  strip.element.addEventListener('scrollend', release);
+  ['pointerdown', 'wheel'].forEach((type) => strip.element.addEventListener(type, release, { passive: true }));
   dialog.addEventListener('click', (event) => {
     const button = event.target.closest('[data-silvershop-product-zoom-step]');
     if (button) step(Number(button.dataset.silvershopProductZoomStep));
@@ -194,8 +211,9 @@ function setUpZoom(product, photos) {
     event.preventDefault();
     step(direction);
   });
-  // Back on the page at the photo that was last in view; a closed dialog has no size to measure.
+  // Back on the page at the photo that was last in view (or being slid to); a closed dialog has no size to measure.
   dialog.addEventListener('close', () => {
+    target = null;
     videos.forEach((video) => video.stop());
     photos.show(last, 'instant');
     links[last].focus({ preventScroll: true });

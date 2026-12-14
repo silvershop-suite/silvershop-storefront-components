@@ -8,3 +8,7 @@ Only:
 SilverShop\Page\CheckoutPageController:
   extensions:
     - SilverShop\StorefrontComponents\Confirmation\ConfirmationControllerExtension
+# Paying a placed order again on that page: the card fields as in the checkout, the same when the form is sent.
+SilverShop\Forms\OrderActionsForm:
+  extensions:
+    - SilverShop\StorefrontComponents\Confirmation\RetryFormExtension

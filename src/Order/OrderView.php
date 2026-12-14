@@ -157,7 +157,7 @@ abstract class OrderView extends ModelData
         $lines[] = $moment !== '' ? $moment : trim((string) $method?->Description);
         $html = $details->html(array_values(array_filter($lines)));
 
-        $store = $details->pickupStore($this->order);
+        $store = $details->deliveryPlace($this->order);
         if ($store !== '') {
             $html->setValue($html->getValue() . '<br>' . $store);
         }

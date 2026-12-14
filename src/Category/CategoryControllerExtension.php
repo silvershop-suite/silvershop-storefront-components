@@ -76,6 +76,53 @@ class CategoryControllerExtension extends Extension
     }
 
     /**
+     * The page's title in the site's templates (`$Title`, often in the `<title>` tag): from page 2 on it says which
+     * page, so the browser tab, history and search results tell the pages apart. The heading on the page stays the
+     * category's own title ({@see self::SilverShopCategory()}'s Heading). Page 1 is the category's title as it is.
+     */
+    public function Title(): string
+    {
+        $owner = $this->getOwner();
+        $title = (string) $owner->data()->getTitle();
+
+        return CategoryPart::isEnabled() ? $this->paged($title) : $title;
+    }
+
+    /**
+     * The same for a site whose templates use `$MetaTitle` (a module that adds one to pages): null when the category
+     * has none, so such templates fall back to the title.
+     */
+    public function MetaTitle(): ?string
+    {
+        $record = $this->getOwner()->data();
+        $own = $record->hasField('MetaTitle') ? trim((string) $record->getField('MetaTitle')) : '';
+        if (!CategoryPart::isEnabled()) {
+            return $own === '' ? null : $own;
+        }
+        $page = $this->pageNumber();
+
+        return $own === '' && $page < 2 ? null : $this->paged($own === '' ? (string) $record->getTitle() : $own);
+    }
+
+    private function paged(string $title): string
+    {
+        $page = $this->pageNumber();
+
+        return $page < 2 ? $title : _t(
+            'SilverShop\\Storefront.CategoryPageTitle',
+            '{title} – page {page}',
+            ['title' => $title, 'page' => $page]
+        );
+    }
+
+    private function pageNumber(): int
+    {
+        $list = $this->getOwner()->Products();
+
+        return $list instanceof PaginatedList ? (int) $list->CurrentPage() : 1;
+    }
+
+    /**
      * What the page shows, asked once: Products (this page's), Total, Subcategories, ParentCategory, SortOptions and
      * SortFields, Pages with PreviousLink and NextLink, and FirstPageLink.
      */
@@ -98,6 +145,8 @@ class CategoryControllerExtension extends Extension
         $parent = $owner->data()->Parent();
 
         return ArrayData::create([
+            // The category's own title, also on page 2 and later (the page's Title says which page).
+            'Heading' => (string) $owner->data()->getTitle(),
             // With what their cards need, asked once for all of them.
             'Products' => CardList::of($list),
             'Total' => $list->getTotalItems(),

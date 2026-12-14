@@ -209,6 +209,14 @@
   gap: var(--silvershop-space-2) var(--silvershop-space-4);
 }
 
+/* Why a typed quantity wasn't taken: under the quantity, on a line of its own */
+.silvershop-cart-line__note {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--silvershop-bad-text);
+  font-size: var(--silvershop-text-small);
+}
+
 /* In em, so large text stacks a line in time */
 @container silvershop-cart-lines (max-width: 17em) {
   .silvershop-cart-line {
@@ -281,8 +289,9 @@
 }
 
 .silvershop-cart-coupon__title:focus-visible {
-  outline: 2px solid currentColor;
+  outline: 2px solid var(--silvershop-focus, currentColor);
   outline-offset: 2px;
+  box-shadow: 0 0 0 2px var(--silvershop-focus-halo, transparent);
 }
 
 .silvershop-cart-coupon__row {

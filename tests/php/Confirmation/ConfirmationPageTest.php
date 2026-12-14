@@ -15,16 +15,24 @@ use SilverShop\Page\CheckoutPage;
 use SilverShop\Page\CheckoutPageController;
 use SilverShop\Page\Product;
 use SilverShop\Shipping\Model\ShippingMethod;
+use SilverShop\OrderConfirmation\Email\PaymentText;
+use SilverShop\StorefrontComponents\Checkout\CheckoutPart;
 use SilverShop\StorefrontComponents\Confirmation\ConfirmationPart;
 use SilverShop\StorefrontComponents\Tests\Checkout\Stub\OrderModulesStub;
+use SilverShop\StorefrontComponents\Order\OrderDetails;
 use SilverShop\StorefrontComponents\Tests\Confirmation\Stub\OrderFulfilmentStub;
+use SilverShop\StorefrontComponents\Tests\Confirmation\Stub\OrderParcelPointStub;
+use SilverShop\StorefrontComponents\Tests\Confirmation\Stub\ShippingMethodScheduleStub;
 use SilverShop\StorefrontComponents\View\ComponentsTemplateGlobals;
 use SilverStripe\Control\Director;
 use SilverStripe\Control\Email\Email;
 use SilverStripe\Core\Config\Config;
+use SilverStripe\Control\HTTPResponse;
 use SilverStripe\Dev\FunctionalTest;
+use SilverStripe\Omnipay\GatewayInfo;
 use SilverStripe\Omnipay\Model\Message\PaymentMessage;
 use SilverStripe\Omnipay\Model\Payment;
+use SilverStripe\ORM\DB;
 use SilverStripe\Security\SecurityToken;
 use SilverStripe\View\SSViewer;
 
@@ -39,7 +47,8 @@ class ConfirmationPageTest extends FunctionalTest
     protected static $disable_themes = false;
 
     protected static $required_extensions = [
-        Order::class => [OrderModulesStub::class, OrderFulfilmentStub::class],
+        Order::class => [OrderModulesStub::class, OrderFulfilmentStub::class, OrderParcelPointStub::class],
+        ShippingMethod::class => [ShippingMethodScheduleStub::class],
     ];
 
     private const PLACED = '2026-12-10 12:06:00';
@@ -51,6 +60,9 @@ class ConfirmationPageTest extends FunctionalTest
         SecurityToken::disable();
         ShoppingCart::singleton()->clear();
         Config::modify()->set(Payment::class, 'allowed_gateways', ['Manual']);
+        // the stubs stand in for click-and-collect and shipping-myparcel
+        Config::modify()->set(OrderDetails::class, 'store_pickup_extension', OrderFulfilmentStub::class);
+        Config::modify()->set(OrderDetails::class, 'parcel_point_extension', OrderParcelPointStub::class);
         SSViewer::set_themes([
             '$public',
             ConfirmationPart::THEME,
@@ -245,6 +257,45 @@ class ConfirmationPageTest extends FunctionalTest
         $this->assertStringContainsString('<dt>Billing address</dt><dd>Damrak 1<br>', $body);
     }
 
+    /**
+     * Three delivery modules write onto one order; each detail only shows with the method it belongs to.
+     */
+    public function testTheDeliveryDetailsAreThoseOfTheChosenMethod(): void
+    {
+        $order = $this->order('Authorized', [
+            'StubPickup' => true,
+            'StubParcelPoint' => true,
+            'StubMoment' => 'Saturday 19 December 2026',
+        ]);
+        $this->shipWith($order);
+
+        // picked up in the shop's store: the store and the day, not a parcel point chosen for another method
+        $body = $this->page($order->ConfirmationLink());
+        $this->assertStringContainsString(
+            'Saturday 19 December 2026<br><strong>The shop</strong><br>Kerkstraat 1',
+            $body
+        );
+        $this->assertStringNotContainsString('Parcel shop', $body);
+
+        // sent by a carrier to a parcel point: that point, not the store
+        $order->setField('StubPickup', false);
+        $order->write();
+        $body = $this->page($order->ConfirmationLink());
+        $this->assertStringContainsString('<strong>Parcel shop Spar</strong><br>Dorpsstraat 1', $body);
+        $this->assertStringNotContainsString('Kerkstraat', $body);
+
+        // a carrier that plans its own delivery: no day kept from another method
+        $method = $order->ShippingMethod();
+        $method->setField('ScheduleChoice', 'none');
+        $method->write();
+        $body = $this->page($order->ConfirmationLink());
+        $this->assertStringNotContainsString('Saturday 19 December 2026', $body);
+        $this->assertStringContainsString(
+            '<dt>Delivery</dt><dd>Post<br>1 to 2 working days<br><strong>Parcel shop',
+            $body
+        );
+    }
+
     public function testABusinessOrderAsAGiftWithAnotherBillingAddress(): void
     {
         $billing = Address::create([
@@ -388,6 +439,133 @@ class ConfirmationPageTest extends FunctionalTest
         $this->assertStringContainsString('The confirmation has been sent to ada@example.com.', $body);
     }
 
+    public function testTheCardFieldsAreThoseOfTheCheckoutsPaymentPage(): void
+    {
+        $this->payByCardHere();
+        $body = $this->page($this->order('Void', [], 'Dummy')->FailedLink());
+
+        $this->assertStringContainsString('<legend>Card details</legend>', $body);
+        $this->assertMatchesRegularExpression('/>\s*Name on card\s*</', $body);
+        $this->assertMatchesRegularExpression(
+            '/<input[^>]*name="number"[^>]*autocomplete="cc-number"[^>]*inputmode="numeric"[^>]*required="required"/',
+            $body
+        );
+        // the expiry date as one group with its legend, month and year both there
+        $this->assertMatchesRegularExpression(
+            '#<fieldset[^>]*silvershop-checkout-card-expiry[^>]*>\s*<legend[^>]*>Expiry date</legend>#',
+            $body
+        );
+        $this->assertMatchesRegularExpression(
+            '/<select[^>]*name="expiryMonth"[^>]*autocomplete="cc-exp-month"/',
+            $body
+        );
+        $this->assertMatchesRegularExpression('/<select[^>]*name="expiryYear"[^>]*autocomplete="cc-exp-year"/', $body);
+        $this->assertMatchesRegularExpression('/<input[^>]*name="cvv"[^>]*autocomplete="cc-csc"/', $body);
+        // core's empty start-date group and its script, which hid the expiry date, are gone
+        $this->assertStringNotContainsString('>Start<', $body);
+        $this->assertStringNotContainsString('order-actions-form.js', $body);
+        $this->assertMatchesRegularExpression(
+            '#<button[^>]*name="action_dopayment"[^>]*>Pay \$20\.00</button>#',
+            $body
+        );
+    }
+
+    public function testWithAnotherMethodTheCardFieldsAreNotRequiredBeforeOneIsChosen(): void
+    {
+        $this->payByCardHere();
+        // a second method that sends the customer to the provider's own page
+        Config::modify()->set(GatewayInfo::class, 'DummyOffsite', ['gateway_class' => 'Dummy', 'is_offsite' => true]);
+        Config::modify()->set(Payment::class, 'allowed_gateways', ['Dummy', 'DummyOffsite']);
+        $body = $this->page($this->order('Void', [], 'Dummy')->FailedLink());
+
+        $this->assertStringContainsString('name="number"', $body);
+        $this->assertStringNotContainsString('required="required"', $body, 'the script marks them for a card');
+        $this->assertStringContainsString('data-gateways=', $body);
+    }
+
+    public function testAnotherWayToPayIsNamedWhenCoreLeavesItOut(): void
+    {
+        $this->payByCardHere();
+        Config::modify()->set(Payment::class, 'allowed_gateways', ['Manual', 'Dummy']);
+        $order = $this->order('Void', [], 'Dummy');
+
+        $this->assertMatchesRegularExpression(
+            '/Would you rather pay by [^?<]+\? Contact us and mention the order number\./',
+            $this->page($order->FailedLink())
+        );
+
+        Config::modify()->set(Payment::class, 'allowed_gateways', ['Dummy']);
+        $this->assertStringNotContainsString('Would you rather pay', $this->page($order->FailedLink()));
+    }
+
+    /**
+     * The checkout part took the form to pay again for a checkout form sent twice (there is no cart after ordering) and
+     * sent the customer to the thank-you page without paying.
+     */
+    #[RequiresPhpExtension('bcmath')]
+    public function testPayingAgainWorksWithTheCheckoutPartOn(): void
+    {
+        $this->payByCardHere();
+        Config::modify()->set(CheckoutPart::class, 'enabled', true);
+        Config::modify()->set(Email::class, 'admin_email', 'shop@example.com');
+        $order = $this->order('Void', [], 'Dummy');
+        $this->becomeAnotherVisitor();
+
+        $response = $this->payAgain($order, '4111111111111111');
+        $this->assertSame(302, $response->getStatusCode());
+        $this->assertStringContainsString('/checkout/failed/' . $order->ID, (string) $response->getHeader('Location'));
+        $body = $this->page(Director::makeRelative((string) $response->getHeader('Location')));
+        $this->assertMatchesRegularExpression(
+            '#role="alert" tabindex="-1" data-silvershop-checkout-errors>Paying again did not work\.#',
+            $body
+        );
+        $this->assertStringNotContainsString('Failure', $body, "not the provider's own word");
+        $this->assertFalse(Order::get()->byID($order->ID)->IsPaid());
+
+        $response = $this->payAgain($order, '4242424242424242');
+        $location = (string) $response->getHeader('Location');
+        $this->assertStringContainsString('/checkout/complete/' . $order->ID, $location);
+        $this->assertStringContainsString('Thank you for your order', $this->page(Director::makeRelative($location)));
+        $this->assertTrue(Order::get()->byID($order->ID)->IsPaid());
+    }
+
+    public function testAMissingCardFieldIsShownAtTheField(): void
+    {
+        $this->payByCardHere();
+        Config::modify()->set(CheckoutPart::class, 'enabled', true);
+        $order = $this->order('Void', [], 'Dummy');
+
+        $response = $this->payAgain($order, '4242424242424242', ['cvv' => '']);
+        $this->assertSame(302, $response->getStatusCode());
+        $body = $this->page($order->FailedLink());
+        $this->assertStringContainsString('Please check the following:', $body);
+        $this->assertMatchesRegularExpression(
+            '/data-silvershop-checkout-error="[^"]*_cvv"[^>]*>[^<]*Security code/',
+            $body
+        );
+        $this->assertMatchesRegularExpression('/<input[^>]*name="cvv"[^>]*aria-invalid="true"/', $body);
+        $this->assertFalse(Order::get()->byID($order->ID)->IsPaid());
+    }
+
+    public function testAnInvoiceGetsTheShopsOwnPaymentInstructions(): void
+    {
+        if (!class_exists(PaymentText::class)) {
+            $this->markTestSkipped('silvershop-suite/order-confirmation 1.3 keeps the payment instructions');
+        }
+        $order = $this->order('Authorized');
+        // What is still to pay comes from the stored total, which the order of this test leaves at 0 (it is still the
+        // visitor's cart in the session, which recalculates it).
+        $this->becomeAnotherVisitor();
+        DB::prepared_query('UPDATE "SilverShop_Order" SET "Total" = 20 WHERE "ID" = ?', [$order->ID]);
+        $this->assertStringNotContainsString('Transfer', $this->page($order->ConfirmationLink()), 'none by default');
+
+        Config::modify()->set(PaymentText::class, 'texts', ['Manual' => 'Transfer {amount} to the bank.']);
+        $this->assertMatchesRegularExpression(
+            '#silvershop-confirmation-steps.*Transfer \$20\.00 to the bank\.#s',
+            $this->page($order->ConfirmationLink())
+        );
+    }
+
     public function testTheProvidersOwnMessageIsOnlyShownWhenTheShopWantsThat(): void
     {
         $order = $this->order('Void', [], 'Dummy');
@@ -506,6 +684,36 @@ class ConfirmationPageTest extends FunctionalTest
         ])->write();
 
         return Order::get()->byID($order->ID);
+    }
+
+    /**
+     * Dummy taking the card on the shop's own page, as a card gateway does there (omnipay counts it offsite otherwise).
+     */
+    private function payByCardHere(): void
+    {
+        Config::modify()->set(Payment::class, 'allowed_gateways', ['Dummy']);
+        Config::modify()->set(GatewayInfo::class, 'Dummy', ['is_offsite' => false]);
+    }
+
+    /**
+     * The form to pay again, sent with this test card (Dummy refuses a number ending in an odd digit).
+     *
+     * @param array<string, string> $change
+     */
+    private function payAgain(Order $order, string $number, array $change = []): HTTPResponse
+    {
+        preg_match('/<form[^>]*action="([^"]+)"/', $this->page($order->FailedLink()), $form);
+
+        return $this->post($form[1], array_merge([
+            'OrderID' => $order->ID,
+            'PaymentMethod' => 'Dummy',
+            'name' => 'Ada Lovelace',
+            'number' => $number,
+            'expiryMonth' => '12',
+            'expiryYear' => (string) ((int) date('Y') + 2),
+            'cvv' => '123',
+            'action_dopayment' => '1',
+        ], $change), ['Referer' => Director::absoluteURL($order->FailedLink())]);
     }
 
     private function becomeAnotherVisitor(): void

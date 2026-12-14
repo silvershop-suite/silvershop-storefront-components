@@ -8,12 +8,13 @@ use SilverShop\Checkout\OrderProcessor;
 use SilverShop\Forms\OrderActionsForm;
 use SilverShop\Model\Order;
 use SilverShop\Page\AccountPage;
-use SilverShop\StorefrontComponents\Order\OrderDetails;
+use SilverShop\StorefrontComponents\Form\FormErrors;
 use SilverShop\StorefrontComponents\Order\OrderView;
 use SilverStripe\Control\Controller;
 use SilverStripe\Forms\Form;
 use SilverStripe\Forms\OptionsetField;
 use SilverStripe\Model\List\ArrayList;
+use SilverStripe\Omnipay\GatewayInfo;
 use SilverStripe\Security\Security;
 
 /**
@@ -265,6 +266,29 @@ class ConfirmationView extends OrderView
         return Security::getCurrentUser() && AccountPage::get()->exists() ? (string) AccountPage::find_link() : '';
     }
 
+    /**
+     * Ways to pay that the shop has but this form leaves out: core only takes a new payment online here, not one that
+     * is settled later (an invoice, a bank transfer). Empty when there is nothing to pay again with online.
+     */
+    public function OtherWaysToPay(): string
+    {
+        if (!$this->CanRetry()) {
+            return '';
+        }
+        $titles = [];
+        foreach (array_keys(GatewayInfo::getSupportedGateways()) as $gateway) {
+            if (GatewayInfo::isManual((string) $gateway)) {
+                $titles[] = GatewayInfo::niceTitle((string) $gateway);
+            }
+        }
+
+        return $titles === [] ? '' : _t(
+            'SilverShop\\Storefront.ConfirmationOtherWays',
+            'Would you rather pay by {methods}? Contact us and mention the order number.',
+            ['methods' => implode(', ', array_unique($titles))]
+        );
+    }
+
     private function prepare(Form $form): Form
     {
         $fields = $form->Fields();
@@ -274,11 +298,14 @@ class ConfirmationView extends OrderView
             $method->setTemplate('SilverShop/Storefront/Checkout/OptionCards');
             $method->setFieldHolderTemplate('SilverShop/Storefront/Checkout/OptionCards_holder');
         }
-        $form->Actions()->fieldByName('action_dopayment')?->setTitle(_t(
-            'SilverShop\\Storefront.ConfirmationPay',
-            'Pay {amount}',
-            ['amount' => OrderDetails::singleton()->money((float) $this->order->TotalOutstanding(true))]
-        ));
+        // Sent back after paying again didn't work: core's message is the provider's own words ("Failure"), or none.
+        if (trim(strip_tags((string) $form->getMessage())) !== '' && $form->getMessageType() !== 'good') {
+            $form->setMessage(_t(
+                'SilverShop\\Storefront.ConfirmationRetryFailed',
+                'Paying again did not work. Please check the details or choose another payment method.'
+            ), 'bad');
+        }
+        FormErrors::showAtFields($form);
 
         return $form->setTemplate('SilverShop/Storefront/Confirmation/ConfirmationRetryForm');
     }

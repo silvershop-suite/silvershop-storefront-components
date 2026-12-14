@@ -177,15 +177,50 @@ function quantityUrl(input) {
   return url.toString();
 }
 
+/** The note under a quantity the cart didn't take. */
+function noteFor(input) {
+  return document.getElementById(`silvershop-cart-${input.dataset.silvershopCartKey}-note`);
+}
+
+function clearNote(input) {
+  const note = noteFor(input);
+  if (!note) return;
+  const ids = (input.getAttribute('aria-describedby') || '').split(/\s+/).filter((id) => id && id !== note.id);
+  if (ids.length) input.setAttribute('aria-describedby', ids.join(' '));
+  else input.removeAttribute('aria-describedby');
+  note.remove();
+}
+
+/** A quantity below the minimum (0, or nothing): back to what is in the cart, and say so at the line. */
+function refuse(input) {
+  input.value = input.defaultValue;
+  const minimum = Math.max(1, Number.parseInt(input.min, 10) || 1);
+  const text = (labels.minimum || '').replace('{minimum}', String(minimum));
+  if (!text) return;
+  let note = noteFor(input);
+  if (!note) {
+    note = document.createElement('p');
+    note.className = 'silvershop-cart-line__note';
+    note.id = `silvershop-cart-${input.dataset.silvershopCartKey}-note`;
+    (input.closest('.silvershop-ui-quantity') || input).after(note);
+    const ids = (input.getAttribute('aria-describedby') || '').split(/\s+/).filter(Boolean);
+    input.setAttribute('aria-describedby', [...ids, note.id].join(' '));
+  }
+  note.textContent = text;
+  announce(text);
+}
+
 function commit(input) {
   const value = Number.parseFloat(input.value);
   const minimum = Number.parseFloat(input.min) || 0;
   // An amount by measure ("1,5") is read by the server, which says what is wrong with it.
   const isMeasure = input.type === 'text';
   if (isMeasure ? !input.value.trim() : Number.isNaN(value) || value < minimum || value <= 0) {
-    input.value = input.defaultValue;
+    if (isMeasure) input.value = input.defaultValue;
+    else refuse(input);
     return;
   }
+  clearNote(input);
   const key = input.dataset.silvershopCartKey;
   window.clearTimeout(pending.get(key));
   pending.delete(key);
@@ -413,6 +448,10 @@ function onChange(event) {
   if (event.target instanceof HTMLInputElement && event.target.matches(QUANTITY)) commit(event.target);
 }
 
+function onInput(event) {
+  if (event.target instanceof HTMLInputElement && event.target.matches(QUANTITY)) clearNote(event.target);
+}
+
 function onKeydown(event) {
   if (event.key === 'Enter' && event.target instanceof HTMLInputElement && event.target.matches(QUANTITY)) {
     event.preventDefault();
@@ -441,6 +480,7 @@ function onSubmit(event) {
 if (settings) {
   document.addEventListener('click', onClick);
   document.addEventListener('change', onChange);
+  document.addEventListener('input', onInput);
   document.addEventListener('keydown', onKeydown);
   document.addEventListener('submit', onSubmit);
   // Back to a page kept by the browser: its cart may be old.

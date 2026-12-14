@@ -427,6 +427,8 @@ class OrderEmail extends OrderView
             return OrderRow::make('delivery', _t('SilverShop\\Storefront.CheckoutReviewShipping', 'Delivery'), 10, [
                 (string) $method?->Name,
                 $moment !== '' ? $moment : trim((string) $method?->Description),
+                // a carrier's parcel point to collect from (shipping-myparcel)
+                DBHTMLText::create()->setValue($details->parcelPoint($order))->Plain(),
             ]);
         }
         $store = DBHTMLText::create()->setValue($details->pickupStore($order))->Plain();
