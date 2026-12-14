@@ -52,7 +52,11 @@ class ProductAlertForm extends Form
 
     public function __construct(ProductController $page)
     {
-        $this->product = $page->data();
+        $product = $page->data();
+        if (!$product instanceof Product) {
+            throw new \InvalidArgumentException('The alert form needs a product page.');
+        }
+        $this->product = $product;
         $choices = ProductChoices::of($this->product);
         foreach ($choices->variations() as $row) {
             if ($row['isSoldOut']) {

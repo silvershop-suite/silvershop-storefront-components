@@ -6,6 +6,7 @@ namespace SilverShop\StorefrontComponents\Product;
 
 use SilverShop\Forms\AddProductForm;
 use SilverShop\Model\Variation\Variation;
+use SilverShop\Page\Product;
 use SilverShop\Page\ProductController;
 use SilverShop\StorefrontComponents\Card\ProductStatus;
 use SilverShop\StorefrontComponents\Card\Stock;
@@ -96,8 +97,9 @@ class ProductFormValidator extends RequiredFieldsValidator
     private function bundle(): ?ProductBundle
     {
         $controller = $this->getForm()->getController();
+        $product = $controller instanceof ProductController ? $controller->data() : null;
 
-        return $controller instanceof ProductController ? ProductBundle::of($controller->data()) : null;
+        return $product instanceof Product ? ProductBundle::of($product) : null;
     }
 
     /**

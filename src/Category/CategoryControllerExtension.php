@@ -186,7 +186,11 @@ class CategoryControllerExtension extends Extension
     private function subcategories(): ArrayList
     {
         $categories = ArrayList::create();
-        foreach ($this->getOwner()->data()->ChildCategories()->filter('ShowInMenus', true) as $category) {
+        $page = $this->getOwner()->data();
+        if (!$page instanceof ProductCategory) {
+            return $categories;
+        }
+        foreach ($page->ChildCategories()->filter('ShowInMenus', true) as $category) {
             if ($category->canView()) {
                 $categories->push($category);
             }
