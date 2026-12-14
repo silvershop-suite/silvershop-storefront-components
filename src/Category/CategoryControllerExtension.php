@@ -9,12 +9,14 @@ use SilverShop\ListSorter\ListSorterOption;
 use SilverShop\Page\Product;
 use SilverShop\Page\ProductCategory;
 use SilverShop\Page\ProductCategoryController;
+use SilverShop\StorefrontComponents\Card\CardList;
 use SilverShop\StorefrontComponents\Card\CardPart;
 use SilverStripe\Control\Controller;
 use SilverStripe\Core\Extension;
 use SilverStripe\Model\ArrayData;
 use SilverStripe\Model\List\ArrayList;
 use SilverStripe\Model\List\PaginatedList;
+use SilverStripe\ORM\DataObject;
 use SilverStripe\View\Requirements;
 
 /**
@@ -64,7 +66,7 @@ class CategoryControllerExtension extends Extension
 
         $options = [];
         foreach ((array) CategoryPart::config()->get('sort_options') as $name => $sort) {
-            if ($sort && !($name === 'name' && $this->isSortedByName())) {
+            if ($sort && !($name === 'name' && $this->isSortedByName()) && $this->canSort((string) $name, $sort)) {
                 $option = ListSorterOption::create($this->sortLabel($name), $sort);
                 $option->setID($name);
                 $options[] = $option;
@@ -96,7 +98,8 @@ class CategoryControllerExtension extends Extension
         $parent = $owner->data()->Parent();
 
         return ArrayData::create([
-            'Products' => ArrayList::create($list->toArray()),
+            // With what their cards need, asked once for all of them.
+            'Products' => CardList::of($list),
             'Total' => $list->getTotalItems(),
             'Subcategories' => $this->subcategories(),
             'ParentCategory' => $parent instanceof ProductCategory ? $parent : null,
@@ -136,6 +139,25 @@ class CategoryControllerExtension extends Extension
         return $options;
     }
 
+    /**
+     * Whether a product has what an order sorts by: "Best rated" needs the average that silvershop-suite/reviews keeps
+     * on the product, and reviews that are on.
+     *
+     * @param array<string, string> $sort
+     */
+    private function canSort(string $name, array $sort): bool
+    {
+        $schema = DataObject::getSchema();
+        foreach (array_keys($sort) as $field) {
+            if (!$schema->fieldSpec(Product::class, (string) $field)) {
+                return false;
+            }
+        }
+        $product = Product::singleton();
+
+        return $name !== 'rating' || !$product->hasMethod('ReviewsEnabled') || $product->ReviewsEnabled();
+    }
+
     private function isSortedByName(): bool
     {
         $sort = Product::config()->get('default_sort');
@@ -151,6 +173,7 @@ class CategoryControllerExtension extends Extension
             'newest' => _t('SilverShop\Storefront.SortNewest', 'Newest'),
             'price-asc' => _t('SilverShop\Storefront.SortPriceAsc', 'Price: low to high'),
             'price-desc' => _t('SilverShop\Storefront.SortPriceDesc', 'Price: high to low'),
+            'rating' => _t('SilverShop\Storefront.SortRating', 'Best rated'),
             default => _t(CategoryPart::class . '.Sort_' . $name, $name),
         };
     }

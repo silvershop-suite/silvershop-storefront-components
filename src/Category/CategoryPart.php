@@ -40,8 +40,10 @@ class CategoryPart implements TemplateGlobalProvider
 
     /**
      * The sort list, besides the shop's own order (`SilverShop\Page\Product.default_sort`), which always comes first:
-     * name in the address (`?sort=newest`) => what DataList::sort() takes. False or null leaves one out. A site's own
-     * option gets its label from the translation `SilverShop\StorefrontComponents\Category\CategoryPart.Sort_<name>`.
+     * name in the address (`?sort=newest`) => what DataList::sort() takes. False or null leaves one out, and so does a
+     * field that products don't have: "Best rated" is only there with silvershop-suite/reviews, which keeps the average
+     * on the product. A site's own option gets its label from the translation
+     * `SilverShop\StorefrontComponents\Category\CategoryPart.Sort_<name>`.
      *
      * @var array<string, array<string, string>|false|null>
      */
@@ -50,6 +52,7 @@ class CategoryPart implements TemplateGlobalProvider
         'newest' => ['Created' => 'DESC', 'ID' => 'DESC'],
         'price-asc' => ['BasePrice' => 'ASC', 'Title' => 'ASC', 'ID' => 'ASC'],
         'price-desc' => ['BasePrice' => 'DESC', 'Title' => 'ASC', 'ID' => 'ASC'],
+        'rating' => ['AverageRating' => 'DESC', 'Title' => 'ASC', 'ID' => 'ASC'],
     ];
 
     public static function isEnabled(): bool

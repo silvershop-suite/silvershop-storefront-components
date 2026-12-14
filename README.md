@@ -304,6 +304,23 @@ product cards and page numbers. Turn it on with a theme entry, like the cart:
   | Sold out (silvershop/stock) | "Sold out" on the image, no button |
   | Not for sale, not now, or without a price | No button |
 
+- With optional modules the card also has the brand above the title, the stars with the number of reviews, the price per
+  kilo or metre, the old price (when `show_old_price` is on), colour dots with their names for a screen reader, and at
+  most one badge on the image: the first of sold out, made to order, only a few left (`low_stock_threshold`) and sale.
+  "In-store pickup only" is a line under the price. `facts` says which is a badge, a line or nothing:
+
+  ```yaml
+  SilverShop\StorefrontComponents\Card\CardPart:
+    facts:
+      made-to-order: line   # under the price instead of on the image
+      sale: false           # no "Sale" badge
+      digital: line         # "Digital download" (silvershop-suite/downloads)
+  ```
+
+- What the cards of a list need from the database (photos, variations, sale prices, brands, numbers of reviews,
+  colours) is asked once for the whole list, not once per card. The stars come from the average that
+  silvershop-suite/reviews keeps on the product.
+
 - The first choice in the sort list is the shop's own order (`SilverShop\Page\Product.default_sort`). The names in the
   address (`?sort=price-asc`) are the same in every language. Another order starts at page 1 and keeps the other
   parameters.
@@ -315,7 +332,7 @@ product cards and page numbers. Turn it on with a theme entry, like the cart:
 |---|---|---|
 | `enabled` | `null` | `null`: follow the theme entry; `true` / `false` forces it |
 | `css`, `js` | `true` | Load the part's stylesheet / script |
-| `sort_options` | `name`, `newest`, `price-asc`, `price-desc` | Name in the address => sort order; `false` leaves one out |
+| `sort_options` | `name`, `newest`, `price-asc`, `price-desc`, `rating` | Name in the address => sort order; `false` leaves one out. An order on a field products don't have is left out: "Best rated" (`rating`) needs silvershop-suite/reviews |
 
 | Setting on `SilverShop\StorefrontComponents\Card\CardPart` | Default | |
 |---|---|---|
@@ -323,6 +340,8 @@ product cards and page numbers. Turn it on with a theme entry, like the cart:
 | `show_button` | `true` | "Add to cart" / "Choose options" on the card |
 | `plain_forms` | core's `AddProductForm` | Product forms with nothing to choose; a product with another form gets "Choose options" |
 | `choice_products` | gift vouchers | Product types that always need a choice |
+| `facts` | badges: sold out, made to order, low stock, sale; line: pickup only | `badge`, `line` or `false` per fact, see above |
+| `max_colours` | `5` | Colour dots on a card; "+2" for the rest |
 
 The card's photo has the product's photo shape (square by default, see [Photo shape](#photo-shape)).
 
@@ -333,6 +352,24 @@ image. The cards also work in your own templates, without the category part:
 ```ss
 <% include SilverShop/Storefront/Card/ProductGrid Products=$FeaturedProducts %>
 ```
+
+#### Cached cards (silvershop-suite/card-cache)
+
+The grid keeps its cards with card-cache when that is on and its template is this part's card:
+
+```yaml
+SilverShop\CardCache\ProductCardCacheExtension:
+  enabled: true
+  card_template: 'SilverShop/Storefront/Card/ProductCard'
+```
+
+- A kept card is built again when something it shows changes without an edit of the product: price, "From", old price,
+  badge, lines, button, brand, stars, colours and photo shape are in its fingerprint, with `CardPart::TEMPLATE_VERSION`.
+  A new version of this package that changes the card raises that version, so a site needs no `cache_version` bump for
+  it. Your own copy of the card template does need one.
+- A card is kept per currency when the visitor's differs from the shop's. Nothing about the visitor is in a card: the
+  security token in its add-to-cart address is filled in for each visitor.
+- The stylesheets are loaded by the grid, not by the card.
 
 ### Product page
 
@@ -574,17 +611,17 @@ Each part below appears only when its module is installed. Without the module th
 | Module | Adds |
 |---|---|
 | silvershop-suite/product-gallery | More photos and videos on the product page, also per variation |
-| silvershop-suite/colors | Colour swatches for colour variations, and the colours of a product |
-| silvershop-suite/brands | Brand on the product page, brand pages |
-| silvershop-suite/reviews | Reviews and star ratings on the product page and cards |
+| silvershop-suite/colors | Colour swatches for colour variations, and the colours of a product; colour dots on cards |
+| silvershop-suite/brands | Brand on the product page and cards, brand pages |
+| silvershop-suite/reviews | Reviews and star ratings on the product page and cards; "Best rated" in the sort list |
 | silvershop-suite/related-products | Related products and upsells |
 | silvershop-suite/product-bundles | What's in a bundle, its choices and the price with them; from 1.2 also what was chosen on cart, checkout and order lines |
 | silvershop-suite/decimal-quantity | Sold by the metre or kilo: price per unit and an amount with decimals, in the notation of the shop's prices (`ShopCurrency.decimal_delimiter`) from the product page to the order. "1,5" and "1.5" are both understood |
 | silvershop-suite/courses | The dates of a course as choices |
 | silvershop-suite/stock-alerts | "Notify me when it's back" for what is sold out |
 | silvershop-suite/food-information | Allergens, ingredients and nutrition on the product page |
-| silvershop-suite/shippability | Pickup-only notices on the product page and in the cart |
-| silvershop-suite/product-status | "Made to order" with the lead time on the product page |
+| silvershop-suite/shippability | Pickup-only notices on the product page, cards and in the cart |
+| silvershop-suite/product-status | "Made to order" with the lead time on the product page, as a badge on cards |
 | silvershop-suite/downloads | "Digital download" on the product page, the links in the confirmation email |
 | silvershop-suite/usp | The shop's own selling points on the product page |
 | silvershop-suite/personalisation | Fields on the product page, and their details on cart, side cart and checkout lines and in the confirmation email |
@@ -594,7 +631,9 @@ Each part below appears only when its module is installed. Without the module th
 | silvershop-suite/search | Search page with facets |
 | silvershop-suite/wishlist | Wishlist in the account and on the product page |
 | silvershop/comparison | Comparison page and tray |
-| silvershop/stock | "Sold out" on the product page and cards, "Only 3 left" on the product page |
+| silvershop/stock | "Sold out" and "Only 3 left" on the product page and cards |
+| silvershop/discounts | With its specific prices: "Sale" and the old price on the product page and cards |
+| silvershop-suite/card-cache | Product cards kept as HTML, see [Cached cards](#cached-cards-silvershop-suitecard-cache) |
 
 ## Customising
 

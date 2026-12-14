@@ -38,11 +38,11 @@
   }
 }
 
-/* Card: image, title, price and button share their rows with the cards beside it, so they line up */
+/* Card: image, title, price, details and button share their rows with the cards beside it, so they line up */
 .silvershop-card {
   position: relative;
   display: grid;
-  grid-row: span 4;
+  grid-row: span 5;
   grid-template-rows: subgrid;
   grid-template-columns: minmax(0, 1fr);
   margin: 0 0 var(--silvershop-card-row-gap, 0);
@@ -132,6 +132,14 @@
   padding-top: var(--silvershop-space-3);
 }
 
+.silvershop-card__brand {
+  margin: 0 0 var(--silvershop-space-1);
+  color: var(--silvershop-muted);
+  font-size: var(--silvershop-text-small);
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
 .silvershop-card__title {
   margin: 0;
   font-size: var(--silvershop-unit);
@@ -169,8 +177,37 @@
   outline-offset: 4px;
 }
 
+.silvershop-card__rating {
+  margin: var(--silvershop-space-1) 0 0;
+  font-size: var(--silvershop-text-small);
+}
+
 .silvershop-card__price {
   padding-top: var(--silvershop-space-1);
+}
+
+/* Colours and lines such as "In-store pickup only": small, under the price */
+.silvershop-card__details > * {
+  margin: var(--silvershop-space-1) 0 0;
+  font-size: var(--silvershop-text-small);
+  line-height: 1.35;
+}
+
+.silvershop-card__colours {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--silvershop-space-1);
+}
+
+.silvershop-card__colours > .silvershop-ui-swatch {
+  width: 1.15em;
+  height: 1.15em;
+}
+
+.silvershop-card__more-colours,
+.silvershop-card__line {
+  color: var(--silvershop-muted);
 }
 
 .silvershop-card__action {

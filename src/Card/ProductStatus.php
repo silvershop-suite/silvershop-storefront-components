@@ -83,19 +83,31 @@ final class ProductStatus
     }
 
     /**
+     * For a list: whether each is on sale, in one query for all products and one for all variations, instead of one
+     * each.
+     *
+     * @param list<Product|Variation> $buyables
+     */
+    public static function prime(array $buyables): void
+    {
+        self::findReduced($buyables);
+    }
+
+    /**
      * One of the facts above, or null: Type, Label (a few words, for a badge) and Text (the label with its details).
      */
     public function fact(string $type): ?ArrayData
     {
         if (!array_key_exists($type, $this->facts)) {
-            $isForSale = $this->canPurchase();
             $this->facts[$type] = match (true) {
                 $type === self::SOLD_OUT => $this->soldOut(),
-                $type === self::MADE_TO_ORDER && $isForSale => $this->madeToOrder(),
-                $type === self::LOW_STOCK && $isForSale => $this->lowStock(),
-                $type === self::SALE && $isForSale => $this->sale(),
-                $type === self::PICKUP_ONLY && ($isForSale || $this->isSoldOut()) => $this->pickupOnly(),
-                $type === self::DIGITAL && ($isForSale || $this->isSoldOut()) => $this->digital(),
+                $type === self::MADE_TO_ORDER && $this->canPurchase() => $this->madeToOrder(),
+                $type === self::LOW_STOCK && $this->canPurchase() => $this->lowStock(),
+                // On sale first: of many variations only those on sale are asked whether they can be bought.
+                $type === self::SALE && $this->isOnSale() && $this->canPurchase()
+                    => $this->describe(self::SALE, _t('SilverShop\Storefront.ProductSale', 'Sale')),
+                $type === self::PICKUP_ONLY && ($this->canPurchase() || $this->isSoldOut()) => $this->pickupOnly(),
+                $type === self::DIGITAL && ($this->canPurchase() || $this->isSoldOut()) => $this->digital(),
                 default => null,
             };
         }
@@ -325,17 +337,22 @@ final class ProductStatus
         );
     }
 
-    private function sale(): ?ArrayData
+    /**
+     * It has a lower price, or one of its variations that can be bought has.
+     */
+    private function isOnSale(): bool
     {
+        if ($this->variations() === []) {
+            return $this->isReduced();
+        }
         self::findReduced($this->variations());
-        $isOnSale = false;
         foreach ($this->variations() as $variation) {
-            $isOnSale = $isOnSale || self::of($variation)->fact(self::SALE);
+            if (self::of($variation)->fact(self::SALE)) {
+                return true;
+            }
         }
 
-        return $isOnSale || ($this->variations() === [] && $this->isReduced())
-            ? $this->describe(self::SALE, _t('SilverShop\Storefront.ProductSale', 'Sale'))
-            : null;
+        return false;
     }
 
     /**
@@ -360,31 +377,35 @@ final class ProductStatus
     }
 
     /**
-     * {@see self::isReduced()} for many variations at once: one query instead of one each.
+     * {@see self::isReduced()} for many products and variations at once: one query for each of the two kinds instead of
+     * one each.
      *
-     * @param list<Variation> $variations
+     * @param list<Product|Variation> $buyables
      */
-    private static function findReduced(array $variations): void
+    private static function findReduced(array $buyables): void
     {
         $statuses = [];
-        foreach ($variations as $variation) {
-            $status = self::of($variation);
-            if ($status->isReduced === null && $variation->hasMethod('SpecificPrices') && $variation->isInDB()) {
-                $statuses[(int) $variation->ID] = $status;
+        foreach ($buyables as $buyable) {
+            $status = self::of($buyable);
+            if ($status->isReduced === null && $buyable->hasMethod('SpecificPrices') && $buyable->isInDB()) {
+                $field = $buyable instanceof Variation ? 'ProductVariationID' : 'ProductID';
+                $statuses[$field][(int) $buyable->ID] = $status;
             }
         }
-        if (count($statuses) < 2) {
-            return;
-        }
-        $lowest = [];
-        /** @var DataList<SpecificPrice> $prices */
-        $prices = SpecificPrice::get()->filter('ProductVariationID', array_keys($statuses));
-        foreach (SpecificPrice::filter($prices) as $price) {
-            $id = (int) $price->ProductVariationID;
-            $lowest[$id] = min($lowest[$id] ?? INF, (float) $price->Price);
-        }
-        foreach ($statuses as $id => $status) {
-            $status->isReduced = isset($lowest[$id]) && $lowest[$id] < $status->regularPrice();
+        foreach ($statuses as $field => $byID) {
+            if (count($byID) < 2) {
+                continue;
+            }
+            $lowest = [];
+            /** @var DataList<SpecificPrice> $prices */
+            $prices = SpecificPrice::get()->filter($field, array_keys($byID));
+            foreach (SpecificPrice::filter($prices) as $price) {
+                $id = (int) $price->getField($field);
+                $lowest[$id] = min($lowest[$id] ?? INF, (float) $price->Price);
+            }
+            foreach ($byID as $id => $status) {
+                $status->isReduced = isset($lowest[$id]) && $lowest[$id] < $status->regularPrice();
+            }
         }
     }
 

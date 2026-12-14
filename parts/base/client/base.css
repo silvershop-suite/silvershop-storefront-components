@@ -483,6 +483,16 @@
   color: #fff;
 }
 
+:where(.silvershop-ui) .silvershop-ui-badge--made-to-order {
+  background: var(--silvershop-accent);
+  color: var(--silvershop-accent-ink);
+}
+
+:where(.silvershop-ui) .silvershop-ui-badge--low-stock {
+  background: var(--silvershop-warning);
+  color: #fff;
+}
+
 /* Rating: a row of stars, filled up to the average */
 :where(.silvershop-ui) .silvershop-ui-rating {
   display: inline-flex;

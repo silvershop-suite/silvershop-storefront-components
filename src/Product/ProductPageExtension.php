@@ -294,7 +294,7 @@ class ProductPageExtension extends Extension
             : null;
 
         $state = match (true) {
-            $card->Badge !== null => self::SOLD_OUT,
+            $card->IsSoldOut => self::SOLD_OUT,
             !$card->CanPurchase, $choices && !$choices->exist() => self::NOT_FOR_SALE,
             default => self::FOR_SALE,
         };

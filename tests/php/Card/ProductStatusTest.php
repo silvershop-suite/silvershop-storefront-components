@@ -290,13 +290,21 @@ class ProductStatusTest extends SapphireTest
     }
 
     /**
-     * The card shows what it showed: more comes with its own step.
+     * The card's badge is the first fact that is true; sold out goes before all others. The product page only takes
+     * "sold out" from the card.
      */
-    public function testCardOnlyHasSoldOut(): void
+    public function testCardHasOneBadge(): void
     {
         StockStub::$stock = ['mug' => 2];
         ModuleDataStub::$data = ['ProductStatusBadge' => ArrayData::create(['Label' => 'Made to order'])];
-        $this->assertNull($this->product()->SilverShopCard()->Badge);
+        $card = $this->product()->SilverShopCard();
+        $this->assertSame('made-to-order', $card->Badge->Type);
+        $this->assertFalse($card->IsSoldOut);
+
+        StockStub::$stock = ['mug' => 0];
+        $card = $this->product()->SilverShopCard();
+        $this->assertSame('sold-out', $card->Badge->Type);
+        $this->assertTrue($card->IsSoldOut);
     }
 
     public function testTextsInSixLanguages(): void
