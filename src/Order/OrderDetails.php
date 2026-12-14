@@ -180,7 +180,10 @@ class OrderDetails
 
         $extension = (string) static::config()->get('parcel_point_extension');
 
-        return $this->askExtension($order, $extension, 'pickupLocationSummary');
+        $summary = $this->askExtension($order, $extension, 'MyParcelPickupSummary');
+        // shipping-myparcel before 1.4 named it pickupLocationSummary(), which click-and-collect's
+        // PickupLocationSummary() overrides on the order (method names ignore case): ask only that extension for it.
+        return $summary !== '' ? $summary : $this->askExtension($order, $extension, 'pickupLocationSummary', false);
     }
 
     /**
@@ -194,15 +197,15 @@ class OrderDetails
     /**
      * A method of one module's extension on the order, called on that extension even when another module adds a
      * method with the same name (PHP method names ignore case). Without that extension: the order's own method of
-     * that name, if any.
+     * that name, if any and `$orOrder`.
      */
-    private function askExtension(Order $order, string $extension, string $method): string
+    private function askExtension(Order $order, string $extension, string $method, bool $orOrder = true): string
     {
         $instance = $extension !== '' && $order->hasExtension($extension)
             ? $order->getExtensionInstance($extension)
             : null;
         if (!$instance instanceof Extension || !method_exists($instance, $method)) {
-            return $order->hasMethod($method) ? trim((string) $order->$method()) : '';
+            return $orOrder && $order->hasMethod($method) ? trim((string) $order->$method()) : '';
         }
         $instance->setOwner($order);
         try {

@@ -22,7 +22,7 @@ class OrderParcelPointStub extends Extension implements TestOnly
         return (bool) $this->getOwner()->getField('StubParcelPoint');
     }
 
-    public function pickupLocationSummary(): string
+    public function MyParcelPickupSummary(): string
     {
         return '<strong>Parcel shop Spar</strong><br>Dorpsstraat 1';
     }

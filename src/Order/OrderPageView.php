@@ -275,7 +275,7 @@ class OrderPageView extends OrderView
             $method->setFieldHolderTemplate('SilverShop/Storefront/Checkout/OptionCards_holder');
         }
         $form->Actions()->fieldByName('action_dopayment')?->setTitle(_t(
-            'SilverShop\\Storefront.ConfirmationPay',
+            'SilverShop\\Storefront.CheckoutPayAmount',
             'Pay {amount}',
             ['amount' => OrderDetails::singleton()->money((float) $this->order->TotalOutstanding(true))]
         ));
