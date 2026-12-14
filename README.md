@@ -408,6 +408,43 @@ SilverShop\CardCache\ProductCardCacheExtension:
   security token in its add-to-cart address is filled in for each visitor.
 - The stylesheets are loaded by the grid, not by the card.
 
+### Search and filters
+
+The search page of silvershop-suite/search with this package's cards, and that module's filters on the search page and
+the category page. Turn the search page on with a theme entry: `'silvershop-suite/storefront-components:/parts/search'`.
+The filters on the category page come with the category part as soon as silvershop-suite/search is installed.
+
+- Title ("Results for “mug”"), a search field, and the category part's list: number of products, sort list, cards and
+  page numbers. Without words every product shows, so the page also works as "all products with filters".
+- The filters are one form (GET): a group with a name per filter, a checkbox per value with its number of products, a
+  colour dot with the name for a colour. Every filter the module has shows, also those of other modules (brand, rating,
+  colour, in stock); none that it doesn't have. After 8 values the rest is under "Show more".
+- The active filters are links above the list, each removing one value; from two on there is "Clear all". Search words
+  and order stay.
+- Nothing found: a tip, "View all products" and the shop's main categories. Filters without a result: "Clear the
+  filters", with the filters still there.
+- Narrow, the filters fold under one "Filters" button above the list; with room, they are a column beside it.
+- Without JavaScript everything works with a button ("Show products"). The browser then sends `brand[]=5&brand[]=8`;
+  the part turns that into the module's `brand=5,8`. With the script a filter applies at once and the list is replaced
+  without loading the page: the address follows (back button), the focus stays and the new number is read out. Other
+  scripts hear `silvershop:listing:updated` on `document` (`detail.container`).
+- The sort names on the search page are the search module's (`?sort=price_asc`), because its engine adapters read
+  them.
+
+| Setting on `SilverShop\StorefrontComponents\Search\SearchPart` | Default | |
+|---|---|---|
+| `enabled` | `null` | `null`: follow the theme entry; `true` / `false` forces it |
+| `css`, `js` | `true` | Load the part's stylesheet / script (search page and filters) |
+| `category_filters` | `true` | The filters on the category part's page |
+| `category_hide` | `[category]` | Filters left out on the category page: the links to the subcategories do that |
+| `visible_options` | `8` | Values per filter before "Show more"; `0` shows all |
+| `empty_categories` | `8` | Categories offered when nothing was found; `0` offers none |
+| `sort_options` | `newest`, `price_asc`, `price_desc`, `title` | Sort list besides the search's own order; `false` leaves one out |
+
+Templates live in `parts/search/templates/SilverShop/Storefront/Search/`. A site with its own layout for the search page
+shows the part with `<% include SilverShop/Storefront/Search/SearchPageBody %>`. The list on both pages is
+`SilverShop/Storefront/Category/CategoryProducts`.
+
 ### Product page
 
 Photos, title, price, choices, quantity and button, then the text and the site's own content blocks, on core's own product
@@ -665,7 +702,7 @@ Each part below appears only when its module is installed. Without the module th
 | silvershop-suite/order-confirmation | The page after ordering: thank you, payment being confirmed, failed or cancelled; in the confirmation email a button that works without signing in |
 | silvershop-suite/withdrawal | The right of withdrawal in the confirmation email, from 2.0 |
 | silvershop-suite/store-profile | The shop's logo, address and contact details in the confirmation email |
-| silvershop-suite/search | Search page with facets |
+| silvershop-suite/search | The search page with cards, and filters on the search and category pages |
 | silvershop-suite/wishlist | Wishlist in the account and on the product page |
 | silvershop/comparison | Comparison page and tray |
 | silvershop/stock | "Sold out" and "Only 3 left" on the product page and cards |
@@ -689,8 +726,8 @@ Each part below appears only when its module is installed. Without the module th
 
 ## Scripts
 
-The interactive parts (sticky buy bar, facet drawer, quick view, compare tray, price and stock alerts, wishlist
-buttons; not the cart) are driven by the storefront theme's scripts; this package doesn't ship them yet, so
+The interactive parts (sticky buy bar, quick view, compare tray, price and stock alerts, wishlist buttons; not the cart
+and not the filters) are driven by the storefront theme's scripts; this package doesn't ship them yet, so
 without that theme those parts don't respond.
 
 ## Translations
