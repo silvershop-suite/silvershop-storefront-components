@@ -9,11 +9,13 @@ use SilverShop\Forms\OrderActionsForm;
 use SilverShop\Model\Order;
 use SilverShop\Page\AccountPage;
 use SilverShop\StorefrontComponents\Order\OrderDetails;
+use SilverShop\StorefrontComponents\Order\OrderStatus;
 use SilverShop\StorefrontComponents\Order\OrderView;
 use SilverStripe\Control\Controller;
 use SilverStripe\Forms\Form;
 use SilverStripe\Forms\OptionsetField;
 use SilverStripe\Model\List\ArrayList;
+use SilverStripe\ORM\FieldType\DBDatetime;
 use SilverStripe\Security\Security;
 
 /**
@@ -123,7 +125,13 @@ class ConfirmationView extends OrderView
     public function Title(): string
     {
         return match ($this->state) {
-            self::SUCCESS => _t('SilverShop\\Storefront.ConfirmationTitle', 'Thank you for your order'),
+            // From the day after ordering it is the order's own page: a guest comes back to it with the link.
+            self::SUCCESS => $this->isLaterVisit()
+                ? _t('SilverShop\\Storefront.OrderTitleState', 'Order {number}: {state}', [
+                    'number' => (string) $this->order->Reference,
+                    'state' => OrderStatus::singleton()->text($this->order),
+                ])
+                : _t('SilverShop\\Storefront.ConfirmationTitle', 'Thank you for your order'),
             self::PENDING => _t('SilverShop\\Storefront.ConfirmationPendingTitle', 'Your payment is being processed'),
             self::CANCELLED => _t('SilverShop\\Storefront.ConfirmationCancelledTitle', 'The payment was cancelled'),
             self::ERROR => _t('SilverShop\\Storefront.ConfirmationErrorTitle', 'We could not confirm the payment'),
@@ -281,6 +289,16 @@ class ConfirmationView extends OrderView
         ));
 
         return $form->setTemplate('SilverShop/Storefront/Confirmation/ConfirmationRetryForm');
+    }
+
+    /**
+     * Opened on a later day than the order was placed.
+     */
+    private function isLaterVisit(): bool
+    {
+        $placed = substr((string) $this->order->Placed, 0, 10);
+
+        return $placed !== '' && $placed < substr((string) DBDatetime::now()->getValue(), 0, 10);
     }
 
     /**

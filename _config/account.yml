@@ -1,0 +1,17 @@
+---
+Name: silvershop-storefront-components-account
+After:
+  - '#silvershop-extensions'
+---
+SilverShop\Page\AccountPageController:
+  extensions:
+    - SilverShop\StorefrontComponents\Account\AccountControllerExtension
+SilverShop\Page\CheckoutPageController:
+  extensions:
+    - SilverShop\StorefrontComponents\Account\GuestOrderExtension
+SilverShop\Forms\ShopAccountForm:
+  extensions:
+    - SilverShop\StorefrontComponents\Account\AccountFormExtension
+SilverStripe\Security\Member:
+  extensions:
+    - SilverShop\StorefrontComponents\Account\AccountPasswordExtension

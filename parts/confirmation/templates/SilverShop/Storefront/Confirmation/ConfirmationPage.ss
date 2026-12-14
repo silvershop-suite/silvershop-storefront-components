@@ -19,6 +19,8 @@
             <div class="silvershop-confirmation__more">
                 <% if $Rows %><% include SilverShop/Storefront/Confirmation/ConfirmationDetails %><% end_if %>
                 <% include SilverShop/Storefront/Confirmation/ConfirmationLinks ContinueLink=$Up.ContinueLink %>
+                <%-- Withdrawing from the purchase (silvershop-suite/withdrawal 2.0 or later), as on the order's page --%>
+                <% if $IsSuccess && $Order.hasMethod('WithdrawalInfo') %><% include SilverShop/Storefront/Order/OrderWithdrawal %><% end_if %>
                 <% if $IsSuccess %><% include SilverShop/Storefront/Confirmation/ConfirmationAccount %><% end_if %>
                 <% include SilverShop/Storefront/Confirmation/ConfirmationExtra %>
             </div>
