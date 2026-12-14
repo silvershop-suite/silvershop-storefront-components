@@ -85,15 +85,25 @@ class CheckoutPageControllerExtension extends Extension
     /**
      * Opening a later step while an earlier one is unfinished (a direct link, an expired session, a new cart) goes to
      * the first unfinished step instead, so nothing is filled in on top of missing details. Core does the same for the
-     * summary only.
+     * summary only. The payment page gets the part's title ({@see paymentPage()}).
+     *
+     * @return HTTPResponse|array<string, mixed>|null
      */
-    public function beforeCallActionHandler(HTTPRequest $request, string $action): ?HTTPResponse
+    public function beforeCallActionHandler(HTTPRequest $request, string $action): HTTPResponse|array|null
     {
         if (!CheckoutPart::isEnabled()) {
             return null;
         }
         if (!$request->isGET()) {
             return $this->repeatedSubmit($action) ?? $this->changedSinceSeen($request, $action);
+        }
+        if (strtolower($action) === 'payment') {
+            // The payment page comes after every step.
+            $unfinished = $this->firstIncompleteStep();
+
+            return $unfinished === null
+                ? $this->paymentPage()
+                : $this->getOwner()->redirect($this->getOwner()->Link($unfinished));
         }
         $steps = CheckoutSteps::singleton()->steps();
         $wanted = array_search(strtolower($action), $steps, true);
@@ -112,6 +122,9 @@ class CheckoutPageControllerExtension extends Extension
      */
     public function SilverShopCheckoutProgress(): ?ArrayList
     {
+        if ($this->isPaymentPage()) {
+            return $this->progressDone();
+        }
         $current = $this->currentGroup();
         if ($current === null) {
             return null;
@@ -161,6 +174,11 @@ class CheckoutPageControllerExtension extends Extension
      */
     public function SilverShopCheckoutBackLink(): string
     {
+        if ($this->isPaymentPage()) {
+            $summary = in_array('summary', CheckoutSteps::singleton()->steps(), true);
+
+            return (string) $this->getOwner()->Link($summary ? 'summary' : null);
+        }
         $previous = $this->previousGroup();
         if ($previous === null) {
             return (string) CartPage::find_link();
@@ -171,6 +189,9 @@ class CheckoutPageControllerExtension extends Extension
 
     public function SilverShopCheckoutBackLabel(): string
     {
+        if ($this->isPaymentPage()) {
+            return _t('SilverShop\\Storefront.CheckoutBackToOrder', 'Back to your order');
+        }
         $previous = $this->previousGroup();
         if ($previous === null) {
             return _t('SilverShop\\Storefront.CheckoutBackToCart', 'Back to cart');
@@ -327,6 +348,18 @@ class CheckoutPageControllerExtension extends Extension
                 ['total' => $total->Nice()]
             ),
         ], JSON_THROW_ON_ERROR));
+    }
+
+    /**
+     * The card form on core's payment page: labels, autofill, the expiry date as a group and the amount on the button.
+     */
+    protected function updatePaymentForm(Form $form): void
+    {
+        if (!CheckoutPart::isEnabled()) {
+            return;
+        }
+        $order = ShoppingCart::curr();
+        CardFields::singleton()->apply($form, $order instanceof Order ? $order : null);
     }
 
     protected function updateConfirmationForm(Form $form): void
@@ -585,6 +618,54 @@ class CheckoutPageControllerExtension extends Extension
         }
 
         return is_string($step) && $step !== '' ? $step : null;
+    }
+
+    /**
+     * Core's payment page as core's payment() builds it, with the part's title: core's is "Make Payment", in English
+     * only. Rendered by the controller like core's own result; without a cart core's own action redirects.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function paymentPage(): ?array
+    {
+        $owner = $this->getOwner();
+        if (!$owner->Cart()) {
+            return null;
+        }
+
+        return [
+            'Title' => _t('SilverShop\\Storefront.CheckoutGroupPayment', 'Payment'),
+            'OrderForm' => $owner->PaymentForm(),
+        ];
+    }
+
+    /**
+     * Core's payment page (`checkout/payment`), after the last step.
+     */
+    private function isPaymentPage(): bool
+    {
+        return CheckoutPart::isEnabled() && strtolower((string) $this->getOwner()->getAction()) === 'payment';
+    }
+
+    /**
+     * The progress bar on the payment page: every step done, each linking back. Null for the one-page checkout.
+     */
+    private function progressDone(): ?ArrayList
+    {
+        $steps = CheckoutSteps::singleton();
+        if (!$steps->steps()) {
+            return null;
+        }
+        $list = ArrayList::create();
+        foreach ($steps->groups() as $group => $groupSteps) {
+            $list->push(ArrayData::create([
+                'Title' => $steps->title($group),
+                'Link' => $this->getOwner()->Link($groupSteps[0]),
+                'State' => 'done',
+            ]));
+        }
+
+        return $list;
     }
 
     private function currentGroup(): ?string
