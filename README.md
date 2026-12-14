@@ -180,6 +180,43 @@ on `SilverShop\StorefrontComponents\Confirmation\ConfirmationView` changes the c
 `updateRows($rows)` and `updateIsEmailed(&$emailed)`. To change the confirmation email too, see
 [below](#your-own-rows-on-the-page-and-in-the-email).
 
+### Account
+
+The customer's account: the orders, one order, the addresses, the details and the password, and the pages of modules
+(wishlist, stock alerts) in the same frame. Turn it on with a theme entry, like the cart:
+`'silvershop-suite/storefront-components:/parts/account'`. Core keeps deciding which orders are the customer's, and keeps
+paying, cancelling and saving.
+
+- The first page is the list of orders, newest first by the day they were ordered, ten to a page: number, date, where it
+  stands in words ("Being prepared", "On its way", "Ready for pick-up", "Cancelled"; on invoice "Being prepared, still to
+  pay €8.00"), what is in it and the total. Its link goes to the order in the account.
+- One order: where it stands, paying what is still open with the payment methods of the checkout (not while a payment is
+  being confirmed), the lines, the details as on the thank-you page, the blocks of modules (track and trace, pick-up,
+  invoices, downloads, courses, the withdrawal button) and cancelling, which asks first. The same page is a guest's order
+  on core's `checkout/order/ID`, for the browser that placed it.
+- Addresses: changing an address makes a new one that takes its place, so placed orders keep theirs. Removing one (a form
+  that asks first) moves the default to another address.
+- Details: only the fields of `profile_fields` are in the form and can be saved. A new email address needs the current
+  password, and the old address gets a message about the change.
+- Every page is sent with "no-store", so the back button shows nothing after logging out. Everything works without
+  JavaScript; with the checkout's script a form is sent once and the focus goes to what is wrong.
+
+| Setting on `SilverShop\StorefrontComponents\Account\AccountPart` | Default | |
+|---|---|---|
+| `enabled` | `null` | `null`: follow the theme entry; `true` / `false` forces it |
+| `css`, `js` | `true` | Load the part's stylesheet / the checkout's script |
+| `orders_per_page` | `10` | Orders per page |
+| `profile_fields` | `FirstName, Surname, Email` | The customer's fields in the details form |
+| `email_needs_password` | `true` | A new email address only with the current password |
+| `privacy_line` | `true` | A line with the shop's email address for a copy of the data or removing the account |
+| `menu` | orders, addresses, details, wishlist, alerts | The menu; a module's page with a `template` is shown in the frame |
+| `blocks` | see the class | What modules show, in `above-orders`, `below-orders`, `order-top`, `order-sections`, `order-actions`, `profile` |
+
+`menu` and `blocks` work like the product page's blocks: `sort`, `when` (a module that isn't installed has no such method,
+so its item or block is left out) and `false` to leave one out. Templates live in
+`parts/account/templates/SilverShop/Storefront/Account/` and `.../Order/`; `AccountPageBody.ss` is the whole account in
+one include, for a site that places it in its own layout. `AccountExtra.ss` is empty and meant for your own lines.
+
 ### Confirmation email
 
 Core's confirmation and receipt with the words of the thank-you page, as HTML and as plain text. Works with core alone. Turn it

@@ -33,6 +33,7 @@ use SilverStripe\Omnipay\GatewayInfo;
 use SilverStripe\Omnipay\Model\Message\PaymentMessage;
 use SilverStripe\Omnipay\Model\Payment;
 use SilverStripe\ORM\DB;
+use SilverStripe\ORM\FieldType\DBDatetime;
 use SilverStripe\Security\SecurityToken;
 use SilverStripe\View\SSViewer;
 
@@ -56,6 +57,8 @@ class ConfirmationPageTest extends FunctionalTest
     protected function setUp(): void
     {
         parent::setUp();
+        // The day the orders are placed: from the next day the page is the order's own (see AccountGuestTest).
+        DBDatetime::set_mock_now(self::PLACED);
         $this->autoFollowRedirection = false;
         SecurityToken::disable();
         ShoppingCart::singleton()->clear();

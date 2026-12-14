@@ -78,6 +78,7 @@
         },
         "expose": [
             "client/dist",
+            "parts/account/client",
             "parts/base/client",
             "parts/card/client",
             "parts/cart/client",

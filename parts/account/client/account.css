@@ -1,0 +1,406 @@
+/*
+ * SilverShop storefront: the customer's account (orders, one order, addresses, details) and a guest's order page.
+ * Needs base.css and checkout.css: the order lines, the details, the payment methods and the forms look like the
+ * checkout's.
+ */
+
+.silvershop-account,
+.silvershop-order-guest {
+  container: silvershop-account silvershop-checkout / inline-size;
+  padding-block: var(--silvershop-space-6) var(--silvershop-space-7);
+}
+
+/* The site's own container class (container_class) decides the width when it has one, so this has no weight */
+:where(.silvershop-account, .silvershop-order-guest) {
+  max-width: var(--silvershop-page-width);
+  margin-inline: auto;
+  padding-inline: var(--silvershop-space-4);
+}
+
+.silvershop-account {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--silvershop-space-5) var(--silvershop-space-7);
+  align-items: start;
+}
+
+.silvershop-account__main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--silvershop-space-5);
+  min-width: 0;
+}
+
+.silvershop-account__title,
+.silvershop-account__subtitle,
+.silvershop-order-page__title {
+  margin: 0;
+}
+
+.silvershop-account__subtitle,
+.silvershop-order-page__title {
+  margin-bottom: var(--silvershop-space-3);
+  font-size: var(--silvershop-text-large);
+}
+
+.silvershop-account__intro,
+.silvershop-account__back,
+.silvershop-account__privacy,
+.silvershop-account__message {
+  margin: 0;
+}
+
+.silvershop-account__intro {
+  max-width: 40em;
+}
+
+.silvershop-account__privacy {
+  color: var(--silvershop-muted);
+  font-size: var(--silvershop-text-small);
+}
+
+.silvershop-account__content > :first-child { margin-top: 0; }
+.silvershop-account__content > :last-child { margin-bottom: 0; }
+
+/* The menu: links that wrap above the page; beside it when there is room */
+.silvershop-account-menu__list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--silvershop-space-1) var(--silvershop-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.silvershop-account-menu__item {
+  margin: 0;
+}
+
+.silvershop-account-menu__link {
+  display: inline-flex;
+  align-items: center;
+  min-height: calc(var(--silvershop-unit) * 2.75);
+  padding: 0 var(--silvershop-space-3);
+  border: 1px solid var(--silvershop-line);
+  border-radius: var(--silvershop-radius);
+  color: inherit;
+  text-decoration: none;
+}
+
+.silvershop-account-menu__link:hover {
+  background: var(--silvershop-tint);
+}
+
+.silvershop-account-menu__link:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+/* The current page: bold and underlined, not by colour alone */
+.silvershop-account-menu__link[aria-current="page"] {
+  border-color: var(--silvershop-line-strong);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+@container silvershop-account (min-width: 52em) {
+  .silvershop-account {
+    grid-template-columns: minmax(0, calc(var(--silvershop-unit) * 14)) minmax(0, 1fr);
+  }
+
+  .silvershop-account-menu {
+    position: sticky;
+    top: var(--silvershop-space-4);
+  }
+
+  .silvershop-account-menu__list {
+    flex-direction: column;
+    gap: 0;
+  }
+
+  .silvershop-account-menu__link {
+    display: flex;
+    border-color: transparent;
+  }
+
+  .silvershop-account-menu__item--logout {
+    margin-top: var(--silvershop-space-3);
+    padding-top: var(--silvershop-space-3);
+    border-top: 1px solid var(--silvershop-line);
+  }
+}
+
+/* Where an order stands: a word with a border, coloured as a hint only */
+.silvershop-account-state {
+  --silvershop-account-tone: var(--silvershop-line-strong);
+
+  display: inline-block;
+  padding: 0 var(--silvershop-space-2);
+  border: 1px solid var(--silvershop-account-tone);
+  border-radius: var(--silvershop-radius);
+  background: color-mix(in srgb, var(--silvershop-account-tone) 8%, transparent);
+  font-weight: 600;
+}
+
+.silvershop-account-state--good { --silvershop-account-tone: var(--silvershop-good); }
+.silvershop-account-state--act { --silvershop-account-tone: var(--silvershop-accent); }
+.silvershop-account-state--wait { --silvershop-account-tone: var(--silvershop-warning); }
+
+/* The list of orders */
+.silvershop-account-orders__list,
+.silvershop-account-addresses,
+.silvershop-account-alerts,
+.silvershop-account-downloads__list,
+.silvershop-order-invoices__list,
+.silvershop-order-downloads__list,
+.silvershop-order-courses__list {
+  display: grid;
+  gap: var(--silvershop-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.silvershop-account-order,
+.silvershop-account-address,
+.silvershop-account-alert,
+.silvershop-order-block {
+  margin: 0;
+  padding: var(--silvershop-space-4) var(--silvershop-space-5);
+  border: 1px solid var(--silvershop-line);
+  border-radius: var(--silvershop-radius);
+}
+
+.silvershop-account-order {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--silvershop-space-2);
+}
+
+.silvershop-account-order__title {
+  margin: 0;
+  font-size: inherit;
+}
+
+.silvershop-account-order__link {
+  color: inherit;
+  font-weight: 700;
+  text-underline-offset: 0.2em;
+}
+
+.silvershop-account-order__summary,
+.silvershop-account-order__pay {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.silvershop-account-order__facts,
+.silvershop-order-head__facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--silvershop-space-2) var(--silvershop-space-6);
+  margin: 0;
+}
+
+:is(.silvershop-account-order__facts, .silvershop-order-head__facts) :is(dt, dd) {
+  margin: 0;
+}
+
+:is(.silvershop-account-order__facts, .silvershop-order-head__facts) dt {
+  color: var(--silvershop-muted);
+  font-size: var(--silvershop-text-small);
+  font-weight: 400;
+}
+
+.silvershop-account-orders__empty {
+  margin: 0 0 var(--silvershop-space-3);
+}
+
+/* Previous and next page */
+.silvershop-account-pages {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--silvershop-space-3);
+  margin-top: var(--silvershop-space-4);
+}
+
+/* Addresses */
+.silvershop-account-address {
+  display: grid;
+  gap: var(--silvershop-space-3);
+}
+
+.silvershop-account-address__lines {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.silvershop-account-address__defaults {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--silvershop-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.silvershop-account-address__default {
+  padding: 0 var(--silvershop-space-2);
+  border: 1px solid var(--silvershop-line-strong);
+  border-radius: var(--silvershop-radius);
+  font-size: var(--silvershop-text-small);
+  font-weight: 600;
+}
+
+.silvershop-account-address__actions,
+.silvershop-account-address__form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--silvershop-space-2) var(--silvershop-space-5);
+  margin: 0;
+}
+
+.silvershop-account-address__remove {
+  flex-basis: 100%;
+}
+
+.silvershop-account-address__confirm,
+.silvershop-order-cancel__confirm {
+  margin: 0;
+}
+
+.silvershop-account-address__confirm > p,
+.silvershop-order-cancel__question {
+  margin: var(--silvershop-space-3) 0;
+}
+
+/* A question that opens: no marker, the summary looks like a link or a button */
+:is(.silvershop-account-address__remove, .silvershop-order-cancel__confirm, .silvershop-account-address-new) > summary {
+  width: fit-content;
+  cursor: pointer;
+  list-style: none;
+}
+
+:is(.silvershop-account-address__remove, .silvershop-order-cancel__confirm, .silvershop-account-address-new) > summary::-webkit-details-marker {
+  display: none;
+}
+
+.silvershop-account-address-new[open] > summary {
+  margin-bottom: var(--silvershop-space-4);
+}
+
+.silvershop-account-address-form,
+.silvershop-account-section {
+  max-width: 40em;
+}
+
+.silvershop-account-section + .silvershop-account-section {
+  margin-top: var(--silvershop-space-4);
+}
+
+/* A field of the details form */
+.silvershop-account-field {
+  display: grid;
+  gap: var(--silvershop-space-1);
+}
+
+/* Downloads, alerts */
+.silvershop-account-download__note,
+.silvershop-account-alert__state {
+  color: var(--silvershop-muted);
+}
+
+.silvershop-account-alert {
+  display: grid;
+  gap: var(--silvershop-space-1);
+}
+
+.silvershop-account-alert > p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/* One order */
+.silvershop-order-page {
+  display: grid;
+  max-width: 50em;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--silvershop-space-5);
+  min-width: 0;
+}
+
+.silvershop-order-page > :is(p, .silvershop-ui-message) {
+  margin: 0;
+}
+
+.silvershop-order-head {
+  display: grid;
+  gap: var(--silvershop-space-3);
+}
+
+.silvershop-order-head__title,
+.silvershop-order-head__state {
+  margin: 0;
+}
+
+.silvershop-order-place {
+  display: grid;
+  gap: var(--silvershop-space-4);
+}
+
+.silvershop-order-block > :last-child {
+  margin-bottom: 0;
+}
+
+.silvershop-order-block p {
+  overflow-wrap: anywhere;
+}
+
+.silvershop-order-pay__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--silvershop-space-3);
+  margin-top: var(--silvershop-space-4);
+}
+
+.silvershop-order-pay__actions [aria-disabled="true"],
+.silvershop-order-cancel [aria-disabled="true"] {
+  cursor: progress;
+  opacity: 0.7;
+}
+
+.silvershop-order-lines__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--silvershop-space-1) var(--silvershop-space-3);
+  margin: 0;
+  color: inherit;
+  font: inherit;
+}
+
+.silvershop-order-details {
+  margin: 0;
+}
+
+.silvershop-order-details dd {
+  overflow-wrap: anywhere;
+}
+
+.silvershop-order-course > p {
+  margin: 0;
+}
+
+.silvershop-order-course__title {
+  font-weight: 700;
+}
+
+/* Very narrow (or very large text): more room for the words */
+@container silvershop-account (max-width: 18em) {
+  :is(.silvershop-account-order, .silvershop-account-address, .silvershop-account-alert, .silvershop-order-block) {
+    padding-inline: var(--silvershop-space-3);
+  }
+}
