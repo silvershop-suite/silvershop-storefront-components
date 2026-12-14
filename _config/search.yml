@@ -1,0 +1,14 @@
+---
+Name: silvershop-storefront-components-search
+After:
+  - '#silvershop-extensions'
+  - '#silvershop-search'
+Only:
+  moduleexists: 'silvershop-suite/search'
+---
+SilverShop\Search\SearchPageController:
+  extensions:
+    - SilverShop\StorefrontComponents\Search\SearchControllerExtension
+SilverShop\Page\ProductCategoryController:
+  extensions:
+    - SilverShop\StorefrontComponents\Search\CategoryFiltersExtension

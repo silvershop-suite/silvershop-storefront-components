@@ -33,6 +33,7 @@
         "omnipay/manual": "^3.0",
         "silvershop-suite/card-cache": "^1.1",
         "silvershop-suite/order-confirmation": "^1.2",
+        "silvershop-suite/search": "^1.7",
         "silvershop/discounts": "^4.1",
         "silvershop/shipping": "^3.2",
         "silverstripe/recipe-testing": "^4",
@@ -50,7 +51,7 @@
         "silvershop-suite/decimal-quantity": "Products sold by the metre or kilo.",
         "silvershop-suite/courses": "The dates of a course as choices on the product page.",
         "silvershop-suite/stock-alerts": "An email when a sold-out product, size or date is back.",
-        "silvershop-suite/search": "Search page with facets.",
+        "silvershop-suite/search": "The search page with cards, and its filters on the search and category pages.",
         "silvershop-suite/wishlist": "Wishlist in the account and on the product page.",
         "silvershop-suite/shippability": "Pickup-only notices on the product page, product cards and in the cart.",
         "silvershop-suite/product-status": "Made to order with the lead time on the product page, and as a badge on product cards.",
@@ -84,7 +85,8 @@
             "parts/category/client",
             "parts/checkout/client",
             "parts/confirmation/client",
-            "parts/product/client"
+            "parts/product/client",
+            "parts/search/client"
         ]
     },
     "prefer-stable": true,

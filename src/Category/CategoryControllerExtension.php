@@ -11,7 +11,6 @@ use SilverShop\Page\ProductCategory;
 use SilverShop\Page\ProductCategoryController;
 use SilverShop\StorefrontComponents\Card\CardList;
 use SilverShop\StorefrontComponents\Card\CardPart;
-use SilverStripe\Control\Controller;
 use SilverStripe\Core\Extension;
 use SilverStripe\Model\ArrayData;
 use SilverStripe\Model\List\ArrayList;
@@ -89,12 +88,11 @@ class CategoryControllerExtension extends Extension
     private function describe(): ArrayData
     {
         $owner = $this->getOwner();
+        /** @var PaginatedList $list */
         $list = $owner->Products();
         $sorts = $this->sortOptions();
         $sort = (string) $sorts->find('IsCurrent', true)?->Name;
-        $query = $this->query($list->getPaginationGetVar(), $sort);
-        $current = (int) $list->CurrentPage();
-        $last = (int) $list->TotalPages();
+        $links = new ListingLinks($owner->data()->Link(), $list, $owner->getRequest()->getVars(), $sort);
         $parent = $owner->data()->Parent();
 
         return ArrayData::create([
@@ -104,11 +102,11 @@ class CategoryControllerExtension extends Extension
             'Subcategories' => $this->subcategories(),
             'ParentCategory' => $parent instanceof ProductCategory ? $parent : null,
             'SortOptions' => $sorts,
-            'SortFields' => $this->fields(array_diff_key($query, ['sort' => true])),
-            'Pages' => $this->pages($list, $query),
-            'PreviousLink' => $current > 1 ? $this->pageLink($list, $query, $current - 1) : '',
-            'NextLink' => $current < $last ? $this->pageLink($list, $query, $current + 1) : '',
-            'FirstPageLink' => $this->link($query),
+            'SortFields' => $links->sortFields(),
+            'Pages' => $links->pages(),
+            'PreviousLink' => $links->previousLink(),
+            'NextLink' => $links->nextLink(),
+            'FirstPageLink' => $links->firstPageLink(),
         ]);
     }
 
@@ -197,94 +195,5 @@ class CategoryControllerExtension extends Extension
         }
 
         return $categories;
-    }
-
-    /**
-     * The first, the current and the last page with their neighbours; a null Link is a gap.
-     *
-     * @param array<string, mixed> $query
-     * @return ArrayList<ArrayData>
-     */
-    private function pages(PaginatedList $list, array $query): ArrayList
-    {
-        $current = (int) $list->CurrentPage();
-        $last = (int) $list->TotalPages();
-        $pages = ArrayList::create();
-        $previous = 0;
-        foreach ($last > 1 ? range(1, $last) : [] as $number) {
-            // A gap of one page is that page.
-            $isShown = in_array($number, [1, $last], true) || abs($number - $current) <= 1
-                || ($number === 2 && $current === 4) || ($number === $last - 1 && $current === $last - 3);
-            if (!$isShown) {
-                continue;
-            }
-            if ($number > $previous + 1) {
-                $pages->push(ArrayData::create(['Number' => 0, 'Link' => null, 'IsCurrent' => false]));
-            }
-            $pages->push(ArrayData::create([
-                'Number' => $number,
-                'Link' => $this->pageLink($list, $query, $number),
-                'IsCurrent' => $number === $current,
-            ]));
-            $previous = $number;
-        }
-
-        return $pages;
-    }
-
-    /**
-     * @param array<string, mixed> $query
-     */
-    private function pageLink(PaginatedList $list, array $query, int $number): string
-    {
-        if ($number > 1) {
-            $query[$list->getPaginationGetVar()] = ($number - 1) * $list->getPageLength();
-        }
-
-        return $this->link($query);
-    }
-
-    /**
-     * The category's own address with these parameters.
-     *
-     * @param array<string, mixed> $query
-     */
-    private function link(array $query): string
-    {
-        return Controller::join_links(
-            $this->getOwner()->data()->Link(),
-            $query === [] ? null : '?' . http_build_query($query)
-        );
-    }
-
-    /**
-     * The parameters in the address that stay when the page or the order changes: not the page number itself, so a new
-     * order starts at page 1.
-     *
-     * @return array<string, mixed>
-     */
-    private function query(string $pageVar, string $sort): array
-    {
-        $query = $this->getOwner()->getRequest()->getVars();
-        unset($query['url'], $query['flush'], $query[$pageVar], $query['sort']);
-
-        return $sort === '' ? $query : $query + ['sort' => $sort];
-    }
-
-    /**
-     * The same parameters as fields for the sort form, also when one is a list (`brand[]`).
-     *
-     * @param array<string, mixed> $query
-     * @return ArrayList<ArrayData>
-     */
-    private function fields(array $query): ArrayList
-    {
-        $fields = ArrayList::create();
-        foreach ($query === [] ? [] : explode('&', http_build_query($query)) as $pair) {
-            [$name, $value] = explode('=', $pair, 2) + [1 => ''];
-            $fields->push(ArrayData::create(['Name' => urldecode($name), 'Value' => urldecode($value)]));
-        }
-
-        return $fields;
     }
 }

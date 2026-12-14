@@ -1,0 +1,329 @@
+/* SilverShop storefront: search page, filters and active filters. Needs base.css; the list on the search page uses
+   card.css and category.css. */
+
+/* Search page. It answers to the category part's container name as well, so the number, sort list and page numbers it
+   shares with the category page follow the same widths. */
+.silvershop-search {
+  container: silvershop-search silvershop-category / inline-size;
+  padding-block: var(--silvershop-space-6) var(--silvershop-space-7);
+}
+
+/* The site's own container class (container_class) decides the width when it has one, so this has no weight */
+:where(.silvershop-search) {
+  max-width: var(--silvershop-page-width);
+  margin-inline: auto;
+  padding-inline: var(--silvershop-space-4);
+}
+
+.silvershop-search__head {
+  display: grid;
+  gap: var(--silvershop-space-4);
+  margin-bottom: var(--silvershop-space-5);
+}
+
+.silvershop-search__title {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.silvershop-search-form {
+  display: flex;
+  gap: var(--silvershop-space-2);
+  max-width: 36em;
+  margin: 0;
+}
+
+.silvershop-search-form > .silvershop-search-form__input {
+  flex: 1 1 auto;
+}
+
+.silvershop-search-form > .silvershop-search-form__button {
+  flex: none;
+}
+
+/* Nothing found: the tip and the categories to go to */
+.silvershop-search-empty .silvershop-search-empty__tip {
+  max-width: 32em;
+  color: var(--silvershop-muted);
+  font-size: var(--silvershop-unit);
+}
+
+.silvershop-search-empty__categories {
+  display: grid;
+  gap: var(--silvershop-space-2);
+  justify-items: center;
+  margin: var(--silvershop-space-2) 0 0;
+}
+
+.silvershop-search-empty__categories .silvershop-category-links__list {
+  justify-content: center;
+}
+
+/* The list with its filters: one column, and the filters beside the list when there is room */
+.silvershop-listing {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--silvershop-space-4);
+  align-items: start;
+}
+
+@container silvershop-category (min-width: 48em) {
+  .silvershop-listing--filters {
+    grid-template-columns: minmax(12em, 15em) minmax(0, 1fr);
+    gap: var(--silvershop-space-6);
+  }
+}
+
+.silvershop-listing__main {
+  min-width: 0;
+}
+
+/* While the new list is fetched */
+.silvershop-listing[aria-busy="true"] .silvershop-listing__main {
+  opacity: 0.55;
+  transition: opacity 0.15s linear 0.1s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .silvershop-listing[aria-busy="true"] .silvershop-listing__main {
+    transition: none;
+  }
+}
+
+/* Filters */
+.silvershop-filters {
+  min-width: 0;
+  margin: 0;
+}
+
+.silvershop-filters__summary {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: var(--silvershop-space-2);
+  min-height: var(--silvershop-control);
+  padding: var(--silvershop-space-2) var(--silvershop-space-4);
+  border: 1px solid var(--silvershop-line-strong);
+  border-radius: var(--silvershop-radius);
+  font-weight: 600;
+  line-height: 1.2;
+  list-style: none;
+  cursor: pointer;
+}
+
+.silvershop-filters__summary::-webkit-details-marker {
+  display: none;
+}
+
+.silvershop-filters__summary:hover {
+  background: var(--silvershop-tint);
+}
+
+.silvershop-filters__summary:focus-visible,
+.silvershop-filter__more-toggle:focus-visible,
+.silvershop-active-filters__chip:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+.silvershop-filters__chosen {
+  color: var(--silvershop-muted);
+  font-weight: 400;
+}
+
+.silvershop-filters__summary > .silvershop-ui-icon {
+  margin-inline-start: auto;
+  transition: transform 0.15s;
+}
+
+.silvershop-filters[open] > .silvershop-filters__summary > .silvershop-ui-icon {
+  transform: rotate(180deg);
+}
+
+.silvershop-filters__form {
+  display: grid;
+  gap: var(--silvershop-space-5);
+  margin: 0;
+  padding-top: var(--silvershop-space-4);
+}
+
+/* Beside the list the filters are always open: the script opens them and then hides the button. Without the script the
+   button stays, so the filters can always be opened. */
+@container silvershop-category (min-width: 48em) {
+  .silvershop-filters[data-silvershop-filters-ready] > .silvershop-filters__summary {
+    display: none;
+  }
+
+  .silvershop-filters[data-silvershop-filters-ready] > .silvershop-filters__form {
+    padding-top: 0;
+  }
+}
+
+/* The script applies a filter at once; the button is for visitors without it */
+.silvershop-filters[data-silvershop-filters-ready] .silvershop-filters__apply {
+  display: none;
+}
+
+/* One filter */
+.silvershop-filter {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.silvershop-filter__legend {
+  margin: 0 0 var(--silvershop-space-2);
+  padding: 0;
+  font-weight: 600;
+}
+
+.silvershop-filter__options {
+  display: grid;
+  gap: var(--silvershop-space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.silvershop-filter__option {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  column-gap: var(--silvershop-space-2);
+  margin: 0;
+  padding: 0;
+}
+
+.silvershop-filter__option::before {
+  content: none;
+}
+
+.silvershop-filter__input {
+  width: calc(var(--silvershop-unit) * 1.25);
+  height: calc(var(--silvershop-unit) * 1.25);
+  /* centred on the label's first line */
+  margin: calc((1lh - var(--silvershop-unit) * 1.25) / 2) 0 0;
+  accent-color: var(--silvershop-accent);
+  cursor: pointer;
+}
+
+.silvershop-filter__input:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+.silvershop-filter__label {
+  display: flex;
+  align-items: baseline;
+  gap: var(--silvershop-space-2);
+  min-width: 0;
+  margin: 0;
+  font-weight: 400;
+  cursor: pointer;
+}
+
+.silvershop-filter__label > .silvershop-ui-swatch {
+  flex: none;
+  align-self: center;
+  width: calc(var(--silvershop-unit) * 1.125);
+  height: calc(var(--silvershop-unit) * 1.125);
+}
+
+.silvershop-filter__name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.silvershop-filter__count {
+  margin-inline-start: auto;
+  color: var(--silvershop-muted);
+  font-size: var(--silvershop-text-small);
+  font-variant-numeric: tabular-nums;
+}
+
+.silvershop-filter__more {
+  margin-top: var(--silvershop-space-1);
+}
+
+.silvershop-filter__more > .silvershop-filter__options {
+  margin-top: var(--silvershop-space-1);
+}
+
+.silvershop-filter__more-toggle {
+  display: inline-block;
+  padding: var(--silvershop-space-1) 0;
+  font-size: var(--silvershop-text-small);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  list-style: none;
+  cursor: pointer;
+}
+
+.silvershop-filter__more-toggle::-webkit-details-marker {
+  display: none;
+}
+
+.silvershop-filter__more[open] > .silvershop-filter__more-toggle {
+  display: none;
+}
+
+/* Active filters */
+.silvershop-active-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--silvershop-space-2) var(--silvershop-space-3);
+  margin-bottom: var(--silvershop-space-4);
+}
+
+.silvershop-active-filters__list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--silvershop-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.silvershop-active-filters__item {
+  margin: 0;
+  padding: 0;
+}
+
+.silvershop-active-filters__item::before {
+  content: none;
+}
+
+.silvershop-active-filters__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--silvershop-space-1);
+  min-height: calc(var(--silvershop-unit) * 2.25);
+  padding: var(--silvershop-space-1) var(--silvershop-space-2) var(--silvershop-space-1) var(--silvershop-space-3);
+  border: 1px solid var(--silvershop-line-strong);
+  border-radius: calc(var(--silvershop-unit) * 1.125);
+  color: inherit;
+  font-size: var(--silvershop-text-small);
+  line-height: 1.2;
+  text-decoration: none;
+}
+
+.silvershop-active-filters__chip:hover {
+  background: var(--silvershop-tint);
+  color: inherit;
+}
+
+.silvershop-active-filters__chip > .silvershop-ui-swatch {
+  width: 1em;
+  height: 1em;
+}
+
+.silvershop-active-filters__facet {
+  color: var(--silvershop-muted);
+}
+
+.silvershop-active-filters__chip > .silvershop-ui-icon {
+  width: 1.125em;
+  height: 1.125em;
+}
