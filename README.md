@@ -412,6 +412,25 @@ SilverShop\CardCache\ProductCardCacheExtension:
   security token in its add-to-cart address is filled in for each visitor.
 - The stylesheets are loaded by the grid, not by the card.
 
+### Brands
+
+The pages of silvershop-suite/brands. Turn them on with a theme entry:
+`'silvershop-suite/storefront-components:/parts/brands'`.
+
+- All brands: a bar of letters, the featured brands, then every brand under its first letter with its logo (or that
+  letter) and the number of products. "É" stands under E, "3M" under "#" at the end.
+- A brand's page: its picture, logo, text and website, then its products as the category part's list, with page numbers.
+
+| Setting on `SilverShop\StorefrontComponents\Brands\BrandsPart` | Default | |
+|---|---|---|
+| `enabled` | `null` | `null`: follow the theme entry; `true` / `false` forces it |
+| `css` | `true` | Load the part's stylesheet (and the card's and the list's) |
+
+Templates live in `parts/brands/templates/SilverShop/Storefront/Brands/`. `BrandsPageBody.ss` and `BrandPageBody.ss` are
+the pages in one include, for a site with its own layout for them. `BrandsHeadTop.ss` is empty and meant for your own
+lines above the title, such as a breadcrumb: the page with all brands has bands as wide as the window, so don't put it in
+a container.
+
 ### Search and filters
 
 The search page of silvershop-suite/search with this package's cards, and that module's filters on the search page and

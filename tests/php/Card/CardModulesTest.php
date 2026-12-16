@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SilverShop\StorefrontComponents\Tests\Card;
 
+use SilverShop\Brands\Brand;
 use SilverShop\CardCache\CachedProductCard;
 use SilverShop\CardCache\ProductCardCacheExtension;
 use SilverShop\Currency\CurrencyService;
@@ -18,7 +19,6 @@ use SilverShop\Page\Product;
 use SilverShop\StorefrontComponents\Card\CardList;
 use SilverShop\StorefrontComponents\Card\CardPart;
 use SilverShop\StorefrontComponents\Card\ProductStatus;
-use SilverShop\StorefrontComponents\Tests\Card\Stub\CardBrandStub;
 use SilverShop\StorefrontComponents\Tests\Card\Stub\CardModulesStub;
 use SilverShop\StorefrontComponents\Tests\Card\Stub\CardReviewStub;
 use SilverShop\StorefrontComponents\Tests\Card\Stub\StockStub;
@@ -45,7 +45,6 @@ class CardModulesTest extends SapphireTest
     protected $usesDatabase = true;
 
     protected static $extra_dataobjects = [
-        CardBrandStub::class,
         CardReviewStub::class,
     ];
 
@@ -377,7 +376,7 @@ class CardModulesTest extends SapphireTest
 
         $changes = [
             'brand renamed' => function () use ($product): void {
-                $brand = CardBrandStub::get()->byID($product->BrandID);
+                $brand = Brand::get()->byID($product->BrandID);
                 $brand->Title = 'Acme & Co';
                 $brand->write();
             },
@@ -453,7 +452,7 @@ class CardModulesTest extends SapphireTest
         $product->InternalItemID = 'mug';
         $product->AllowPurchase = $fields['AllowPurchase'] ?? true;
         if ($brand !== null) {
-            $record = CardBrandStub::create(['Title' => $brand]);
+            $record = Brand::create(['Title' => $brand]);
             $record->write();
             $product->BrandID = $record->ID;
         }

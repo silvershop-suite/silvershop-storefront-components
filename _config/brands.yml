@@ -1,0 +1,10 @@
+---
+Name: silvershop-storefront-components-brands
+After:
+  - '#silvershop-extensions'
+Only:
+  moduleexists: 'silvershop-suite/brands'
+---
+SilverShop\Brands\BrandsPageController:
+  extensions:
+    - SilverShop\StorefrontComponents\Brands\BrandsControllerExtension

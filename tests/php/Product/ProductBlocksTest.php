@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace SilverShop\StorefrontComponents\Tests\Product;
 
 use PHPUnit\Framework\Attributes\DataProvider;
+use SilverShop\Brands\Brand;
+use SilverShop\Brands\BrandsPage;
 use SilverShop\Discounts\Extensions\SpecificPricingExtension;
 use SilverShop\Discounts\Model\SpecificPrice;
 use SilverShop\Forms\AddProductForm;
@@ -182,15 +184,19 @@ class ProductBlocksTest extends ProductTestCase
 
     public function testBrand(): void
     {
-        ModuleDataStub::$data = ['Brand' => ArrayData::create(['Title' => 'Ada & co', 'Link' => '/brands/ada'])];
-        $this->product();
+        $brand = Brand::create(['Title' => 'Ada & co', 'URLSegment' => 'ada']);
+        $brand->write();
+        $this->product(['BrandID' => $brand->ID]);
+        // Without a brands page a brand has no page of its own.
+        $this->assertStringContainsString('<p class="silvershop-product-brand">Ada &amp; co</p>', $this->body());
+
+        $page = BrandsPage::create(['Title' => 'Brands', 'URLSegment' => 'brands']);
+        $page->write();
+        $page->publishSingle();
         $this->assertMatchesRegularExpression(
             '#--above-title">\s*<p[^>]+><a[^>]+href="/brands/ada">Ada &amp; co</a></p>\s*</div>\s*<h1#',
             $this->body()
         );
-
-        ModuleDataStub::$data = ['Brand' => ArrayData::create(['Title' => 'Ada', 'Link' => null])];
-        $this->assertStringContainsString('<p class="silvershop-product-brand">Ada</p>', $this->body());
     }
 
     public function testRating(): void
@@ -486,7 +492,6 @@ class ProductBlocksTest extends ProductTestCase
         StockStub::$stock = ['mug' => 3];
         Config::modify()->set(CardPart::class, 'low_stock_threshold', 5);
         ModuleDataStub::$data = [
-            'Brand' => ArrayData::create(['Title' => 'Ada', 'Link' => '/ada']),
             'RatingCount' => 12,
             'AverageRating' => 4.6,
             'PickupOnlyReason' => 'too big',
@@ -494,7 +499,9 @@ class ProductBlocksTest extends ProductTestCase
             'FoodInformation' => '<h2>Food</h2>',
             'RelatedItems' => Product::get()->filter('URLSegment', 'saucer'),
         ];
-        $this->product(['InternalItemID' => 'mug', 'Content' => '<p>Text</p>']);
+        $brand = Brand::create(['Title' => 'Ada']);
+        $brand->write();
+        $this->product(['InternalItemID' => 'mug', 'Content' => '<p>Text</p>', 'BrandID' => $brand->ID]);
     }
 
     /**

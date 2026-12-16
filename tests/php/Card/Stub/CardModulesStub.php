@@ -11,9 +11,9 @@ use SilverStripe\Model\ArrayData;
 use SilverStripe\ORM\DataList;
 
 /**
- * Stands in on a product for silvershop-suite/brands, reviews and colors with their own relations: a brand, reviews
- * with the average kept on the product for sorting, and the colours it is made of. Also product-status and
- * shippability, which only read fields.
+ * Stands in on a product for silvershop-suite/reviews and colors with their own relations: reviews with the average
+ * kept on the product for sorting, and the colours it is made of. Also product-status and shippability, which only
+ * read fields.
  */
 class CardModulesStub extends Extension implements TestOnly
 {
@@ -23,10 +23,6 @@ class CardModulesStub extends Extension implements TestOnly
         'AverageRating' => 'Decimal(4,3)',
         'MadeToOrder' => 'Boolean',
         'PickupOnly' => 'Boolean',
-    ];
-
-    private static array $has_one = [
-        'Brand' => CardBrandStub::class,
     ];
 
     private static array $has_many = [

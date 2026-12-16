@@ -31,6 +31,7 @@
         "cambis/silverstan": "^2.1",
         "omnipay/dummy": "^3.0",
         "omnipay/manual": "^3.0",
+        "silvershop-suite/brands": "^1.4",
         "silvershop-suite/card-cache": "^1.1",
         "silvershop-suite/order-confirmation": "^1.2",
         "silvershop-suite/search": "^1.7",

@@ -1,0 +1,431 @@
+/* SilverShop storefront: the page with all brands and a brand's page. Needs base.css; a brand's products use card.css and
+   category.css. */
+
+/* All brands. The bands are as wide as the page; the site's container is in them. */
+.silvershop-brands {
+  container: silvershop-brands / inline-size;
+}
+
+/* The site's own container class (container_class) decides the width when it has one, so this has no weight */
+:where(.silvershop-brands__container, .silvershop-brand) {
+  max-width: var(--silvershop-page-width);
+  margin-inline: auto;
+  padding-inline: var(--silvershop-space-4);
+}
+
+.silvershop-brands__head,
+.silvershop-brands__featured {
+  background: var(--silvershop-tint);
+}
+
+.silvershop-brands__head {
+  padding-block: calc(var(--silvershop-unit) * 4);
+}
+
+.silvershop-brands__featured,
+.silvershop-brands__all {
+  padding-block: var(--silvershop-space-7);
+}
+
+.silvershop-brands__eyebrow {
+  margin: 0 0 var(--silvershop-space-2);
+  color: var(--silvershop-accent);
+  font-size: calc(var(--silvershop-unit) * 0.75);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.silvershop-brands__title,
+.silvershop-brands__subtitle {
+  margin: 0;
+}
+
+.silvershop-brands__subtitle {
+  margin-bottom: var(--silvershop-space-5);
+  font-size: calc(var(--silvershop-unit) * 1.5);
+}
+
+.silvershop-brands__intro {
+  max-width: 54ch;
+  margin: var(--silvershop-space-3) 0 0;
+  color: var(--silvershop-muted);
+}
+
+.silvershop-brands__intro > :last-child {
+  margin-bottom: 0;
+}
+
+/* The bar of letters */
+.silvershop-brands__letters {
+  margin-top: var(--silvershop-space-5);
+  padding-top: var(--silvershop-space-5);
+  border-top: 1px solid var(--silvershop-line);
+}
+
+.silvershop-brands__letter-list,
+.silvershop-brands__list,
+.silvershop-brands__featured-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.silvershop-brands__letter-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(var(--silvershop-unit) * 0.3);
+}
+
+.silvershop-brands__letter-link {
+  display: grid;
+  place-items: center;
+  min-width: calc(var(--silvershop-unit) * 2);
+  height: calc(var(--silvershop-unit) * 2);
+  padding-inline: calc(var(--silvershop-unit) * 0.45);
+  border-radius: var(--silvershop-radius-button);
+  color: inherit;
+  font-size: var(--silvershop-text-small);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+a.silvershop-brands__letter-link:hover {
+  background: var(--silvershop-surface);
+  color: inherit;
+}
+
+.silvershop-brands__letter-link--empty {
+  color: var(--silvershop-muted);
+  opacity: 0.7;
+}
+
+/* Every brand under its first letter */
+.silvershop-brands__group {
+  scroll-margin-top: var(--silvershop-sticky-top, calc(var(--silvershop-sticky-header, 0px) + var(--silvershop-space-4)));
+}
+
+.silvershop-brands__group + .silvershop-brands__group {
+  margin-top: var(--silvershop-space-7);
+}
+
+.silvershop-brands__letter {
+  display: flex;
+  align-items: center;
+  gap: var(--silvershop-space-4);
+  margin: 0 0 var(--silvershop-space-5);
+  font-size: calc(var(--silvershop-unit) * 1.875);
+}
+
+.silvershop-brands__letter::after {
+  flex: 1 1 auto;
+  height: 1px;
+  background: var(--silvershop-line);
+  content: "";
+}
+
+.silvershop-brands__list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--silvershop-space-4);
+}
+
+@container silvershop-brands (min-width: 35em) {
+  .silvershop-brands__list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--silvershop-space-5);
+  }
+}
+
+@container silvershop-brands (min-width: 56em) {
+  .silvershop-brands__list {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@container silvershop-brands (min-width: 75em) {
+  .silvershop-brands__list {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+
+.silvershop-brands__none {
+  margin: 0;
+  padding-block: var(--silvershop-space-6);
+  color: var(--silvershop-muted);
+}
+
+/* A brand in the list, and a featured one: the whole card is the link */
+.silvershop-brand-card,
+.silvershop-brand-feature {
+  display: grid;
+  height: 100%;
+  border: 1px solid var(--silvershop-line);
+  border-radius: var(--silvershop-radius-box);
+  background: var(--silvershop-surface);
+  color: inherit;
+  text-decoration: none;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.silvershop-brand-card:hover,
+.silvershop-brand-feature:hover {
+  border-color: var(--silvershop-line-strong);
+  box-shadow: 0 4px 16px rgb(0 0 0 / 8%);
+  color: inherit;
+}
+
+.silvershop-brand-card:focus-visible,
+.silvershop-brand-feature:focus-visible,
+.silvershop-brands__letter-link:focus-visible,
+.silvershop-brand__website > a:focus-visible {
+  outline: 2px solid var(--silvershop-focus, currentColor);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px var(--silvershop-focus-halo, transparent);
+}
+
+.silvershop-brand-card {
+  grid-template-rows: auto 1fr;
+  overflow: hidden;
+}
+
+.silvershop-brand-card__logo {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 16 / 10;
+  border-bottom: 1px solid var(--silvershop-line);
+  background: var(--silvershop-tint);
+}
+
+/* Out of the flow: a square or a tall logo must not push the name out of the card */
+.silvershop-brand-card__logo > img {
+  position: absolute;
+  inset: 18% 14%;
+  width: 72%;
+  height: 64%;
+  object-fit: contain;
+}
+
+.silvershop-brand-card__initial {
+  color: var(--silvershop-muted);
+  font-size: calc(var(--silvershop-unit) * 2.25);
+  font-weight: 700;
+  line-height: 1;
+}
+
+.silvershop-brand-card__body {
+  display: grid;
+  align-content: start;
+  gap: calc(var(--silvershop-unit) * 0.1);
+  padding: var(--silvershop-space-4);
+}
+
+.silvershop-brand-card__name {
+  font-size: calc(var(--silvershop-unit) * 0.9375);
+  font-weight: 600;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.silvershop-brand-card__count {
+  color: var(--silvershop-muted);
+  font-size: calc(var(--silvershop-unit) * 0.75);
+  font-variant-numeric: tabular-nums;
+}
+
+.silvershop-brands__featured-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--silvershop-space-4);
+}
+
+@container silvershop-brands (min-width: 43.75em) {
+  .silvershop-brands__featured-list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--silvershop-space-5);
+  }
+}
+
+.silvershop-brand-feature {
+  align-content: start;
+  grid-template-rows: auto auto 1fr auto;
+  gap: var(--silvershop-space-3);
+  padding: var(--silvershop-space-5);
+}
+
+.silvershop-brand-feature__logo {
+  display: grid;
+  place-items: center;
+  width: calc(var(--silvershop-unit) * 4);
+  height: calc(var(--silvershop-unit) * 4);
+  overflow: hidden;
+  border-radius: var(--silvershop-radius);
+  background: var(--silvershop-tint);
+  font-size: calc(var(--silvershop-unit) * 1.5);
+  font-weight: 700;
+}
+
+.silvershop-brand-feature__logo > img {
+  width: 80%;
+  height: 72%;
+  object-fit: contain;
+}
+
+.silvershop-brand-feature__name {
+  margin: 0;
+  font-size: calc(var(--silvershop-unit) * 1.25);
+  overflow-wrap: anywhere;
+}
+
+.silvershop-brand-feature__summary {
+  margin: 0;
+  color: var(--silvershop-muted);
+  font-size: calc(var(--silvershop-unit) * 0.9375);
+  line-height: 1.4;
+}
+
+.silvershop-brand-feature__foot {
+  display: flex;
+  grid-row: 4;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--silvershop-space-1) var(--silvershop-space-3);
+  margin-top: var(--silvershop-space-2);
+  padding-top: var(--silvershop-space-3);
+  border-top: 1px solid var(--silvershop-line);
+  font-size: var(--silvershop-text-small);
+}
+
+.silvershop-brand-feature__count {
+  color: var(--silvershop-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.silvershop-brand-feature__more {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--silvershop-unit) * 0.35);
+  color: var(--silvershop-accent);
+  font-weight: 600;
+}
+
+.silvershop-brand-feature__more > .silvershop-ui-icon {
+  width: 1em;
+  height: 1em;
+}
+
+/* One brand. It answers to the category part's container name as well, for the list of its products. */
+.silvershop-brand {
+  container: silvershop-brand silvershop-category / inline-size;
+  padding-block: var(--silvershop-space-5) var(--silvershop-space-7);
+}
+
+.silvershop-brand__head {
+  margin-bottom: var(--silvershop-space-7);
+}
+
+.silvershop-brand__banner {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-bottom: var(--silvershop-space-6);
+  aspect-ratio: 40 / 11;
+  border-radius: var(--silvershop-radius-box);
+  object-fit: cover;
+}
+
+.silvershop-brand__about {
+  display: grid;
+  gap: var(--silvershop-space-4);
+  align-items: center;
+}
+
+@container silvershop-brand (min-width: 45em) {
+  .silvershop-brand__about {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: var(--silvershop-space-6);
+  }
+}
+
+.silvershop-brand__logo {
+  display: grid;
+  place-items: center;
+  width: calc(var(--silvershop-unit) * 7);
+  height: calc(var(--silvershop-unit) * 7);
+  overflow: hidden;
+  border-radius: var(--silvershop-radius);
+  background: var(--silvershop-tint);
+  color: var(--silvershop-muted);
+  font-size: calc(var(--silvershop-unit) * 2.25);
+  font-weight: 700;
+}
+
+.silvershop-brand__logo > img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+/* Over the edge of the picture */
+.silvershop-brand__head--banner .silvershop-brand__logo {
+  position: relative;
+  margin-top: calc(var(--silvershop-unit) * -4);
+  box-shadow: 0 0 0 var(--silvershop-space-2) var(--silvershop-surface);
+}
+
+.silvershop-brand__text {
+  display: grid;
+  gap: var(--silvershop-space-3);
+  min-width: 0;
+}
+
+.silvershop-brand__title,
+.silvershop-brand__count,
+.silvershop-brand__content,
+.silvershop-brand__website {
+  margin: 0;
+}
+
+.silvershop-brand__count {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--silvershop-unit) * 0.4);
+  color: var(--silvershop-muted);
+  font-size: var(--silvershop-text-small);
+}
+
+.silvershop-brand__count > .silvershop-ui-icon {
+  width: 1em;
+  height: 1em;
+}
+
+.silvershop-brand__content {
+  max-width: 66ch;
+  color: var(--silvershop-muted);
+}
+
+.silvershop-brand__content > :last-child {
+  margin-bottom: 0;
+}
+
+.silvershop-brand__website > a {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--silvershop-unit) * 0.4);
+  color: var(--silvershop-accent);
+  font-size: var(--silvershop-text-small);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.silvershop-brand__website > a:hover {
+  text-decoration: underline;
+}
+
+.silvershop-brand__website .silvershop-ui-icon {
+  width: 1em;
+  height: 1em;
+  color: var(--silvershop-muted);
+}

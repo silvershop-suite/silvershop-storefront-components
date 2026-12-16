@@ -12,8 +12,8 @@ use SilverStripe\ORM\DataList;
 use SilverStripe\ORM\FieldType\DBField;
 
 /**
- * Stands in on a product for the modules that only give data: brands, reviews, product-status, shippability, downloads,
- * colors, usp, food-information and related-products, with the names those modules use. Each has nothing to say until a
+ * Stands in on a product for the modules that only give data: reviews, product-status, shippability, downloads, colors,
+ * usp, food-information and related-products, with the names those modules use. Each has nothing to say until a
  * test fills it in.
  */
 class ModuleDataStub extends Extension implements TestOnly
@@ -22,11 +22,6 @@ class ModuleDataStub extends Extension implements TestOnly
      * @var array<string, mixed> what a method answers, by its name
      */
     public static array $data = [];
-
-    public function Brand(): ?ArrayData
-    {
-        return self::$data['Brand'] ?? null;
-    }
 
     public function ReviewsEnabled(): bool
     {

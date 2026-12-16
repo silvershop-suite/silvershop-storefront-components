@@ -9,7 +9,6 @@ use SilverShop\Page\CartPage;
 use SilverShop\Page\Product;
 use SilverShop\Page\ProductCategory;
 use SilverShop\StorefrontComponents\Category\CategoryPart;
-use SilverShop\StorefrontComponents\Tests\Card\Stub\CardBrandStub;
 use SilverShop\StorefrontComponents\Tests\Card\Stub\CardModulesStub;
 use SilverShop\StorefrontComponents\Tests\Card\Stub\CardReviewStub;
 use SilverStripe\Core\Config\Config;
@@ -29,7 +28,6 @@ class CategoryRatingTest extends FunctionalTest
     protected static $disable_themes = false;
 
     protected static $extra_dataobjects = [
-        CardBrandStub::class,
         CardReviewStub::class,
     ];
 

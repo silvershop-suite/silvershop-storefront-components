@@ -177,11 +177,11 @@ class CategoryPartTest extends FunctionalTest
     {
         $this->products(['Plate' => 5, 'Mug' => 10, 'Bowl' => 8]);
 
-        $body = $this->body('shop?start=2&sort=newest&colour=red&brand[]=a%26b');
+        $body = $this->body('shop?start=2&sort=newest&colour=red&label[]=a%26b');
         preg_match('/<form class="silvershop-category-toolbar__sort".*?<label/s', $body, $form);
         $this->assertStringContainsString('action="/shop"', $form[0]);
         preg_match_all('/<input type="hidden" name="([^"]+)" value="([^"]*)"/', $form[0], $fields);
-        $this->assertSame(['colour' => 'red', 'brand[0]' => 'a&amp;b'], array_combine($fields[1], $fields[2]));
+        $this->assertSame(['colour' => 'red', 'label[0]' => 'a&amp;b'], array_combine($fields[1], $fields[2]));
     }
 
     public function testPageLinks(): void
