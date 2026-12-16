@@ -94,6 +94,7 @@ class SearchControllerExtension extends Extension
         return ArrayData::create([
             'Query' => $query,
             'Total' => $total,
+            'CountLabel' => ListingLinks::countLabel($total, $query),
             // With what their cards need, asked once for all of them.
             'Products' => CardList::of($list),
             'Filters' => Filters::describe($found->Facets, $request, $owner->Link(), [], $sort),

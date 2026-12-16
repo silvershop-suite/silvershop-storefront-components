@@ -1,7 +1,9 @@
-<%-- Number of products and the sort list: a form that opens the same page in another order. The script sends it as soon as
-     an order is chosen; without it there is a button. Scope: the category page. --%>
+<%-- The button that opens the filters (small screens, with the script), number of products and the sort list: a form that
+     opens the same page in another order. The script sends it as soon as an order is chosen; without it there is a button.
+     Scope: the category page. --%>
 <div class="silvershop-category-toolbar">
-    <p class="silvershop-category-toolbar__count"><%t SilverShop\Storefront.ProductCount "{count} product|{count} products" count=$SilverShopCategory.Total %></p>
+    <% if $Filters && $SilverShopSearchPart.JS %><button class="silvershop-ui-button silvershop-category-toolbar__filters" type="button" aria-haspopup="dialog" data-silvershop-filters-open><% include SilverShop/Storefront/Icon Name='filter' %> <%t SilverShop\Storefront.Filters "Filters" %></button><% end_if %>
+    <p class="silvershop-category-toolbar__count">$SilverShopCategory.CountLabel</p>
     <% if $SilverShopCategory.Total > 1 && $SilverShopCategory.SortOptions.Count > 1 %>
         <form class="silvershop-category-toolbar__sort" method="get" action="$Link"<% if $SilverShopCategoryPart.JS %> data-silvershop-category-sort<% end_if %>>
             <% loop $SilverShopCategory.SortFields %><input type="hidden" name="$Name.ATT" value="$Value.ATT"><% end_loop %>

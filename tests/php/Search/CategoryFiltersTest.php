@@ -29,7 +29,7 @@ class CategoryFiltersTest extends SearchTestCase
         $this->assertStringContainsString('parts/search/client/search.css', $body);
         $this->assertStringContainsString('parts/search/client/search.js', $body);
         // The category part's own list and links stay as they are.
-        $this->assertStringContainsString('<p class="silvershop-category-toolbar__count">3 products</p>', $body);
+        $this->assertStringContainsString('toolbar__count"><strong>3</strong> products</p>', $body);
         $this->assertStringContainsString('silvershop-category-links__link" href="/shop/cups"', $body);
         $this->assertStringContainsString('parts/category/client/category.js', $body);
 
@@ -44,7 +44,7 @@ class CategoryFiltersTest extends SearchTestCase
 
         $body = $this->body('shop?maker[]=Acme&sort=price-desc');
         $this->assertSame(['Blue mug'], $this->titles($body));
-        $this->assertStringContainsString('<p class="silvershop-category-toolbar__count">2 products</p>', $body);
+        $this->assertStringContainsString('toolbar__count"><strong>2</strong> products</p>', $body);
         $this->assertStringContainsString('href="/shop?maker=Acme&amp;sort=price-desc&amp;start=1"', $body);
         $this->assertSame(['/shop?sort=price-desc' => 'Remove filter: Maker: Acme'], $this->chips($body));
         preg_match('/<form class="silvershop-category-toolbar__sort".*?<label/s', $body, $form);
@@ -60,6 +60,9 @@ class CategoryFiltersTest extends SearchTestCase
         $this->assertStringContainsString('href="/shop" data-silvershop-listing-link>Clear the filters</a>', $body);
         $this->assertStringNotContainsString('No products here yet', $body);
         $this->assertCount(2, $this->chips($body));
+        // The bar stays, with the button that opens the filters on a small screen.
+        $this->assertStringContainsString('toolbar__count"><strong>0</strong> products</p>', $body);
+        $this->assertStringContainsString('data-silvershop-filters-open>', $body);
     }
 
     public function testNothingToFilterLeavesThePageAsItWas(): void

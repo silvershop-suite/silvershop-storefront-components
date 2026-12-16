@@ -6,7 +6,6 @@
     <div class="silvershop-listing<% if $SilverShopSearch.Filters %> silvershop-listing--filters<% end_if %>" data-silvershop-listing>
         <% if $SilverShopSearch.Filters %><% include SilverShop/Storefront/Search/Filters Filters=$SilverShopSearch.Filters %><% end_if %>
         <div class="silvershop-listing__main">
-            <% if $SilverShopSearch.Filters %><% include SilverShop/Storefront/Search/ActiveFilters Filters=$SilverShopSearch.Filters %><% end_if %>
             <% include SilverShop/Storefront/Search/SearchResults %>
         </div>
     </div>

@@ -5,9 +5,12 @@ declare(strict_types=1);
 namespace SilverShop\StorefrontComponents\Category;
 
 use SilverStripe\Control\Controller;
+use SilverStripe\Core\Convert;
 use SilverStripe\Model\ArrayData;
 use SilverStripe\Model\List\ArrayList;
 use SilverStripe\Model\List\PaginatedList;
+use SilverStripe\ORM\FieldType\DBField;
+use SilverStripe\ORM\FieldType\DBHTMLText;
 
 /**
  * The links of a list of products on one page: page numbers, the fields that the sort form carries along and the
@@ -27,6 +30,24 @@ final class ListingLinks
         private readonly array $vars,
         private readonly string $sort = '',
     ) {
+    }
+
+    /**
+     * "7 products", or "7 results for “mug”", with the number in bold.
+     */
+    public static function countLabel(int $total, string $query = ''): DBHTMLText
+    {
+        $text = $query === ''
+            ? _t('SilverShop\\Storefront.ProductCount', '{count} product|{count} products', ['count' => $total])
+            : _t('SilverShop\\Storefront.SearchCount', '{count} result for “{query}”|{count} results for “{query}”', [
+                'count' => $total,
+                'query' => $query,
+            ]);
+        $html = preg_replace("/(?<!\d){$total}(?!\d)/", '<strong>$0</strong>', Convert::raw2xml($text), 1);
+        /** @var DBHTMLText $label */
+        $label = DBField::create_field('HTMLFragment', (string) $html);
+
+        return $label;
     }
 
     /**

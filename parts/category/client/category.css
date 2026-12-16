@@ -79,6 +79,7 @@
 }
 
 .silvershop-category-links__link:focus-visible,
+.silvershop-category-pages__step:focus-visible,
 .silvershop-category-pages__link:focus-visible {
   outline: 2px solid var(--silvershop-focus, currentColor);
   outline-offset: 2px;
@@ -102,13 +103,35 @@
   justify-content: space-between;
   gap: var(--silvershop-space-2) var(--silvershop-space-4);
   margin-bottom: var(--silvershop-space-5);
-  padding-top: var(--silvershop-space-4);
-  border-top: 1px solid var(--silvershop-line);
+  padding-bottom: var(--silvershop-space-4);
+  border-bottom: 1px solid var(--silvershop-line);
+}
+
+/* Opens the filters in a panel (search part) where they aren't beside the list; nothing without its script */
+.silvershop-category-toolbar__filters {
+  display: none;
+}
+
+@media (scripting: enabled) {
+  .silvershop-category-toolbar__filters {
+    display: inline-flex;
+  }
+}
+
+@container silvershop-category (min-width: 58em) {
+  .silvershop-category-toolbar__filters {
+    display: none;
+  }
 }
 
 .silvershop-category-toolbar__count {
   margin: 0;
   color: var(--silvershop-muted);
+  font-size: var(--silvershop-text-small);
+}
+
+.silvershop-category-toolbar__count > strong {
+  color: var(--silvershop-ink);
 }
 
 .silvershop-category-toolbar__sort {
@@ -175,11 +198,30 @@
   text-decoration: none;
 }
 
+.silvershop-category-pages__step {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--silvershop-space-1);
+  min-height: var(--silvershop-control);
+  padding: 0 var(--silvershop-space-3);
+  border-radius: var(--silvershop-radius-button);
+  color: inherit;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.silvershop-category-pages__step--off {
+  color: var(--silvershop-muted);
+  opacity: 0.7;
+}
+
 .silvershop-category-pages__gap {
   min-width: var(--silvershop-space-5);
 }
 
-.silvershop-category-pages__link:hover {
+.silvershop-category-pages__link:hover,
+a.silvershop-category-pages__step:hover {
   background: var(--silvershop-tint);
   color: inherit;
 }
@@ -233,7 +275,8 @@
   justify-items: center;
   padding: var(--silvershop-space-7) var(--silvershop-space-4);
   border: 1px solid var(--silvershop-line);
-  border-radius: var(--silvershop-radius);
+  border-radius: var(--silvershop-radius-box);
+  background: var(--silvershop-surface);
   text-align: center;
 }
 
@@ -242,9 +285,18 @@
   font-size: var(--silvershop-text-large);
 }
 
+/* What is the matter, above any tip */
+.silvershop-category-empty > .silvershop-ui-icon + p {
+  font-weight: 600;
+}
+
 .silvershop-category-empty > .silvershop-ui-icon {
-  width: calc(var(--silvershop-unit) * 3);
-  height: calc(var(--silvershop-unit) * 3);
+  box-sizing: border-box;
+  width: calc(var(--silvershop-unit) * 4);
+  height: calc(var(--silvershop-unit) * 4);
+  padding: calc(var(--silvershop-unit) * 1.125);
+  border-radius: 50%;
+  background: var(--silvershop-tint);
   color: var(--silvershop-muted);
-  stroke-width: 1.25;
+  stroke-width: 1.5;
 }

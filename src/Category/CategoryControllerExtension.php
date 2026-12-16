@@ -148,6 +148,7 @@ class CategoryControllerExtension extends Extension
             // With what their cards need, asked once for all of them.
             'Products' => CardList::of($list),
             'Total' => $list->getTotalItems(),
+            'CountLabel' => ListingLinks::countLabel((int) $list->getTotalItems()),
             'Subcategories' => $this->subcategories(),
             'ParentCategory' => $parent instanceof ProductCategory ? $parent : null,
             'SortOptions' => $sorts,

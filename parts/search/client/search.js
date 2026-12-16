@@ -2,7 +2,8 @@
  * Filters and the list they narrow, on the search page and on the category page. A ticked filter is applied at once and
  * the new list is shown without loading the page; the same for an active filter, another order and another page. The
  * address follows, so the back button and a shared link show the same list, and the new number of products is read
- * out. Opens the filters beside the list when there is room.
+ * out. Beside the list the filters are always open; on a small screen a button shows them in a panel from the side, which
+ * stays open while the visitor chooses.
  *
  * Without this script everything works the same with page loads: the filters have a button, the sort list too.
  */
@@ -10,6 +11,8 @@
 const LISTING = '[data-silvershop-listing]';
 const FILTERS = '[data-silvershop-filters]';
 const FILTER_FORM = 'form[data-silvershop-filters-form]';
+const FILTERS_OPEN = '[data-silvershop-filters-open]';
+const PANEL = 'dialog[data-silvershop-filters-panel]';
 const FILTER_INPUT = '.silvershop-filter__input';
 const SORT_FORM = 'form[data-silvershop-category-sort]';
 const SORT_SELECT = 'silvershop-category-sort';
@@ -20,7 +23,6 @@ const STEP = 100;
 const status = document.querySelector('[data-silvershop-listing-status]');
 let pending = null;
 let shown = withoutHash(window.location.href);
-let wasWide = null;
 let lastKey = -STEP;
 
 function withoutHash(url) {
@@ -33,18 +35,55 @@ function listing() {
   return document.querySelector(LISTING);
 }
 
-// Beside the list the filters are always open (the stylesheet then hides their button); folded above the list they
-// open when asked. Only when the width changes from one to the other, so a visitor's own choice stays.
+// The stylesheet says whether there is room for the filters beside the list; there they are always open.
+function isBeside(filters) {
+  return getComputedStyle(filters).getPropertyValue('--silvershop-filters-beside').trim() === '1';
+}
+
 function arrangeFilters() {
   const filters = document.querySelector(FILTERS);
-  const summary = filters && filters.querySelector('summary');
-  if (!summary) return;
-  filters.dataset.silvershopFiltersReady = '';
-  const isWide = getComputedStyle(summary).display === 'none';
-  if (isWide !== wasWide) {
-    filters.open = isWide;
-    wasWide = isWide;
+  if (!filters) return;
+  const beside = isBeside(filters);
+  if (beside) {
+    closePanel(false);
+    filters.open = true;
   }
+}
+
+// The panel is made from the template in the filters, with the filters' own form in it, inside the list, so everything
+// works in it as it does beside the list.
+function openPanel({ scroll = null } = {}) {
+  const region = listing();
+  const filters = region && region.querySelector(FILTERS);
+  const template = filters && filters.querySelector('template[data-silvershop-filters-template]');
+  const form = filters && filters.querySelector(FILTER_FORM);
+  if (!template || !form || region.querySelector(PANEL)) return;
+  region.append(template.content.cloneNode(true));
+  const panel = region.querySelector(PANEL);
+  const body = panel.querySelector('[data-silvershop-filters-slot]');
+  body.append(form);
+  panel.addEventListener('click', (event) => {
+    // On the panel itself is beside its contents: the dark page behind it.
+    if (event.target === panel || event.target.closest('[data-silvershop-filters-close]')) panel.close();
+  });
+  panel.addEventListener('close', () => closePanel(true));
+  panel.showModal();
+  if (scroll === null) {
+    panel.querySelector('h2').focus();
+  } else {
+    body.scrollTop = scroll;
+  }
+}
+
+function closePanel(withFocus) {
+  const region = listing();
+  const panel = region && region.querySelector(PANEL);
+  if (!panel) return;
+  const form = panel.querySelector(FILTER_FORM);
+  if (form) region.querySelector(FILTERS).append(form);
+  panel.remove();
+  const button = withFocus && region.querySelector(FILTERS_OPEN);
+  if (button) button.focus({ preventScroll: true });
 }
 
 // The address a form opens, with a chosen filter's values as one comma list (`brand=5,8`), the form the search module
@@ -71,26 +110,29 @@ function addressOf(form) {
   return address.href;
 }
 
-// What the visitor had open stays open in the new list.
+// What the visitor had open or folded stays so in the new list.
 function keepState(old, fresh) {
   const before = old.querySelector(FILTERS);
   const after = fresh.querySelector(FILTERS);
   if (before && after) after.open = before.open;
-  old.querySelectorAll('.silvershop-filter__more[open]').forEach((more) => {
-    const name = more.closest('[data-silvershop-filter]')?.dataset.silvershopFilter;
-    const filter = name && [...fresh.querySelectorAll('[data-silvershop-filter]')]
-      .find((element) => element.dataset.silvershopFilter === name);
-    const freshMore = filter && filter.querySelector('.silvershop-filter__more');
-    if (freshMore) freshMore.open = true;
+  old.querySelectorAll('[data-silvershop-filter]').forEach((filter) => {
+    const freshFilter = [...fresh.querySelectorAll('[data-silvershop-filter]')]
+      .find((element) => element.dataset.silvershopFilter === filter.dataset.silvershopFilter);
+    if (!freshFilter) return;
+    freshFilter.open = filter.open;
+    const freshMore = freshFilter.querySelector('.silvershop-filter__more');
+    if (freshMore && filter.querySelector('.silvershop-filter__more[open]')) freshMore.open = true;
   });
 }
 
 // The new number of products, or why there are none, for screen readers.
 function announce(fresh) {
-  if (!status) return;
+  // With the panel open the rest of the page is silent.
+  const line = fresh.querySelector('[data-silvershop-filters-status]') || status;
+  if (!line) return;
   const text = fresh.querySelector('.silvershop-category-toolbar__count, .silvershop-category-empty p');
-  status.textContent = '';
-  if (text) window.setTimeout(() => { status.textContent = text.textContent.replace(/\s+/g, ' ').trim(); }, 100);
+  line.textContent = '';
+  if (text) window.setTimeout(() => { line.textContent = text.textContent.replace(/\s+/g, ' ').trim(); }, 100);
 }
 
 function focusList(scroll) {
@@ -132,11 +174,20 @@ async function load(url, { push = true, after = null } = {}) {
     pending = null;
     const address = response.redirected ? response.url : url;
     keepState(region, fresh);
+    const panel = region.querySelector(PANEL);
+    const column = panel ? panel.querySelector('[data-silvershop-filters-slot]') : region.querySelector(FILTERS);
+    const scroll = column ? column.scrollTop : 0;
     region.replaceWith(fresh);
     if (push) window.history.pushState({ silvershopListing: true }, '', address);
     shown = withoutHash(address);
     if (page.title) document.title = page.title;
-    arrangeFilters();
+    if (panel) {
+      openPanel({ scroll });
+    } else {
+      arrangeFilters();
+      const filters = fresh.querySelector(FILTERS);
+      if (filters) filters.scrollTop = scroll;
+    }
     announce(fresh);
     if (after) after();
     // Scripts with something on the cards (wishlist, compare) find the new ones.
@@ -191,6 +242,10 @@ document.addEventListener('submit', (event) => {
 
 document.addEventListener('click', (event) => {
   if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+    return;
+  }
+  if (event.target instanceof Element && event.target.closest(FILTERS_OPEN)) {
+    openPanel();
     return;
   }
   const link = event.target instanceof Element ? event.target.closest('a[href]') : null;

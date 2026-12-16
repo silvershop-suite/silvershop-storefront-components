@@ -418,16 +418,18 @@ The search page of silvershop-suite/search with this package's cards, and that m
 the category page. Turn the search page on with a theme entry: `'silvershop-suite/storefront-components:/parts/search'`.
 The filters on the category page come with the category part as soon as silvershop-suite/search is installed.
 
-- Title ("Results for “mug”"), a search field, and the category part's list: number of products, sort list, cards and
-  page numbers. Without words every product shows, so the page also works as "all products with filters".
+- Title, a search field, and the category part's list: "7 results for “mug”", sort list, cards and page numbers. Without words every product shows, so the page also works as "all products with filters".
 - The filters are one form (GET): a group with a name per filter, a checkbox per value with its number of products, a
   colour dot with the name for a colour. Every filter the module has shows, also those of other modules (brand, rating,
-  colour, in stock); none that it doesn't have. After 8 values the rest is under "Show more".
-- The active filters are links above the list, each removing one value; from two on there is "Clear all". Search words
-  and order stay.
+  colour, in stock); none that it doesn't have. A filter folds under its name; after 8 values the rest is under "Show
+  more".
+- The active filters are links above the list, each removing one value, with "Clear all" behind them. Search words and
+  order stay.
 - Nothing found: a tip, "View all products" and the shop's main categories. Filters without a result: "Clear the
   filters", with the filters still there.
-- Narrow, the filters fold under one "Filters" button above the list; with room, they are a column beside it.
+- With room, the filters are a column beside the list that stays in view (`--silvershop-filters-width`). Narrow, a
+  "Filters" button above the list opens them in a panel from the side, which stays open while the visitor chooses;
+  without the script they fold out above the list.
 - Without JavaScript everything works with a button ("Show products"). The browser then sends `brand[]=5&brand[]=8`;
   the part turns that into the module's `brand=5,8`. With the script a filter applies at once and the list is replaced
   without loading the page: the address follows (back button), the focus stays and the new number is read out. Other
@@ -447,7 +449,8 @@ The filters on the category page come with the category part as soon as silversh
 
 Templates live in `parts/search/templates/SilverShop/Storefront/Search/`. A site with its own layout for the search page
 shows the part with `<% include SilverShop/Storefront/Search/SearchPageBody %>`. The list on both pages is
-`SilverShop/Storefront/Category/CategoryProducts`.
+`SilverShop/Storefront/Category/CategoryProducts`; `SilverShop/Storefront/Category/CategoryListing` is the category's
+list with its filters in one include, for a site with its own layout for the category page.
 
 ### Product page
 

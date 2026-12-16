@@ -84,9 +84,9 @@ abstract class SearchTestCase extends FunctionalTest
     protected function filters(string $body): array
     {
         $filters = [];
-        preg_match_all('#<fieldset class="silvershop-filter".*?</fieldset>#s', $body, $groups);
+        preg_match_all('#<fieldset class="silvershop-filter__group".*?</fieldset>#s', $body, $groups);
         foreach ($groups[0] as $group) {
-            preg_match('#<legend class="silvershop-filter__legend">([^<]*)</legend>#', $group, $legend);
+            preg_match('#<legend class="silvershop-ui-hidden-text">([^<]*)</legend>#', $group, $legend);
             preg_match_all(
                 '#<input class="silvershop-filter__input" type="checkbox" id="[^"]+" name="[^"]+" '
                 . 'value="([^"]*)"( checked)?>.*?'

@@ -41,11 +41,14 @@ class SearchPartTest extends SearchTestCase
         $this->products(['Blue mug' => [10], 'Red mug' => [12], 'Plate' => [5]]);
 
         $body = $this->body('search?q=mug');
-        $this->assertStringContainsString('<h1 class="silvershop-search__title">Results for “mug”</h1>', $body);
+        $this->assertStringContainsString('<h1 class="silvershop-search__title">Search</h1>', $body);
         $this->assertStringContainsString('role="search" method="get" action="/search"', $body);
         $this->assertStringContainsString('name="q" value="mug"', $body);
         $this->assertSame(['Blue mug', 'Red mug'], $this->titles($body));
-        $this->assertStringContainsString('<p class="silvershop-category-toolbar__count">2 products</p>', $body);
+        $this->assertStringContainsString(
+            '<p class="silvershop-category-toolbar__count"><strong>2</strong> results for “mug”</p>',
+            $body
+        );
         $this->assertStringContainsString('role="status" data-silvershop-listing-status', $body);
         foreach (['base/client/base.css', 'card/client/card.css', 'category/client/category.css'] as $file) {
             $this->assertStringContainsString('parts/' . $file, $body);
@@ -128,9 +131,19 @@ class SearchPartTest extends SearchTestCase
         );
         $this->assertStringContainsString('name="maker[]" value="Acme"', $body);
         $this->assertStringContainsString('<span class="silvershop-ui-hidden-text"> (2 products)</span>', $body);
-        // Closed until the script opens it beside the list; without the script one click opens it.
+        // Closed: beside the list it is always open, on a small screen the script shows it in a panel, and without the
+        // script one click opens it.
         $this->assertStringContainsString(
-            '<details class="silvershop-filters" id="silvershop-filters" data-silvershop-filters>',
+            '<details class="silvershop-filters" id="silvershop-filters" data-silvershop-filters '
+            . 'data-silvershop-filters-scripted>',
+            $body
+        );
+        $this->assertStringContainsString('data-silvershop-filters-open>', $body, 'the button that opens the panel');
+        $this->assertMatchesRegularExpression('#<template[^>]*>\s*<dialog [^>]*data-silvershop-filters-panel>#', $body);
+        // Each filter can be folded, and is open.
+        $this->assertMatchesRegularExpression(
+            '#<details class="silvershop-filter" id="silvershop-filter-maker" data-silvershop-filter="maker" open>\s*'
+            . '<summary class="silvershop-filter__title">Maker #',
             $body
         );
         $this->assertStringContainsString('silvershop-filters__apply" type="submit">Show products</button>', $body);
@@ -151,8 +164,7 @@ class SearchPartTest extends SearchTestCase
         preg_match('#<form class="silvershop-filters__form".*?</form>#s', $body, $form);
         $this->assertStringContainsString('<input type="hidden" name="q" value="mug">', $form[0]);
         $this->assertStringNotContainsString('type="hidden" name="maker"', $form[0]);
-        // One active filter has its own link; "Clear all" only from two on.
-        $this->assertStringNotContainsString('silvershop-active-filters__clear', $body);
+        $this->assertStringContainsString('silvershop-active-filters__clear" href="/search?q=mug"', $body);
     }
 
     public function testTheFormWorksWithoutAScript(): void
@@ -205,7 +217,7 @@ class SearchPartTest extends SearchTestCase
 
         $body = $this->body('search?maker=Red');
         $this->assertMatchesRegularExpression(
-            '#<label class="silvershop-filter__label" for="silvershop-filter-maker-Red">\s*'
+            '#<label class="silvershop-filter__label" for="silvershop-filter-maker-Red" title="Red">\s*'
             . '<svg class="silvershop-ui-swatch"[^>]*><circle[^>]* fill="\#c0392b"/></svg>\s*'
             . '<span class="silvershop-filter__name">Red</span>#',
             $body
@@ -223,7 +235,7 @@ class SearchPartTest extends SearchTestCase
         $this->products(['A' => [1, 'Acme'], 'B' => [1, 'Bolt'], 'C' => [1, 'Corp'], 'D' => [1, 'Dyne']]);
 
         $body = $this->body('search');
-        preg_match('#<fieldset class="silvershop-filter" id="silvershop-filter-maker".*?</fieldset>#s', $body, $group);
+        preg_match('#id="silvershop-filter-maker".*?</fieldset>#s', $body, $group);
         $this->assertSame(2, substr_count(explode('<details', $group[0])[0], 'type="checkbox"'));
         $this->assertStringContainsString('<details class="silvershop-filter__more">', $group[0]);
         $this->assertStringContainsString('>Show 2 more</summary>', $group[0]);
@@ -247,6 +259,7 @@ class SearchPartTest extends SearchTestCase
         $this->products(['Blue mug' => [10]]);
 
         $body = $this->body('search?q=teapot');
+        $this->assertStringContainsString('<strong>0</strong> results for “teapot”', $body);
         $this->assertStringContainsString('No products found for “teapot”', $body);
         $this->assertStringContainsString('Check the spelling, or try a shorter or more general word.', $body);
         $this->assertStringContainsString('href="/search">View all products</a>', $body);
@@ -294,5 +307,9 @@ class SearchPartTest extends SearchTestCase
         $this->assertStringNotContainsString('parts/search/client', $body);
         $this->assertStringNotContainsString('parts/category/client', $body);
         $this->assertStringContainsString('silvershop-filters__apply', $body);
+        // Nothing that needs the script: the filters fold out on the page.
+        $this->assertStringNotContainsString('data-silvershop-filters-scripted', $body);
+        $this->assertStringNotContainsString('data-silvershop-filters-open', $body);
+        $this->assertStringNotContainsString('<dialog', $body);
     }
 }

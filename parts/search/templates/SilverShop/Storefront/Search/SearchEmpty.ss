@@ -10,7 +10,7 @@
     <% include SilverShop/Storefront/Search/FiltersEmpty Filters=$SilverShopSearch.Filters %>
 <% else_if $SilverShopSearch.Query %>
     <div class="silvershop-category-empty silvershop-search-empty">
-        <% include SilverShop/Storefront/Icon Name='box' %>
+        <% include SilverShop/Storefront/Icon Name='search' %>
         <p><%t SilverShop\Storefront.SearchNoResults "No products found for “{query}”" query=$SilverShopSearch.Query %></p>
         <p class="silvershop-search-empty__tip"><%t SilverShop\Storefront.SearchTips "Check the spelling, or try a shorter or more general word." %></p>
         <a class="silvershop-ui-button silvershop-ui-button--primary" href="$SilverShopSearch.AllLink"><%t SilverShop\Storefront.SearchAll "View all products" %></a>

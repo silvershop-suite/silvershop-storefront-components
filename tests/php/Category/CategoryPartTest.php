@@ -250,7 +250,7 @@ class CategoryPartTest extends FunctionalTest
         $this->products(['Mug' => 10]);
 
         $body = $this->body('shop');
-        $this->assertStringContainsString('1 product<', $body);
+        $this->assertStringContainsString('<strong>1</strong> product<', $body);
         $this->assertStringNotContainsString('silvershop-category-pages', $body);
         $this->assertStringNotContainsString('<select', $body);
     }
