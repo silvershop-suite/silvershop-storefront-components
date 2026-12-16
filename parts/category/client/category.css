@@ -169,7 +169,7 @@
   place-items: center;
   min-width: var(--silvershop-control);
   min-height: var(--silvershop-control);
-  border-radius: var(--silvershop-radius);
+  border-radius: var(--silvershop-radius-button);
   color: inherit;
   font-variant-numeric: tabular-nums;
   text-decoration: none;

@@ -2,7 +2,6 @@
      up, follow the parcel), the lines, the details, the modules' sections, withdrawing and cancelling, and how to reach
      the shop. Scope: $SilverShopOrder (the account: $SilverShopAccount.Order). --%>
 <article class="silvershop-order-page silvershop-order-page--$State" aria-labelledby="silvershop-order-title">
-    <% if $OrdersLink %><p class="silvershop-order-page__back"><a class="silvershop-ui-link" href="$OrdersLink"><% include SilverShop/Storefront/Icon Name='chevron-left' %> <%t SilverShop\Storefront.BackToOrders "All orders" %></a></p><% end_if %>
     <% include SilverShop/Storefront/Order/OrderHead %>
     <% include SilverShop/Storefront/Account/AccountMessage %>
     <% include SilverShop/Storefront/Order/OrderPlace Place='order-top' %>

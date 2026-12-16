@@ -248,10 +248,10 @@ class ProductMeasureTest extends ProductTestCase
         // The checkout, and the page after it.
         $line = $this->cart()->Items()->first();
         $html = (string) $line->renderWith('SilverShop/Storefront/Checkout/CheckoutLine');
-        $this->assertStringContainsString('</span>1,5</span>', $html);
+        $this->assertMatchesRegularExpression('#line__quantity">Quantity: 1,5\b#', $html);
         $line->Order()->update(['Status' => 'Unpaid'])->write();
         $html = (string) $line->renderWith('SilverShop/Storefront/Checkout/CheckoutLine', ['ShowUnitPrice' => true]);
-        $this->assertStringContainsString('</span>1,5</span>', $html);
+        $this->assertMatchesRegularExpression('#line__quantity">Quantity: 1,5\b#', $html);
     }
 
     #[DataProvider('changes')]

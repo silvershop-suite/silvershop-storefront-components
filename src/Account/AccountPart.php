@@ -68,6 +68,10 @@ class AccountPart
      *
      * - `sort`: the order in the menu, from low to high. Log out always comes last.
      * - `title`: a translation key (or a text).
+     * - `icon`: the name of the icon before the title (SilverShop/Storefront/Icon).
+     * - `anchor`: a place on the action's page (`orders` → `account#orders`); such an item is never the current one.
+     * - `count`: a method of the account view whose number shows beside the title, also when it is 0.
+     * - `heading`, `eyebrow`: for a module's page, its heading (default: the title) and the small line above it.
      * - `when`: optional, a method of the account page that must have a value: a module that isn't installed doesn't
      *   have it, so its item is left out.
      * - `template`: for a module's page: the module's action still decides who may see what and what there is; its
@@ -78,40 +82,69 @@ class AccountPart
      * @var array<string, array<string, int|string>|false|null>
      */
     private static array $menu = [
-        'orders' => [
+        'dashboard' => [
             'sort' => 10,
             'action' => 'index',
-            'title' => 'SilverShop\\Storefront.AccountOrders',
+            'title' => 'SilverShop\\Storefront.Dashboard',
+            'icon' => 'grid',
+        ],
+        'orders' => [
+            'sort' => 15,
+            'action' => 'index',
+            'anchor' => 'orders',
+            'title' => 'SilverShop\\Page\\AccountPage.PastOrders',
+            'icon' => 'box',
+            'count' => 'OrderCount',
         ],
         'addresses' => [
             'sort' => 20,
             'action' => 'addressbook',
-            'title' => 'SilverShop\\Storefront.AccountAddresses',
-        ],
-        'profile' => [
-            'sort' => 30,
-            'action' => 'editprofile',
-            'title' => 'SilverShop\\Storefront.AccountProfile',
+            'title' => 'SilverShop\\Page\\AccountPage.AddressBook',
+            'icon' => 'map-pin',
+            'count' => 'AddressCount',
         ],
         // silvershop-suite/wishlist, with its own lists, buttons and sharing
         'wishlist' => [
             'sort' => 40,
             'when' => 'WishlistLink',
-            'title' => 'SilverShop\\Storefront.AccountWishlist',
-            'template' => 'SilverShop/Wishlist/Includes/WishlistItems',
+            'title' => 'SilverShop\\Storefront.Wishlist',
+            'icon' => 'heart',
+            'count' => 'WishlistCount',
+            'eyebrow' => 'SilverShop\\Storefront.SavedForLater',
+            'template' => 'SilverShop/Storefront/Account/AccountWishlist',
         ],
         // silvershop-suite/stock-alerts
         'alerts' => [
             'sort' => 50,
             'when' => 'StockAlertsAccountLink',
-            'title' => 'SilverShop\\Storefront.AccountAlerts',
+            'title' => 'SilverShop\\Storefront.MyAlerts',
+            'icon' => 'bell',
+            'count' => 'AlertCount',
+            'heading' => 'SilverShop\\Storefront.AccountAlerts',
+            'eyebrow' => 'SilverShop\\Storefront.Notifications',
             'template' => 'SilverShop/Storefront/Account/AccountAlerts',
+        ],
+        // silvershop-suite/newsletter: its form sits on the profile page
+        'newsletter' => [
+            'sort' => 55,
+            'action' => 'editprofile',
+            'anchor' => 'newsletter',
+            'when' => 'NewsletterPreferencesForm',
+            'title' => 'SilverShop\\Storefront.EmailPreferences',
+            'icon' => 'mail',
+        ],
+        'profile' => [
+            'sort' => 60,
+            'action' => 'editprofile',
+            'title' => 'SilverShop\\Storefront.ProfileSettings',
+            'icon' => 'settings',
         ],
     ];
 
     /**
      * What modules and the site show, by name, in these places: `above-orders` and `below-orders` (the list of
-     * orders), `order-top` (what the customer can do now: follow the parcel, pick up), `order-sections` (under the
+     * orders), `order-head` (buttons beside the order's number: the invoice), `order-top` (what the customer can do
+     * now: follow the parcel, pick up), `order-sections` (under the
      * order's details), `order-actions` (before cancelling) and `profile` (under the details form). See
      * {@see \SilverShop\StorefrontComponents\View\Blocks} for `place`, `sort`, `template` and `when`. In an order's
      * places `when` is asked of the account page and else of the order, in the others of the page and else of the
@@ -137,7 +170,7 @@ class AccountPart
         ],
         // silvershop-suite/invoicing
         'invoices' => [
-            'place' => 'order-sections',
+            'place' => 'order-head',
             'sort' => 10,
             'when' => 'CustomerInvoices',
             'template' => 'SilverShop/Storefront/Order/OrderInvoices',

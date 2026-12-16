@@ -62,7 +62,8 @@ SilverStripe\View\SSViewer:
     - '$default'
 ```
 
-Put the cart icon in your header with `<% include SilverShop/Storefront/Cart/CartLink %>`. Nothing else is needed: the
+Put the cart icon in your header with `<% include SilverShop/Storefront/Cart/CartLink %>`, and with the account part the
+account icon with `<% include SilverShop/Storefront/Account/AccountLink %>`. Nothing else is needed: the
 side cart is fetched when it opens, so it isn't part of your (cacheable) pages. Without JavaScript everything works with
 full page loads.
 
@@ -86,6 +87,9 @@ Colours follow Bootstrap 5's variables when the site has them. To set your own:
 :root { --silvershop-accent: #8a1538; --silvershop-radius: 0; --silvershop-page-width: 1320px; }
 .silvershop-ui { --silvershop-unit: 1em; } /* every size follows this; default: the text size around the shop */
 ```
+
+`--silvershop-radius-button` (buttons, chips, the quantity) and `--silvershop-radius-box` (cards and panels) follow
+`--silvershop-radius`; set them when your site has, for example, round buttons and square boxes.
 
 The shop pages take the width of the site's own container, so they line up with the header: the class `container`
 (Bootstrap, Tailwind), or the one your site uses. Without one they use `--silvershop-page-width`.
@@ -210,7 +214,7 @@ paying, cancelling and saving.
 | `email_needs_password` | `true` | A new email address only with the current password |
 | `privacy_line` | `true` | A line with the shop's email address for a copy of the data or removing the account |
 | `menu` | orders, addresses, details, wishlist, alerts | The menu; a module's page with a `template` is shown in the frame |
-| `blocks` | see the class | What modules show, in `above-orders`, `below-orders`, `order-top`, `order-sections`, `order-actions`, `profile` |
+| `blocks` | see the class | What modules show, in `above-orders`, `below-orders`, `order-head`, `order-top`, `order-sections`, `order-actions`, `profile` |
 
 `menu` and `blocks` work like the product page's blocks: `sort`, `when` (a module that isn't installed has no such method,
 so its item or block is left out) and `false` to leave one out. Templates live in

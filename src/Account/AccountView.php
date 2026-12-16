@@ -73,9 +73,9 @@ class AccountView extends ModelData
         return $this->editing;
     }
 
-    public function setModule(string $title, DBHTMLText $html): static
+    public function setModule(string $title, DBHTMLText $html, string $eyebrow = ''): static
     {
-        $this->module = ['Title' => $title, 'HTML' => $html];
+        $this->module = ['Title' => $title, 'HTML' => $html, 'Eyebrow' => $eyebrow];
 
         return $this;
     }
@@ -101,15 +101,15 @@ class AccountView extends ModelData
      */
     public function Title(): string
     {
-        return match ($this->Section()) {
+        return html_entity_decode(match ($this->Section()) {
             'order' => $this->order?->Title() ?? '',
             'module' => $this->module['Title'] ?? '',
             'addresses' => $this->editing
                 ? _t('SilverShop\\Storefront.AccountEditAddress', 'Change address')
-                : _t('SilverShop\\Storefront.AccountAddresses', 'Addresses'),
-            'profile' => _t('SilverShop\\Storefront.AccountProfile', 'Details and password'),
+                : _t('SilverShop\\Page\\AccountPage.AddressBook', 'Address Book'),
+            'profile' => _t('SilverShop\\Storefront.ProfileSettings', 'Profile &amp; settings'),
             default => (string) $this->page->getTitle(),
-        };
+        });
     }
 
     /**
@@ -135,29 +135,166 @@ class AccountView extends ModelData
     }
 
     /**
-     * The menu: Name, Title, Link and IsCurrent, in the order of {@see AccountPart::$menu}.
+     * The menu: Name, Title, Link, IsCurrent, and Count when the item HasCount, in the order of
+     * {@see AccountPart::$menu}.
      *
      * @return ArrayList<ArrayData>
      */
     public function Menu(): ArrayList
     {
         $current = match ($this->action()) {
-            'order', '' => 'index',
+            '' => 'index',
             'editaddress' => 'addressbook',
             default => $this->action(),
         };
         $menu = ArrayList::create();
         foreach (self::menuItems($this->page) as $name => $item) {
             $action = (string) ($item['action'] ?? $name);
+            $anchor = (string) ($item['anchor'] ?? '');
+            $link = $action === 'index' ? $this->page->Link() : $this->page->Link($action);
+            $count = (string) ($item['count'] ?? '');
+            $hasCount = $count !== '' && $this->hasMethod($count);
             $menu->push(ArrayData::create([
                 'Name' => $name,
                 'Title' => self::itemTitle($name, $item),
-                'Link' => $action === 'index' ? $this->page->Link() : $this->page->Link($action),
-                'IsCurrent' => $action === $current,
+                'Icon' => (string) ($item['icon'] ?? ''),
+                'HasCount' => $hasCount,
+                'Count' => $hasCount ? (int) $this->$count() : 0,
+                'Link' => $anchor === '' ? $link : $link . '#' . $anchor,
+                'IsCurrent' => $anchor === '' && $action === $current,
             ]));
         }
 
         return $menu;
+    }
+
+    /**
+     * The customer, for the card under the menu and the greeting.
+     */
+    public function Member(): ?Member
+    {
+        $member = Security::getCurrentUser();
+
+        return $member instanceof Member ? $member : null;
+    }
+
+    /**
+     * "Welcome back, Ada".
+     */
+    public function Greeting(): string
+    {
+        return _t('SilverShop\\Storefront.Greeting', 'Welcome back, {Name}', [
+            'Name' => (string) ($this->Member()?->FirstName ?: $this->Member()?->getName()),
+        ]);
+    }
+
+    /**
+     * Month and year the customer's account was made, in the visitor's language.
+     */
+    public function MemberSince(): string
+    {
+        $created = (string) $this->Member()?->Created;
+        if ($created === '') {
+            return '';
+        }
+        /** @var \SilverStripe\ORM\FieldType\DBDatetime $date */
+        $date = DBField::create_field('Datetime', $created);
+
+        return (string) $date->Format('LLLL y');
+    }
+
+    public function OrderCount(): int
+    {
+        return (int) $this->Pages()->getTotalItems();
+    }
+
+    public function AddressCount(): int
+    {
+        return (int) ($this->Member()?->AddressBook()->count() ?? 0);
+    }
+
+    /**
+     * The items on the wishlist (silvershop-suite/wishlist), 0 without it.
+     */
+    public function WishlistCount(): int
+    {
+        $member = $this->Member();
+        if (!$member || !$member->hasMethod('Wishlist')) {
+            return 0;
+        }
+        $list = $member->Wishlist();
+
+        return $list && $list->hasMethod('Items') ? (int) $list->Items()->count() : 0;
+    }
+
+    /**
+     * The customer's active stock and price alerts (silvershop-suite/stock-alerts), 0 without it.
+     */
+    public function AlertCount(): int
+    {
+        if (!$this->page->hasMethod('MemberStockAlerts')) {
+            return 0;
+        }
+        $alerts = $this->page->MemberStockAlerts();
+
+        return is_object($alerts) && method_exists($alerts, 'count') ? (int) $alerts->count() : 0;
+    }
+
+    /**
+     * The products on the customer's wishlist (silvershop-suite/wishlist), for the card grid.
+     *
+     * @return ArrayList<\SilverShop\Page\Product>
+     */
+    public function WishlistProducts(): ArrayList
+    {
+        $list = ArrayList::create();
+        $member = $this->Member();
+        $wishlist = $member && $member->hasMethod('Wishlist') ? $member->Wishlist() : null;
+        if (!$wishlist || !$wishlist->hasMethod('Items')) {
+            return $list;
+        }
+        foreach ($wishlist->Items() as $item) {
+            $product = $item->hasMethod('Product') ? $item->Product() : null;
+            if ($product instanceof \SilverShop\Page\Product && $product->exists() && $product->canView()) {
+                $list->push($product);
+            }
+        }
+
+        return $list;
+    }
+
+    /**
+     * The newest placed order, for the card on the first page.
+     */
+    public function LatestOrder(): ?AccountOrderRow
+    {
+        $order = $this->page->allorders()
+            ->filter('Status', (array) Order::config()->get('placed_status'))
+            ->sort(['Placed' => 'DESC', 'ID' => 'DESC'])
+            ->first();
+
+        return $order instanceof Order ? AccountOrderRow::create($order, $this->page) : null;
+    }
+
+    /**
+     * The first page of the order list shows the dashboard above it; later pages only the list.
+     */
+    public function IsFirstPage(): bool
+    {
+        return (int) $this->Pages()->CurrentPage() <= 1;
+    }
+
+    /**
+     * The small line above the page's heading.
+     */
+    public function Eyebrow(): string
+    {
+        return match ($this->Section()) {
+            'addresses' => _t('SilverShop\\Page\\AccountPage_AddressBook.Title', 'Default Addresses'),
+            'profile' => _t('SilverShop\\Storefront.Account', 'Account'),
+            'module' => (string) ($this->module['Eyebrow'] ?? ''),
+            default => _t('SilverShop\\Storefront.Orders', 'Orders'),
+        };
     }
 
     public function LogoutLink(): string
@@ -377,7 +514,9 @@ class AccountView extends ModelData
             return $default;
         }
 
-        return str_contains($title, '.') && !str_contains($title, ' ') ? _t($title, $default) : $title;
+        return html_entity_decode(
+            str_contains($title, '.') && !str_contains($title, ' ') ? _t($title, $default) : $title
+        );
     }
 
     private function action(): string

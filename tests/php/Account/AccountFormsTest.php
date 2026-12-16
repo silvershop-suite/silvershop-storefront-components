@@ -21,7 +21,7 @@ class AccountFormsTest extends AccountTestCase
     {
         $this->logInAs($this->customer);
         $body = $this->page('account/addressbook');
-        $this->assertStringContainsString('<title>Addresses</title>', $body);
+        $this->assertStringContainsString('<title>Address Book</title>', $body);
         $this->assertStringContainsString('No addresses saved yet.', $body);
         $this->assertStringNotContainsString('<details class="silvershop-account-address-new"', $body, 'open');
 
@@ -37,8 +37,12 @@ class AccountFormsTest extends AccountTestCase
 
         $body = $this->page('account/addressbook');
         $this->assertStringContainsString('role="status">The address has been saved.</p>', $body);
-        $this->assertStringContainsString('Default delivery address', $body);
-        $this->assertStringContainsString('<details class="silvershop-account-address-new">', $body, 'folded away');
+        $this->assertStringContainsString('Default Shipping Address', $body);
+        $this->assertStringContainsString(
+            'class="silvershop-account-section silvershop-account-address-new"',
+            $body,
+            'the form for a new one below the cards'
+        );
     }
 
     public function testAChangedAddressIsANewOneSoAPlacedOrderKeepsItsAddress(): void
@@ -128,7 +132,7 @@ class AccountFormsTest extends AccountTestCase
         $this->logInAs($this->customer);
         $body = $this->page('account/editprofile');
 
-        $this->assertStringContainsString('<title>Details and password</title>', $body);
+        $this->assertStringContainsString('<title>Profile &amp; settings</title>', $body);
         $this->assertStringContainsString('name="FirstName"', $body);
         $this->assertStringContainsString('autocomplete="given-name"', $body);
         $this->assertMatchesRegularExpression('#name="CurrentPassword"[^>]*autocomplete="current-password"#', $body);
@@ -208,6 +212,12 @@ class AccountFormsTest extends AccountTestCase
             static fn (string $tag): bool => str_contains($tag, 'ChangePassword')
         ));
         $this->assertNotEmpty($forms, 'core\'s password form');
+        $passwordForm = strstr(substr($body, (int) strpos($body, $forms[0])), '</form>', true);
+        $this->assertSame(
+            4,
+            substr_count((string) $passwordForm, 'class="silvershop-account-field"'),
+            'the three fields and what holds them look like the fields of the details'
+        );
         preg_match('#action="([^"]+)"#', $forms[0], $action);
 
         $this->post(html_entity_decode($action[1]), [
@@ -223,6 +233,27 @@ class AccountFormsTest extends AccountTestCase
             'role="status">Your password has been changed.</p>',
             $this->page('account/editprofile')
         );
+    }
+
+    public function testARefusedPasswordSaysWhyAtTheFields(): void
+    {
+        $this->logInAs($this->customer);
+        $body = $this->page('account/editprofile');
+        preg_match('#<form[^>]*ChangePassword[^>]*>#', $body, $form);
+        preg_match('#action="([^"]+)"#', $form[0], $action);
+        $this->post(html_entity_decode($action[1]), [
+            'Password' => [
+                '_CurrentPassword' => 'wrong',
+                '_Password' => 'Another horse battery 43!',
+                '_ConfirmPassword' => 'Another horse battery 43!',
+            ],
+            'action_doChangePassword' => '1',
+        ]);
+
+        $body = $this->page('account/editprofile');
+        $this->assertStringNotContainsString('Your password has been changed.', $body);
+        $this->assertMatchesRegularExpression('#<p class="silvershop-ui-error" id="([^"]*)_error">#', $body);
+        $this->assertMatchesRegularExpression('#name="Password\[_CurrentPassword\]"[^>]*aria-invalid="true"#', $body);
     }
 
     public function testThePrivacyLineNamesTheShopsAddress(): void

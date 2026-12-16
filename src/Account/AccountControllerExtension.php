@@ -15,6 +15,7 @@ use SilverStripe\Control\HTTPRequest;
 use SilverStripe\Control\HTTPResponse;
 use SilverStripe\Control\Middleware\HTTPCacheControlMiddleware;
 use SilverStripe\Core\Extension;
+use SilverStripe\Forms\ConfirmedPasswordField;
 use SilverStripe\Forms\Form;
 use SilverStripe\ORM\FieldType\DBHTMLText;
 use SilverStripe\Security\Member;
@@ -129,8 +130,11 @@ class AccountControllerExtension extends Extension
             // A complete page of its own: left alone.
             return $result;
         }
-        $title = AccountView::itemTitle($action, $item);
-        $view->setModule($title, $owner->customise($result)->renderWith($template));
+        // The page's heading and the line above it may differ from the menu's words (`heading`, `eyebrow`).
+        $title = isset($item['heading']) ? AccountView::itemTitle($action, ['title' => $item['heading']])
+            : AccountView::itemTitle($action, $item);
+        $eyebrow = isset($item['eyebrow']) ? AccountView::itemTitle($action, ['title' => $item['eyebrow']]) : '';
+        $view->setModule($title, $owner->customise($result)->renderWith($template), $eyebrow);
 
         return $owner->getViewer('module')->process($owner->customise(array_merge($result, ['Title' => $title])));
     }
@@ -236,12 +240,22 @@ class AccountControllerExtension extends Extension
     }
 
     /**
-     * Core's password form, with the part's words.
+     * Core's password form, with the part's words, and with its fields like those of the details form beside it: with
+     * the site's own field template the two would not line up.
      */
     public function updateChangePasswordForm(Form $form): void
     {
-        if (AccountPart::isEnabled()) {
-            $form->Actions()->first()?->setTitle(_t('SilverShop\\Storefront.AccountChangePassword', 'Change password'));
+        if (!AccountPart::isEnabled()) {
+            return;
+        }
+        $form->Actions()->first()?->setTitle(_t('SilverShop\\Storefront.AccountChangePassword', 'Change password'));
+        foreach ($form->Fields()->dataFields() as $field) {
+            if ($field instanceof ConfirmedPasswordField) {
+                $field->setFieldHolderTemplate(AccountFormExtension::FIELD_TEMPLATE);
+                foreach ($field->getChildren()->dataFields() as $child) {
+                    $child->setFieldHolderTemplate(AccountFormExtension::FIELD_TEMPLATE);
+                }
+            }
         }
     }
 

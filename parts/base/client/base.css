@@ -30,6 +30,9 @@
   --silvershop-good-text: color-mix(in srgb, var(--silvershop-good) 80%, var(--silvershop-ink));
   --silvershop-bad-text: color-mix(in srgb, var(--silvershop-bad) 80%, var(--silvershop-ink));
   --silvershop-radius: var(--bs-border-radius, 6px);
+  /* Buttons and boxes can have their own: a site with round buttons doesn't want round boxes */
+  --silvershop-radius-button: var(--silvershop-radius);
+  --silvershop-radius-box: calc(var(--silvershop-radius) * 1.5);
   --silvershop-page-width: 1200px;
   /* The focus ring: a ring in the text colour of the page with a halo in its background colour between it and the
      element, so it shows on a light and a dark background and around a button in the accent colour */
@@ -87,7 +90,7 @@
   margin: 0;
   padding: var(--silvershop-space-2) var(--silvershop-space-5);
   border: 1px solid var(--silvershop-line-strong);
-  border-radius: var(--silvershop-radius);
+  border-radius: var(--silvershop-radius-button);
   background: transparent;
   color: inherit;
   font: inherit;
@@ -195,6 +198,21 @@
   justify-self: end;
   margin-inline-end: var(--silvershop-space-3);
   pointer-events: none;
+}
+
+/* An icon in the site's own header, the size of the cart icon (CartLink) */
+.silvershop-ui-header-link {
+  display: inline-grid;
+  place-items: center;
+  min-width: var(--silvershop-control);
+  min-height: var(--silvershop-control);
+  color: inherit;
+  text-decoration: none;
+}
+
+.silvershop-ui-header-link > .silvershop-ui-icon {
+  width: calc(var(--silvershop-unit) * 1.5);
+  height: calc(var(--silvershop-unit) * 1.5);
 }
 
 /* Silverstripe's own fields, styled from the outside: whatever markup the site's form templates have */
@@ -310,7 +328,7 @@
   align-items: stretch;
   height: var(--silvershop-control);
   border: 1px solid var(--silvershop-line-strong);
-  border-radius: var(--silvershop-radius);
+  border-radius: var(--silvershop-radius-button);
 }
 
 :where(.silvershop-ui) .silvershop-ui-quantity__step {
@@ -395,7 +413,7 @@
   margin: 0;
   padding: var(--silvershop-space-2) var(--silvershop-space-3);
   border: 1px solid var(--silvershop-line-strong);
-  border-radius: var(--silvershop-radius);
+  border-radius: var(--silvershop-radius-button);
   background: var(--silvershop-surface);
   color: inherit;
   font-weight: 400;

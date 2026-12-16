@@ -5,10 +5,14 @@ declare(strict_types=1);
 namespace SilverShop\StorefrontComponents\Tests\Account;
 
 use SilverShop\Model\Order;
+use SilverShop\Page\AccountPage;
 use SilverShop\StorefrontComponents\Account\AccountPart;
 use SilverStripe\Core\Config\Config;
+use SilverStripe\Model\ArrayData;
+use SilverStripe\Model\List\ArrayList;
 use SilverStripe\Omnipay\Model\Payment;
 use SilverStripe\ORM\FieldType\DBDatetime;
+use SilverStripe\ORM\FieldType\DBField;
 use SilverStripe\View\SSViewer;
 
 /**
@@ -33,6 +37,61 @@ class AccountPageTest extends AccountTestCase
         $this->assertStringContainsString('silvershop-order-history', $body, "core's own list");
     }
 
+    public function testTheHeadersAccountLink(): void
+    {
+        $html = $this->accountLink();
+        $this->assertStringContainsString('href="' . AccountPage::get()->first()->Link() . '"', $html);
+        $this->assertStringContainsString('<span class="silvershop-ui-hidden-text">Account</span>', $html);
+
+        AccountPage::get()->first()->doArchive();
+        $html = $this->accountLink();
+        $this->assertStringNotContainsString('<a', $html, 'a shop without an account page');
+    }
+
+    private function accountLink(): string
+    {
+        return (string) SSViewer::create('SilverShop/Storefront/Account/AccountLink')->process(ArrayData::create());
+    }
+
+    /**
+     * With the data silvershop-suite/stock-alerts gives.
+     */
+    public function testEachAlertSaysWhatItIsForAndWhereItStands(): void
+    {
+        $alert = ['BuyableLink' => '/mug', 'BuyableSummary' => 'Mug', 'UnsubscribeLink' => '/stock-alert/stop/abc'];
+        $created = DBField::create_field('Datetime', '2026-12-10 10:00:00');
+        $html = (string) SSViewer::create('SilverShop/Storefront/Account/AccountAlerts')->process(ArrayData::create([
+            'MemberStockAlerts' => ArrayList::create([
+                ArrayData::create($alert + [
+                    'TypeNice' => 'Back-in-stock alert',
+                    'Status' => 'Verified',
+                    'StatusNice' => 'Waiting',
+                    'Created' => $created,
+                ]),
+                ArrayData::create($alert + [
+                    'TypeNice' => 'Price-drop alert',
+                    'isPriceDrop' => true,
+                    'SubscribedPrice' => DBField::create_field('Currency', 12.5),
+                    'Status' => 'Notified',
+                    'StatusNice' => 'Notified',
+                    'Created' => $created,
+                    'NotifiedAt' => DBField::create_field('Datetime', '2026-12-12 10:00:00'),
+                ]),
+            ]),
+        ]));
+
+        $this->assertSame(2, substr_count($html, 'class="silvershop-account-alert"'));
+        $this->assertSame(2, substr_count($html, '<a href="/mug">Mug</a>'));
+        $this->assertSame(2, substr_count($html, 'silvershop-ui-icon--box'), 'a product without a photo');
+        $this->assertMatchesRegularExpression('#icon--bell.*?</svg>\s*Back-in-stock alert</span>#s', $html);
+        $this->assertStringContainsString('silvershop-account-status--wait">Waiting</span>', $html);
+        $this->assertStringContainsString('Dec 10, 2026', $html);
+        $this->assertMatchesRegularExpression('#icon--tag.*?</svg>\s*Price-drop alert, below \$12.50</span>#s', $html);
+        $this->assertStringContainsString('silvershop-account-status--good">Notified</span>', $html);
+        $this->assertStringContainsString('Dec 12, 2026', $html, 'when the message went out');
+        $this->assertStringContainsString('<span class="silvershop-ui-hidden-text">Remove: Mug</span>', $html);
+    }
+
     public function testAGuestIsSentToLogIn(): void
     {
         $response = $this->get('account');
@@ -53,14 +112,23 @@ class AccountPageTest extends AccountTestCase
         $this->assertStringContainsString('no-store', (string) $response->getHeader('Cache-Control'));
         $this->assertStringContainsString('parts/account/client/account.css', $body);
         $this->assertSame(1, substr_count($body, '<h1'));
-        $this->assertMatchesRegularExpression('#href="/account/?" aria-current="page">Orders</a>#', $body);
+        $this->assertMatchesRegularExpression(
+            '#href="/account/?" aria-current="page">.*?<span class="silvershop-account-nav__text">Dashboard</span>#s',
+            $body
+        );
+        $this->assertMatchesRegularExpression('#Past Orders</span>\s*<span class="[^"]*__badge">2</span>#', $body);
+        $this->assertMatchesRegularExpression('#Address Book</span>\s*<span class="[^"]*__badge">0</span>#', $body);
+        $this->assertStringContainsString('Welcome back, Ada', $body);
+        $this->assertStringContainsString('class="silvershop-account-order-card__head"', $body, 'the newest order');
+        $this->assertStringContainsString('This order was cancelled.', $body, 'its progress: cancelled');
+        $this->assertMatchesRegularExpression('#line__title">Mug</p>#', $body, 'what was ordered, by name');
         $this->assertStringContainsString('Security/logout', $body);
 
         $this->assertStringContainsString('href="/account/order/' . $newer->ID . '"', $body, 'not the thank-you page');
         $this->assertStringContainsString('href="/account/order/' . $older->ID . '"', $body);
         $this->assertStringNotContainsString('order/' . $other->ID . '"', $body);
         $this->assertLessThan(strpos($body, 'order/' . $older->ID), strpos($body, 'order/' . $newer->ID), 'newest');
-        $this->assertStringContainsString('Mug and 1 more', $body);
+        $this->assertMatchesRegularExpression('#silvershop-account-orders__items">\d+</td>#', $body, 'items');
         $this->assertStringContainsString('<time datetime="2026-12-01">', $body);
         $this->assertStringContainsString('>Cancelled</span>', $body);
         $this->assertStringContainsString('>Being prepared, still to pay $25.00</span>', $body, 'on invoice');
@@ -84,13 +152,13 @@ class AccountPageTest extends AccountTestCase
         $this->logInAs($this->customer);
 
         $first = $this->page('account');
-        $this->assertSame(10, substr_count($first, 'class="silvershop-account-order"'));
+        $this->assertSame(10, substr_count($first, 'class="silvershop-account-orders__row"'));
         $this->assertStringContainsString('Page 1 of 2', $first);
         $this->assertStringContainsString('rel="next"', $first);
         $this->assertStringContainsString('<time datetime="2026-11-12">', $first);
 
         $second = $this->page('account?start=10');
-        $this->assertSame(2, substr_count($second, 'class="silvershop-account-order"'));
+        $this->assertSame(2, substr_count($second, 'class="silvershop-account-orders__row"'));
         $this->assertStringContainsString('<time datetime="2026-11-01">', $second);
         $this->assertStringContainsString('rel="prev"', $second);
     }
@@ -117,7 +185,7 @@ class AccountPageTest extends AccountTestCase
         $this->assertMatchesRegularExpression('#<h1[^>]*>Order ' . $order->Reference . '</h1>#', $body);
         $this->assertSame(1, substr_count($body, '<h1'));
         $this->assertStringContainsString('>Being prepared, still to pay $20.00</span>', $body);
-        $this->assertStringContainsString('aria-current="page">Orders</a>', $body);
+        $this->assertStringNotContainsString('aria-current="page"', $body, 'an order is not a page of the menu');
         $this->assertStringContainsString('All orders</a>', $body);
         $this->assertMatchesRegularExpression('#line__title">Mug</p>#', $body);
         $this->assertStringContainsString('<dt>Order notes</dt><dd>Ring twice</dd>', $body);
@@ -203,7 +271,11 @@ class AccountPageTest extends AccountTestCase
         $this->assertStringContainsString('>On its way</span>', $body);
         $this->assertStringContainsString('Track and trace code: 3SABC123', $body);
         $this->assertStringContainsString('href="https://track.example.com/3SABC123"', $body);
-        $this->assertStringContainsString('>Invoice F-2026-7 (PDF)</a>', $body);
+        $this->assertMatchesRegularExpression(
+            '#<header class="silvershop-order-head">.*Invoice \(PDF\)</a>.*</header>#s',
+            $body,
+            'the invoice is a button in the head'
+        );
         $this->assertStringContainsString('href="/withdraw/' . $order->ID . '">Withdraw from my purchase</a>', $body);
         $this->assertStringContainsString('until the end of 24 December 2026', $body);
         $this->assertLessThan(strpos($body, 'silvershop-order-lines'), strpos($body, 'Track and trace'), 'on top');
@@ -222,7 +294,7 @@ class AccountPageTest extends AccountTestCase
         $body = $this->page('account/order/' . $order->ID);
 
         $this->assertStringNotContainsString('silvershop-order-tracking', $body);
-        $this->assertStringNotContainsString('silvershop-order-invoices', $body);
+        $this->assertStringNotContainsString('silvershop-order-invoice', $body);
         $this->assertStringNotContainsString('silvershop-order-withdrawal', $body);
     }
 
@@ -273,14 +345,17 @@ class AccountPageTest extends AccountTestCase
         $this->logInAs($this->customer);
 
         $menu = $this->page('account');
-        $this->assertStringContainsString('>Saved things</a>', $menu);
+        $this->assertStringContainsString('>Saved things</span>', $menu);
         $this->assertStringNotContainsString('Wishlist', $menu, 'not installed');
 
         $body = $this->page('account/stubpage');
         $this->assertStringContainsString('<title>Saved things</title>', $body);
         $this->assertMatchesRegularExpression('#<h1[^>]*>Saved things</h1>#', $body);
         $this->assertStringContainsString('<p class="stub-page">Three things saved</p>', $body);
-        $this->assertStringContainsString('aria-current="page">Saved things</a>', $body);
+        $this->assertMatchesRegularExpression(
+            '#aria-current="page">\s*<span class="silvershop-account-nav__text">Saved things</span>#',
+            $body
+        );
     }
 
     public function testAGuestsLinkShowsTheOrderFromTheNextDay(): void

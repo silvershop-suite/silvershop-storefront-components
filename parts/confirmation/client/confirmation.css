@@ -293,12 +293,6 @@
     background: none;
   }
 
-  .silvershop-confirmation .silvershop-checkout-line__quantity {
-    border: 1px solid #000;
-    background: #fff;
-    color: #000;
-  }
-
   .silvershop-confirmation :is(.silvershop-checkout-line, .silvershop-checkout-review__row, .silvershop-ui-totals, .silvershop-confirmation-steps) {
     break-inside: avoid;
   }

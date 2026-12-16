@@ -44,6 +44,14 @@ class OrderPageView extends OrderView
         parent::__construct($order);
     }
 
+    /**
+     * The order as a row of the account's list, for its progress line (AccountTimeline).
+     */
+    public function Progress(): \SilverShop\StorefrontComponents\Account\AccountOrderRow
+    {
+        return \SilverShop\StorefrontComponents\Account\AccountOrderRow::create($this->order, $this->controller);
+    }
+
     public function IsPending(): bool
     {
         return OrderStatus::singleton()->isPending($this->order);

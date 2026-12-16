@@ -24,14 +24,15 @@ final class AccountAddresses
     public const BILLING = 'DefaultBillingAddressID';
 
     /**
-     * The addresses, newest first, each with Lines (safe HTML), its defaults, its links and the security token.
+     * The addresses in the order they were added, each with Lines (safe HTML), its defaults, its links and the
+     * security token.
      *
      * @return ArrayList<ArrayData>
      */
     public static function of(Member $member, Controller $page): ArrayList
     {
         $list = ArrayList::create();
-        foreach (self::book($member) as $address) {
+        foreach (self::book($member)->sort('ID') as $address) {
             $lines = OrderDetails::singleton()->address($address);
             $phone = trim((string) $address->Phone);
             if ($phone !== '' && !in_array($phone, $lines, true)) {
@@ -39,6 +40,7 @@ final class AccountAddresses
             }
             $list->push(ArrayData::create([
                 'ID' => (int) $address->ID,
+                'Name' => trim($address->FirstName . ' ' . $address->Surname),
                 'Lines' => OrderDetails::singleton()->html($lines),
                 'Summary' => implode(', ', $lines),
                 'IsShipping' => (int) $member->getField(self::SHIPPING) === (int) $address->ID,
