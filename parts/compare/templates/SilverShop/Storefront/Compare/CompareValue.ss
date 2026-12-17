@@ -1,0 +1,2 @@
+<%-- What a product has for a feature. Scope: a cell of SilverShopCompare.Groups (Type and Text). --%>
+<% if $Type == 'yes' %><span class="silvershop-compare__yes"><% include SilverShop/Storefront/Icon Name='check' %> <%t SilverShop\Storefront.Yes "Yes" %></span><% else_if $Type == 'no' %><%t SilverShop\Storefront.No "No" %><% else_if $Type == 'none' %><span class="silvershop-compare__none"><span aria-hidden="true">—</span><span class="silvershop-ui-hidden-text"><%t SilverShop\Storefront.NotApplicable "not applicable" %></span></span><% else %>$Text<% end_if %>

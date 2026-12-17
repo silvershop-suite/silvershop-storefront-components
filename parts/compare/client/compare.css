@@ -1,0 +1,1118 @@
+/* SilverShop storefront: compare, the page with products side by side, the bar at the bottom of the window (tray) and the
+   button. Needs base.css. */
+
+:where(:root) {
+  /* Behind the table: the column with the names covers what scrolls under it */
+  --silvershop-compare-background: var(--silvershop-surface);
+  --silvershop-compare-differs: color-mix(in srgb, var(--silvershop-accent) 7%, var(--silvershop-compare-background));
+  --silvershop-compare-layer: 100;
+}
+
+/* The icon in a button, as high as the words */
+.silvershop-compare-button > .silvershop-ui-icon,
+.silvershop-compare__tool > .silvershop-ui-icon,
+.silvershop-compare-action__button > .silvershop-ui-icon,
+.silvershop-compare-tray__button > .silvershop-ui-icon {
+  width: 1.15em;
+  height: 1.15em;
+}
+
+/* Button: two arrows, or a tick when the product is chosen */
+.silvershop-compare-form {
+  display: inline-block;
+  margin: 0;
+}
+
+.silvershop-compare-form [aria-pressed="true"] > .silvershop-ui-icon--compare,
+.silvershop-compare-form [aria-pressed="false"] > .silvershop-ui-icon--check {
+  display: none;
+}
+
+:where(.silvershop-ui) .silvershop-compare-button[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--silvershop-accent) 10%, var(--silvershop-surface));
+}
+
+.silvershop-compare-button--icon {
+  display: grid;
+  place-items: center;
+  width: calc(var(--silvershop-unit) * 2.25);
+  height: calc(var(--silvershop-unit) * 2.25);
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--silvershop-surface) 85%, transparent);
+  color: var(--silvershop-ink);
+  cursor: pointer;
+}
+
+.silvershop-compare-button--icon:hover {
+  background: var(--silvershop-surface);
+}
+
+:where(.silvershop-ui) .silvershop-compare-button--icon[aria-pressed="true"] {
+  background: var(--silvershop-accent);
+  color: var(--silvershop-accent-ink);
+}
+
+/* In the corner of a card's photo, as the only button there */
+.silvershop-card__media > .silvershop-compare-form {
+  position: absolute;
+  z-index: 2;
+  inset: calc(var(--silvershop-unit) * 0.45) calc(var(--silvershop-unit) * 0.45) auto auto;
+}
+
+.silvershop-compare-button--icon:focus-visible,
+.silvershop-compare__step:focus-visible,
+.silvershop-compare__scroll:focus-visible,
+.silvershop-compare__group-button:focus-visible,
+.silvershop-compare__slot:focus-visible,
+.silvershop-compare__switch-input:focus-visible,
+.silvershop-compare-product__remove:focus-visible,
+.silvershop-compare-product__link:focus-visible,
+.silvershop-compare-bar__title:focus-visible,
+.silvershop-compare-tray__remove:focus-visible,
+.silvershop-compare-tray__toggle:focus-visible {
+  outline: 2px solid var(--silvershop-focus, currentColor);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px var(--silvershop-focus-halo, transparent);
+}
+
+/* The focus goes to a title only so that a screen reader knows where it is */
+:is(.silvershop-compare__title, .silvershop-compare-empty__title, .silvershop-compare-tray__label):focus {
+  outline: none;
+}
+
+/* The page. The site's own container class (container_class) decides the width when it has one, so this has no weight */
+:where(.silvershop-compare) {
+  max-width: var(--silvershop-page-width);
+  margin-inline: auto;
+  padding: var(--silvershop-space-5) var(--silvershop-space-4) var(--silvershop-space-7);
+}
+
+.silvershop-compare__main {
+  --silvershop-compare-label-width: calc(var(--silvershop-unit) * 13);
+
+  container: silvershop-compare / inline-size;
+}
+
+.silvershop-compare__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--silvershop-space-4) var(--silvershop-space-6);
+  margin-bottom: var(--silvershop-space-5);
+}
+
+.silvershop-compare__title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: calc(var(--silvershop-unit) * 0.6);
+  margin: 0;
+}
+
+.silvershop-compare__count {
+  color: var(--silvershop-muted);
+  font-size: var(--silvershop-unit);
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
+.silvershop-compare__intro {
+  max-width: 60ch;
+  margin: calc(var(--silvershop-unit) * 0.4) 0 0;
+  color: var(--silvershop-muted);
+  font-size: var(--silvershop-text-small);
+}
+
+.silvershop-compare__intro > :last-child {
+  margin-bottom: 0;
+}
+
+.silvershop-compare__tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--silvershop-space-2) var(--silvershop-space-4);
+}
+
+.silvershop-compare__switch {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--silvershop-unit) * 0.6);
+  margin: 0;
+  font-size: var(--silvershop-text-small);
+  cursor: pointer;
+}
+
+.silvershop-compare__switch-input {
+  position: relative;
+  flex: none;
+  width: calc(var(--silvershop-unit) * 2.5);
+  height: calc(var(--silvershop-unit) * 1.45);
+  margin: 0;
+  border-radius: 999px;
+  background: var(--silvershop-line-strong);
+  cursor: pointer;
+  transition: background 0.2s;
+  appearance: none;
+}
+
+.silvershop-compare__switch-input::before {
+  position: absolute;
+  top: calc(var(--silvershop-unit) * 0.175);
+  left: calc(var(--silvershop-unit) * 0.175);
+  width: calc(var(--silvershop-unit) * 1.1);
+  height: calc(var(--silvershop-unit) * 1.1);
+  border-radius: 50%;
+  background: var(--silvershop-surface);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 15%);
+  transition: translate 0.2s;
+  content: "";
+}
+
+.silvershop-compare__switch-input:checked {
+  background: var(--silvershop-accent);
+}
+
+.silvershop-compare__switch-input:checked::before {
+  translate: calc(var(--silvershop-unit) * 1.05) 0;
+}
+
+.silvershop-compare__differences {
+  padding: calc(var(--silvershop-unit) * 0.25) calc(var(--silvershop-unit) * 0.6);
+  border-radius: 999px;
+  background: var(--silvershop-tint);
+  color: var(--silvershop-muted);
+  font-size: calc(var(--silvershop-unit) * 0.75);
+  font-variant-numeric: tabular-nums;
+}
+
+:where(.silvershop-ui) .silvershop-compare__tool {
+  min-height: calc(var(--silvershop-unit) * 2.25);
+  padding: calc(var(--silvershop-unit) * 0.4) calc(var(--silvershop-unit) * 0.9);
+  border-color: transparent;
+  font-size: var(--silvershop-text-small);
+}
+
+:where(.silvershop-ui) .silvershop-compare__tool[hidden] {
+  display: none;
+}
+
+/* To the products that don't fit: only when there are */
+.silvershop-compare__steps {
+  display: none;
+  gap: calc(var(--silvershop-unit) * 0.25);
+}
+
+.silvershop-compare__head[data-silvershop-compare-overflows] .silvershop-compare__steps {
+  display: inline-flex;
+}
+
+.silvershop-compare__step {
+  display: grid;
+  place-items: center;
+  width: calc(var(--silvershop-unit) * 2.25);
+  height: calc(var(--silvershop-unit) * 2.25);
+  padding: 0;
+  border: 1px solid var(--silvershop-line-strong);
+  border-radius: var(--silvershop-radius-button);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.silvershop-compare__step:hover {
+  background: var(--silvershop-tint);
+}
+
+.silvershop-compare__step[aria-disabled="true"] {
+  opacity: 0.35;
+  cursor: default;
+}
+
+/* The table. At the right edge a shadow while there is more to scroll to: a cover that scrolls along hides it at the end */
+.silvershop-compare__scroll {
+  position: relative;
+  overflow: auto hidden;
+  overscroll-behavior-x: contain;
+  scroll-padding-left: var(--silvershop-compare-label-width);
+  margin-bottom: var(--silvershop-space-4);
+  border-radius: var(--silvershop-radius);
+  background:
+    linear-gradient(to left, var(--silvershop-compare-background) 40%, transparent) right / calc(var(--silvershop-unit) * 2.5) 100% no-repeat local,
+    linear-gradient(to left, color-mix(in srgb, currentColor 10%, transparent), transparent) right / var(--silvershop-unit) 100% no-repeat scroll;
+}
+
+.silvershop-compare__table {
+  width: 100%;
+  margin: 0;
+  border-spacing: 0;
+  border-collapse: separate;
+  table-layout: fixed;
+}
+
+.silvershop-compare__label-column {
+  width: var(--silvershop-compare-label-width);
+}
+
+.silvershop-compare__cell {
+  padding: calc(var(--silvershop-unit) * 0.7) var(--silvershop-space-3);
+  border: 0;
+  border-bottom: 1px solid var(--silvershop-line);
+  background: var(--silvershop-compare-background);
+  font-size: calc(var(--silvershop-unit) * 0.9375);
+  font-variant-numeric: tabular-nums;
+  font-weight: 400;
+  text-align: start;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+
+/* The first column stays, with a line beside it and a shadow over what scrolls under it */
+.silvershop-compare__cell:first-child:not(.silvershop-compare__cell--line) {
+  --silvershop-compare-edge: inset -1px 0 0 var(--silvershop-line);
+
+  position: sticky;
+  z-index: 2;
+  left: 0;
+  box-shadow: var(--silvershop-compare-edge);
+}
+
+.silvershop-compare__scroll[data-silvershop-compare-scrolled] .silvershop-compare__cell:first-child {
+  --silvershop-compare-edge: inset -1px 0 0 var(--silvershop-line), 6px 0 10px -6px color-mix(in srgb, currentColor 22%, transparent);
+}
+
+.silvershop-compare__cell--corner {
+  color: var(--silvershop-muted);
+}
+
+.silvershop-compare__number {
+  display: block;
+  color: var(--silvershop-ink);
+  font-size: calc(var(--silvershop-unit) * 1.125);
+}
+
+.silvershop-compare__cell--label {
+  color: var(--silvershop-muted);
+  font-weight: 500;
+}
+
+/* Groups of features, each can be closed */
+.silvershop-compare__cell--group {
+  padding-top: var(--silvershop-space-5);
+  padding-bottom: calc(var(--silvershop-unit) * 0.35);
+  border-bottom: 0;
+}
+
+.silvershop-compare__table > thead + tbody .silvershop-compare__cell--group {
+  padding-top: var(--silvershop-space-4);
+}
+
+.silvershop-compare__group-button {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--silvershop-unit) * 0.4);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--silvershop-accent);
+  font: inherit;
+  font-size: calc(var(--silvershop-unit) * 0.75);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.silvershop-compare__group-button > .silvershop-ui-icon {
+  width: calc(var(--silvershop-unit) * 0.95);
+  height: calc(var(--silvershop-unit) * 0.95);
+  color: var(--silvershop-muted);
+  transition: transform 0.2s;
+}
+
+.silvershop-compare__group-button[aria-expanded="false"] > .silvershop-ui-icon {
+  transform: rotate(-90deg);
+}
+
+.silvershop-compare__note {
+  color: var(--silvershop-muted);
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.silvershop-compare__group:has([aria-expanded="false"]) > .silvershop-compare__row {
+  display: none;
+}
+
+/* A row that differs: a bar beside its name and a tint, and in words for a screen reader */
+.silvershop-compare__row--differs > .silvershop-compare__cell {
+  background: var(--silvershop-compare-differs);
+}
+
+.silvershop-compare__row--differs > .silvershop-compare__cell:first-child {
+  background: var(--silvershop-compare-background);
+  box-shadow: inset 3px 0 0 var(--silvershop-accent), var(--silvershop-compare-edge);
+  color: var(--silvershop-ink);
+  font-weight: 600;
+}
+
+.silvershop-compare__row:hover > .silvershop-compare__cell:not(:first-child) {
+  background: color-mix(in srgb, currentColor 5%, var(--silvershop-compare-background));
+}
+
+.silvershop-compare__row--differs:hover > .silvershop-compare__cell:not(:first-child) {
+  background: color-mix(in srgb, currentColor 3%, var(--silvershop-compare-differs));
+}
+
+/* Show differences only */
+.silvershop-compare__main:has(.silvershop-compare__switch-input:checked) :is(.silvershop-compare__row--same, .silvershop-compare__group--same) {
+  display: none;
+}
+
+.silvershop-compare__yes {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--silvershop-unit) * 0.35);
+}
+
+.silvershop-compare__yes > .silvershop-ui-icon {
+  width: var(--silvershop-unit);
+  height: var(--silvershop-unit);
+  color: var(--silvershop-good);
+}
+
+.silvershop-compare__none {
+  color: var(--silvershop-muted);
+}
+
+.silvershop-compare__cell--foot {
+  padding-top: var(--silvershop-space-4);
+  border-bottom: 0;
+  vertical-align: middle;
+}
+
+/* Prices side by side, also when one product has no button */
+.silvershop-compare__cell--foot:not(.silvershop-compare__cell--label) {
+  vertical-align: top;
+}
+
+/* Place for one more */
+.silvershop-compare__slot {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: calc(var(--silvershop-unit) * 0.35);
+  aspect-ratio: 1;
+  padding: var(--silvershop-space-3);
+  border: 1px dashed var(--silvershop-line-strong);
+  border-radius: var(--silvershop-radius);
+  color: var(--silvershop-muted);
+  font-size: var(--silvershop-text-small);
+  font-weight: 500;
+  text-align: center;
+  text-decoration: none;
+}
+
+.silvershop-compare__slot:hover {
+  border-color: currentColor;
+  color: var(--silvershop-ink);
+}
+
+.silvershop-compare__slot > .silvershop-ui-icon {
+  width: calc(var(--silvershop-unit) * 1.5);
+  height: calc(var(--silvershop-unit) * 1.5);
+}
+
+.silvershop-compare__slot > small {
+  font-size: calc(var(--silvershop-unit) * 0.75);
+  font-weight: 400;
+}
+
+.silvershop-compare__legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(var(--silvershop-unit) * 0.5) var(--silvershop-space-4);
+  margin: 0;
+  padding: 0;
+  color: var(--silvershop-muted);
+  font-size: calc(var(--silvershop-unit) * 0.75);
+  list-style: none;
+}
+
+.silvershop-compare__legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--silvershop-unit) * 0.35);
+}
+
+.silvershop-compare__legend .silvershop-ui-icon {
+  width: calc(var(--silvershop-unit) * 0.9);
+  height: calc(var(--silvershop-unit) * 0.9);
+}
+
+.silvershop-compare__swatch {
+  width: calc(var(--silvershop-unit) * 1.6);
+  height: calc(var(--silvershop-unit) * 0.9);
+  border-radius: 2px;
+  background: var(--silvershop-compare-differs);
+  box-shadow: inset 3px 0 0 var(--silvershop-accent), 0 0 0 1px var(--silvershop-line);
+}
+
+/* A product: the head of a column */
+.silvershop-compare-product {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: calc(var(--silvershop-unit) * 0.45);
+}
+
+/* Rating, price, stock and button: each a row of the table, without its lines and space. An empty row takes no place */
+.silvershop-compare__table thead :is(.silvershop-compare__cell--product, .silvershop-compare__cell--line:not(.silvershop-compare__cell--last)) {
+  padding-bottom: 0;
+  border-bottom-style: none;
+}
+
+.silvershop-compare__table thead .silvershop-compare__cell--line {
+  padding-top: 0;
+}
+
+.silvershop-compare__table .silvershop-compare__cell--line > * {
+  margin: calc(var(--silvershop-unit) * 0.45) 0 0;
+}
+
+.silvershop-compare__table .silvershop-compare__cell--line > .silvershop-compare-action {
+  margin-top: calc(var(--silvershop-unit) * 0.65);
+}
+
+.silvershop-compare-product__remove {
+  position: absolute;
+  z-index: 1;
+  top: calc(var(--silvershop-unit) * 0.4);
+  right: calc(var(--silvershop-unit) * 0.4);
+  display: grid;
+  place-items: center;
+  width: calc(var(--silvershop-unit) * 2);
+  height: calc(var(--silvershop-unit) * 2);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--silvershop-surface) 85%, transparent);
+  color: var(--silvershop-ink);
+}
+
+.silvershop-compare-product__remove:hover {
+  background: var(--silvershop-surface);
+  color: var(--silvershop-bad-text);
+}
+
+.silvershop-compare-product__remove > .silvershop-ui-icon {
+  width: var(--silvershop-unit);
+  height: var(--silvershop-unit);
+}
+
+.silvershop-compare-image {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: var(--silvershop-radius);
+  background: var(--silvershop-tint);
+  color: var(--silvershop-muted);
+  font-size: calc(var(--silvershop-unit) * 2);
+}
+
+.silvershop-compare-image__photo {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.silvershop-compare-product__brand,
+.silvershop-compare-product__title {
+  margin: 0;
+}
+
+.silvershop-compare-product__brand {
+  margin-top: calc(var(--silvershop-unit) * 0.25);
+  color: var(--silvershop-muted);
+  font-size: calc(var(--silvershop-unit) * 0.75);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* No brand: an empty line when another product has one */
+.silvershop-compare-product__brand:empty {
+  display: none;
+}
+
+.silvershop-compare__products:has(.silvershop-compare-product__brand:not(:empty)) .silvershop-compare-product__brand:empty {
+  display: block;
+}
+
+.silvershop-compare-product__brand:empty::after {
+  content: "\200b";
+}
+
+.silvershop-compare-product__title {
+  font-size: calc(var(--silvershop-unit) * 0.9375);
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.silvershop-compare-product__link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.silvershop-compare-product__link:hover {
+  text-decoration: underline;
+}
+
+.silvershop-compare-product__rating {
+  color: var(--silvershop-muted);
+  font-size: calc(var(--silvershop-unit) * 0.75);
+  line-height: 1;
+}
+
+.silvershop-compare-product__rating .silvershop-ui-rating__value {
+  color: var(--silvershop-ink);
+}
+
+:is(.silvershop-compare__cell--line, .silvershop-compare__cell--foot) > .silvershop-ui-price {
+  font-size: var(--silvershop-unit);
+  line-height: 1.25;
+}
+
+/* In stock and so on: a dot with words */
+.silvershop-compare-product__status {
+  --silvershop-compare-dot: var(--silvershop-good);
+
+  display: flex;
+  align-items: center;
+  gap: calc(var(--silvershop-unit) * 0.5);
+  font-size: calc(var(--silvershop-unit) * 0.75);
+  font-weight: 600;
+}
+
+.silvershop-compare-product__status::before {
+  flex: none;
+  width: calc(var(--silvershop-unit) * 0.6);
+  height: calc(var(--silvershop-unit) * 0.6);
+  border-radius: 50%;
+  background: var(--silvershop-compare-dot);
+  content: "";
+}
+
+.silvershop-compare-product__status--low-stock { --silvershop-compare-dot: var(--silvershop-warning); }
+.silvershop-compare-product__status--sold-out { --silvershop-compare-dot: var(--silvershop-bad); }
+.silvershop-compare-product__status--made-to-order { --silvershop-compare-dot: var(--silvershop-accent); }
+
+.silvershop-compare-action {
+  margin: calc(var(--silvershop-unit) * 0.2) 0 0;
+}
+
+:where(.silvershop-ui) .silvershop-compare-action__button {
+  width: 100%;
+  min-height: calc(var(--silvershop-unit) * 2.25);
+  padding: calc(var(--silvershop-unit) * 0.4) calc(var(--silvershop-unit) * 0.9);
+  font-size: var(--silvershop-text-small);
+}
+
+.silvershop-compare__cell--foot > .silvershop-compare-action {
+  margin-top: calc(var(--silvershop-unit) * 0.4);
+}
+
+/* Only the icon; the words stay for a screen reader */
+:where(.silvershop-ui) .silvershop-compare-action--small > .silvershop-compare-action__button {
+  width: calc(var(--silvershop-unit) * 2.25);
+  padding: 0;
+}
+
+.silvershop-compare-action--small .silvershop-ui-icon {
+  width: calc(var(--silvershop-unit) * 1.4);
+  height: calc(var(--silvershop-unit) * 1.4);
+}
+
+.silvershop-compare-action--small .silvershop-compare-action__text {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@container silvershop-compare (max-width: 53em) {
+  .silvershop-compare__scroll {
+    --silvershop-compare-label-width: calc(var(--silvershop-unit) * 6);
+  }
+
+  .silvershop-compare__column {
+    width: calc(var(--silvershop-unit) * 8.25);
+  }
+
+  .silvershop-compare__table .silvershop-compare__cell {
+    padding: calc(var(--silvershop-unit) * 0.6);
+    font-size: var(--silvershop-text-small);
+  }
+
+  .silvershop-compare__table .silvershop-compare__cell--label {
+    font-size: calc(var(--silvershop-unit) * 0.75);
+  }
+
+  .silvershop-compare__note,
+  .silvershop-compare-product__rating .silvershop-ui-rating__count {
+    display: none;
+  }
+
+  .silvershop-compare-product__remove {
+    top: calc(var(--silvershop-unit) * 0.25);
+    right: calc(var(--silvershop-unit) * 0.25);
+    width: calc(var(--silvershop-unit) * 1.75);
+    height: calc(var(--silvershop-unit) * 1.75);
+  }
+
+  .silvershop-compare-action__button {
+    min-height: calc(var(--silvershop-unit) * 2.4);
+  }
+
+  .silvershop-compare-action__text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+@container silvershop-compare (max-width: 33em) {
+  .silvershop-compare__tools {
+    justify-content: space-between;
+    width: 100%;
+  }
+
+  .silvershop-compare__differences {
+    order: 1;
+  }
+}
+
+/* The products once more, small, below the site's sticky header. The script shows it and gives it the table's sizes */
+.silvershop-compare-bar {
+  position: fixed;
+  z-index: calc(var(--silvershop-compare-layer) - 1);
+  top: var(--silvershop-sticky-header, 0px);
+  right: 0;
+  left: 0;
+  visibility: hidden;
+  translate: 0 -120%;
+  border-bottom: 1px solid var(--silvershop-line);
+  background: var(--silvershop-surface);
+  box-shadow: 0 6px 20px -10px rgb(0 0 0 / 18%);
+  transition: translate 0.2s, visibility 0s linear 0.2s;
+}
+
+.silvershop-compare-bar[data-silvershop-compare-visible] {
+  visibility: visible;
+  translate: 0 0;
+  transition-delay: 0s;
+}
+
+.silvershop-compare-bar__inner {
+  display: flex;
+  overflow: hidden;
+}
+
+.silvershop-compare-bar__label {
+  z-index: 1;
+  display: grid;
+  flex: none;
+  align-content: center;
+  gap: calc(var(--silvershop-unit) * 0.1);
+  margin: 0;
+  padding: calc(var(--silvershop-unit) * 0.5) var(--silvershop-space-3);
+  background: var(--silvershop-surface);
+  box-shadow: inset -1px 0 0 var(--silvershop-line);
+  color: var(--silvershop-muted);
+  font-size: calc(var(--silvershop-unit) * 0.75);
+}
+
+.silvershop-compare-bar__count {
+  color: var(--silvershop-ink);
+  font-size: var(--silvershop-text-small);
+}
+
+.silvershop-compare-bar__list {
+  display: flex;
+  flex: none;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.silvershop-compare-bar__item {
+  display: grid;
+  flex: none;
+  grid-template-columns: calc(var(--silvershop-unit) * 2.25) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: calc(var(--silvershop-unit) * 0.5);
+  min-height: calc(var(--silvershop-unit) * 3.6);
+  padding: calc(var(--silvershop-unit) * 0.5) var(--silvershop-space-3);
+}
+
+.silvershop-compare-bar__item--slot {
+  grid-template-columns: 1fr;
+  color: var(--silvershop-muted);
+  font-size: calc(var(--silvershop-unit) * 0.75);
+}
+
+.silvershop-compare-bar__text {
+  min-width: 0;
+  font-size: var(--silvershop-text-small);
+}
+
+.silvershop-compare-bar__title {
+  display: block;
+  overflow: hidden;
+  color: inherit;
+  font-weight: 700;
+  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.silvershop-compare-bar__title:hover {
+  text-decoration: underline;
+}
+
+.silvershop-compare-bar__item > .silvershop-compare-action {
+  margin: 0;
+}
+
+@media (max-width: 899px) {
+  .silvershop-compare-bar__item {
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding-inline: calc(var(--silvershop-unit) * 0.6);
+  }
+
+  .silvershop-compare-bar__item > .silvershop-compare-image {
+    display: none;
+  }
+}
+
+/* Nothing to compare yet */
+.silvershop-compare-empty {
+  display: grid;
+  gap: var(--silvershop-space-4);
+  justify-items: center;
+  padding: calc(var(--silvershop-unit) * 4) var(--silvershop-space-5);
+  border: 1px solid var(--silvershop-line);
+  border-radius: var(--silvershop-radius-box);
+  background: var(--silvershop-surface);
+  text-align: center;
+}
+
+.silvershop-compare-empty__icon {
+  display: grid;
+  place-items: center;
+  width: calc(var(--silvershop-unit) * 4.5);
+  height: calc(var(--silvershop-unit) * 4.5);
+  border-radius: 50%;
+  background: var(--silvershop-tint);
+  color: var(--silvershop-muted);
+  font-size: calc(var(--silvershop-unit) * 1.6);
+}
+
+.silvershop-compare-empty__title {
+  margin: 0;
+  font-size: calc(var(--silvershop-unit) * 1.875);
+}
+
+.silvershop-compare-empty__text {
+  max-width: 36ch;
+  margin: 0;
+  color: var(--silvershop-muted);
+}
+
+/* The tray */
+.silvershop-compare-tray {
+  position: fixed;
+  z-index: var(--silvershop-compare-layer);
+  right: 0;
+  bottom: 0;
+  left: 0;
+  border-top: 1px solid var(--silvershop-line);
+  background: var(--silvershop-surface);
+  box-shadow: 0 20px 50px -20px rgb(0 0 0 / 25%), 0 -6px 20px -12px rgb(0 0 0 / 18%);
+  color: var(--silvershop-ink);
+  transition: translate 0.2s, visibility 0s;
+  container: silvershop-compare-tray / inline-size;
+}
+
+.silvershop-compare-tray[data-silvershop-compare-ids=""] {
+  visibility: hidden;
+  translate: 0 110%;
+  transition-delay: 0s, 0.2s;
+}
+
+/* Not on the compare page, which has the same products. The script still reads the choice from it */
+body:has(.silvershop-compare) .silvershop-compare-tray {
+  display: none;
+}
+
+/* Room for it under the page */
+body:has(.silvershop-compare-tray:not([data-silvershop-compare-ids=""])):not(:has(.silvershop-compare)) {
+  padding-bottom: calc(var(--silvershop-unit) * 5);
+}
+
+:where(.silvershop-compare-tray__container) {
+  max-width: var(--silvershop-page-width);
+  margin-inline: auto;
+  padding-inline: var(--silvershop-space-4);
+}
+
+.silvershop-compare-tray__inner {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: var(--silvershop-space-3) var(--silvershop-space-4);
+  min-height: calc(var(--silvershop-unit) * 4.75);
+  padding-block: calc(var(--silvershop-unit) * 0.65) calc(var(--silvershop-unit) * 0.65 + env(safe-area-inset-bottom));
+}
+
+.silvershop-compare-tray__label,
+.silvershop-compare-tray__title {
+  margin: 0;
+}
+
+.silvershop-compare-tray__title {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--silvershop-unit) * 0.4);
+  font-size: calc(var(--silvershop-unit) * 0.9375);
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.silvershop-compare-tray__title > .silvershop-ui-icon {
+  width: calc(var(--silvershop-unit) * 1.1);
+  height: calc(var(--silvershop-unit) * 1.1);
+}
+
+.silvershop-compare-tray__count {
+  display: block;
+  line-height: 1.5;
+  color: var(--silvershop-muted);
+  font-size: calc(var(--silvershop-unit) * 0.75);
+  font-variant-numeric: tabular-nums;
+}
+
+.silvershop-compare-tray__list {
+  display: flex;
+  gap: calc(var(--silvershop-unit) * 0.65);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.silvershop-compare-tray__item {
+  position: relative;
+  flex: none;
+  width: calc(var(--silvershop-unit) * 3.25);
+}
+
+.silvershop-compare-tray__item--slot {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  border: 1px dashed var(--silvershop-line-strong);
+  border-radius: var(--silvershop-radius);
+  color: var(--silvershop-muted);
+}
+
+.silvershop-compare-tray__item--slot > .silvershop-ui-icon {
+  width: var(--silvershop-unit);
+  height: var(--silvershop-unit);
+}
+
+.silvershop-compare-tray__remove {
+  position: absolute;
+  top: calc(var(--silvershop-unit) * -0.4);
+  right: calc(var(--silvershop-unit) * -0.4);
+  display: grid;
+  place-items: center;
+  width: calc(var(--silvershop-unit) * 1.45);
+  height: calc(var(--silvershop-unit) * 1.45);
+  border-radius: 50%;
+  background: var(--silvershop-ink);
+  box-shadow: 0 0 0 2px var(--silvershop-surface);
+  color: var(--silvershop-surface);
+}
+
+.silvershop-compare-tray__remove:hover {
+  background: var(--silvershop-bad);
+  color: #fff;
+}
+
+.silvershop-compare-tray__remove > .silvershop-ui-icon {
+  width: calc(var(--silvershop-unit) * 0.8);
+  height: calc(var(--silvershop-unit) * 0.8);
+  stroke-width: 2.5;
+}
+
+.silvershop-compare-tray__hint {
+  color: var(--silvershop-muted);
+  font-size: var(--silvershop-text-small);
+}
+
+.silvershop-compare-tray__tools {
+  display: flex;
+  align-items: center;
+  gap: var(--silvershop-space-4);
+}
+
+.silvershop-compare-tray__toggle {
+  display: grid;
+  place-items: center;
+  width: calc(var(--silvershop-unit) * 2.5);
+  height: calc(var(--silvershop-unit) * 2.5);
+  padding: 0;
+  border: 0;
+  border-radius: var(--silvershop-radius-button);
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+.silvershop-compare-tray__toggle:hover {
+  background: var(--silvershop-tint);
+}
+
+.silvershop-compare-tray__toggle--up > .silvershop-ui-icon {
+  transform: rotate(180deg);
+}
+
+.silvershop-compare-tray__notice {
+  display: flex;
+  grid-column: 1 / -1;
+  gap: calc(var(--silvershop-unit) * 0.75);
+  margin-bottom: calc(var(--silvershop-unit) * 0.25);
+  padding: calc(var(--silvershop-unit) * 0.55) calc(var(--silvershop-unit) * 0.8);
+  border: 1px solid color-mix(in srgb, var(--silvershop-warning) 35%, transparent);
+  border-radius: var(--silvershop-radius);
+  background: color-mix(in srgb, var(--silvershop-warning) 10%, var(--silvershop-surface));
+  font-size: var(--silvershop-text-small);
+}
+
+.silvershop-compare-tray__notice > .silvershop-ui-icon {
+  margin-top: 0.1em;
+  color: var(--silvershop-warning);
+}
+
+.silvershop-compare-tray__notice-text {
+  margin: 0;
+}
+
+/* Small: one line, so it doesn't cover the page */
+.silvershop-compare-tray__mini {
+  display: none;
+  align-items: center;
+  gap: var(--silvershop-space-2);
+  min-height: calc(var(--silvershop-unit) * 2.75);
+  padding-block: calc(var(--silvershop-unit) * 0.3) calc(var(--silvershop-unit) * 0.3 + env(safe-area-inset-bottom));
+}
+
+.silvershop-compare-tray__mini > .silvershop-compare-tray__title {
+  margin-inline-end: auto;
+  font-size: var(--silvershop-text-small);
+}
+
+:where(.silvershop-ui) .silvershop-compare-tray__mini-button {
+  min-height: calc(var(--silvershop-unit) * 2);
+  padding: calc(var(--silvershop-unit) * 0.25) calc(var(--silvershop-unit) * 0.8);
+  font-size: var(--silvershop-text-small);
+}
+
+.silvershop-compare-tray[data-silvershop-compare-is-small] .silvershop-compare-tray__inner {
+  display: none;
+}
+
+.silvershop-compare-tray[data-silvershop-compare-is-small] .silvershop-compare-tray__mini {
+  display: flex;
+}
+
+body:has(.silvershop-compare-tray[data-silvershop-compare-is-small]:not([data-silvershop-compare-ids=""])):not(:has(.silvershop-compare)) {
+  padding-bottom: calc(var(--silvershop-unit) * 3);
+}
+
+@container silvershop-compare-tray (max-width: 43.7em) {
+  .silvershop-compare-tray__inner {
+    grid-template-areas: "label label tools" "list action action" "notice notice notice";
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    gap: calc(var(--silvershop-unit) * 0.5) var(--silvershop-space-3);
+    min-height: 0;
+  }
+
+  .silvershop-compare-tray__label { grid-area: label; }
+
+  .silvershop-compare-tray__list {
+    grid-area: list;
+    gap: calc(var(--silvershop-unit) * 0.5);
+    padding: calc(var(--silvershop-unit) * 0.4) calc(var(--silvershop-unit) * 0.4) 0 0;
+    overflow-x: auto;
+  }
+
+  .silvershop-compare-tray__action { grid-area: action; }
+  .silvershop-compare-tray__tools { grid-area: tools; }
+  .silvershop-compare-tray__notice { grid-area: notice; }
+
+  .silvershop-compare-tray__title { font-size: var(--silvershop-text-small); }
+  .silvershop-compare-tray__item { width: calc(var(--silvershop-unit) * 2.5); }
+  .silvershop-compare-tray__item--slot { display: none; }
+
+  .silvershop-compare-tray__button {
+    min-height: calc(var(--silvershop-unit) * 2.5);
+    padding: calc(var(--silvershop-unit) * 0.4) calc(var(--silvershop-unit) * 0.9);
+    font-size: var(--silvershop-text-small);
+  }
+}
+
+@media (max-width: 699px) {
+  body:has(.silvershop-compare-tray:not([data-silvershop-compare-ids=""], [data-silvershop-compare-is-small])):not(:has(.silvershop-compare)) {
+    padding-bottom: calc(var(--silvershop-unit) * 7.5);
+  }
+}
+
+/* What only the script does */
+@media (scripting: none) {
+  .silvershop-compare-tray__toggle,
+  .silvershop-compare__group-button > .silvershop-ui-icon {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .silvershop-compare-tray,
+  .silvershop-compare-bar {
+    transition: none;
+  }
+}
+
+@media print {
+  .silvershop-compare-tray,
+  .silvershop-compare-bar,
+  .silvershop-compare__tools {
+    display: none;
+  }
+
+  .silvershop-compare__scroll {
+    overflow: visible;
+  }
+}

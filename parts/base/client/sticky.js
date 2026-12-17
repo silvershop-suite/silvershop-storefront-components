@@ -14,6 +14,8 @@ function stickyHeader() {
   return document.elementsFromPoint(window.innerWidth / 2, 1).find((element) => {
     const { position } = getComputedStyle(element);
     if (position !== 'fixed' && position !== 'sticky') return false;
+    // Not what the shop itself puts there.
+    if (element.closest('.silvershop-ui')) return false;
     const box = element.getBoundingClientRect();
     return box.width >= window.innerWidth / 2 && box.height <= window.innerHeight * 0.4;
   });

@@ -431,6 +431,43 @@ the pages in one include, for a site with its own layout for them. `BrandsHeadTo
 lines above the title, such as a breadcrumb: the page with all brands has bands as wide as the window, so don't put it in
 a container.
 
+### Compare
+
+Products side by side, with silvershop/comparison (4.1 or later). Turn it on with a theme entry:
+`'silvershop-suite/storefront-components:/parts/compare/pages'`. Mind the `/pages`: the folder is apart, so that a site
+without this entry keeps its own page. The site needs one page of the type "Product Comparison Page".
+
+- A "Compare" button on the product page.
+- A bar at the bottom of the window with what was chosen, on every page but the compare page. It can be made small. Put
+  `<% include SilverShop/Storefront/Compare/CompareTray %>` at the end of your `Page.ss` and it is there at once; without that
+  the script adds it.
+- The page: photo, price, stock and button of each product, with the module's features in rows under them. Rows that differ are
+  marked, and "Show differences only" hides the rest. On a small screen the products scroll sideways.
+- "Copy link" gives an address that opens the page with the same products for somebody else.
+- Without script the buttons and links open the page.
+
+| Setting on `SilverShop\StorefrontComponents\Compare\ComparePart` | Default | |
+|---|---|---|
+| `enabled` | `null` | `null`: follow the theme entry; `true` / `false` forces it |
+| `css`, `js` | `true` | Load the part's stylesheet and script |
+
+At most four products at a time; change that with the module's own setting (0: no limit):
+
+```yaml
+SilverShop\Comparison\Pagetypes\ProductComparisonPage:
+  max_product_comparisons: 3
+```
+
+For a button on the product cards, put this in your own `SilverShop/Storefront/Card/ProductCardExtra.ss`:
+`<% include SilverShop/Storefront/Compare/CompareButton IconOnly=true %>`. With `ExtraClass='my-button'` it gets your class
+instead of the part's look.
+
+What happened is read out to screen readers. To show it in a message of your own, listen for `silvershop:compare:updated` on
+the document (the text is in `event.detail.message`) and call `event.preventDefault()`.
+
+Templates live in `parts/compare/templates/SilverShop/Storefront/Compare/`. `ComparePageBody.ss` is the whole page, for a site
+with a layout of its own.
+
 ### Sign in and create an account
 
 Silverstripe's own sign-in pages and, with silvershop-suite/auth, creating an account. Turn them on with a theme entry:
@@ -659,6 +696,7 @@ SilverShop\StorefrontComponents\Product\ProductPart:
 | `pickup-only` | `below-button` 30 | "In-store pickup only", with the shop's reason | silvershop-suite/shippability |
 | `digital` | `below-button` 40 | "Digital download" | silvershop-suite/downloads |
 | `wishlist` | `below-button` 50 | The module's own button | silvershop-suite/wishlist |
+| `compare` | `below-button` 55 | "Compare", with the [compare part](#compare) on | silvershop/comparison |
 | `colours` | `below-button` 60 | The colours it is made of; colours to choose have a dot in the form | silvershop-suite/colors |
 | `selling-points` | `below-button` 70 | The shop's own points for the product page | silvershop-suite/usp |
 | `description` | `sections` 10 | The product's text | |
@@ -759,7 +797,7 @@ Each part below appears only when its module is installed. Without the module th
 | silvershop-suite/store-profile | The shop's logo, address and contact details in the confirmation email |
 | silvershop-suite/search | The search page with cards, and filters on the search and category pages |
 | silvershop-suite/wishlist | Wishlist in the account and on the product page |
-| silvershop/comparison | Comparison page and tray |
+| silvershop/comparison | Products side by side, a bar with what was chosen and a compare button, see [Compare](#compare) |
 | silvershop/stock | "Sold out" and "Only 3 left" on the product page and cards |
 | silvershop/discounts | With its specific prices: "Sale" and the old price on the product page and cards |
 | silvershop-suite/card-cache | Product cards kept as HTML, see [Cached cards](#cached-cards-silvershop-suitecard-cache) |
@@ -781,8 +819,8 @@ Each part below appears only when its module is installed. Without the module th
 
 ## Scripts
 
-The interactive parts (sticky buy bar, quick view, compare tray, price and stock alerts, wishlist buttons; not the cart
-and not the filters) are driven by the storefront theme's scripts; this package doesn't ship them yet, so
+The interactive parts (sticky buy bar, quick view, price alerts, wishlist buttons on the cards; not what is under
+[Parts](#parts)) are driven by the storefront theme's scripts; this package doesn't ship them yet, so
 without that theme those parts don't respond.
 
 ## Translations

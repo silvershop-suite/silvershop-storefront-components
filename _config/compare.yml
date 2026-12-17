@@ -1,0 +1,20 @@
+---
+Name: silvershop-storefront-components-compare
+After:
+  - '#silvershop-extensions'
+  - '#productcomparison'
+Only:
+  moduleexists: 'silvershop/comparison'
+---
+SilverStripe\CMS\Controllers\ContentController:
+  extensions:
+    - SilverShop\StorefrontComponents\Compare\CompareRequirements
+SilverShop\Comparison\Pagetypes\ProductComparisonPageController:
+  extensions:
+    - SilverShop\StorefrontComponents\Compare\ComparePageExtension
+SilverShop\Page\Product:
+  extensions:
+    - SilverShop\StorefrontComponents\Compare\ProductCompareExtension
+# As many as fit side by side. The module itself has no limit (0).
+SilverShop\Comparison\Pagetypes\ProductComparisonPage:
+  max_product_comparisons: 4

@@ -151,6 +151,13 @@ class ProductPart implements TemplateGlobalProvider
             'when' => 'WishlistEnabled',
             'template' => 'SilverShop/Storefront/Product/ProductWishlist',
         ],
+        // silvershop/comparison, with the compare part on
+        'compare' => [
+            'place' => 'below-button',
+            'sort' => 55,
+            'when' => 'SilverShopCompareAddLink',
+            'template' => 'SilverShop/Storefront/Compare/CompareButton',
+        ],
         // silvershop-suite/colors, for a product without colours to choose from
         'colours' => [
             'place' => 'below-button',

@@ -1,0 +1,2 @@
+<%-- A product's photo, square so that the columns line up. Its title is beside it. Argument: Width. Scope: a product. --%>
+<a class="silvershop-compare-image" href="$Link" tabindex="-1" aria-hidden="true"><% if $Image %><img class="silvershop-compare-image__photo" src="$Image.Fill($Width, $Width).URL" alt="" width="$Width" height="$Width"><% else %><% include SilverShop/Storefront/Icon Name='box' %><% end_if %></a>

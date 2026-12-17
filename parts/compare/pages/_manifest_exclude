@@ -1,0 +1,2 @@
+Silverstripe leaves this folder out of its own template list: this template would otherwise replace every site's compare page,
+also with the part off. It counts only where the folder is listed in SSViewer.themes (ComparePart::THEME).
