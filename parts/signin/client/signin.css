@@ -1,0 +1,598 @@
+/* SilverShop storefront: signing in, creating an account, a forgotten and a new password. Needs base.css. */
+
+.silvershop-signin {
+  container: silvershop-signin / inline-size;
+  padding-block: var(--silvershop-space-4) calc(var(--silvershop-unit) * 4);
+}
+
+/* The site's own container class (container_class) decides the width when it has one, so this has no weight */
+:where(.silvershop-signin) {
+  max-width: var(--silvershop-page-width);
+  margin-inline: auto;
+  padding-inline: var(--silvershop-space-4);
+}
+
+/* Head */
+.silvershop-signin__head {
+  max-width: 60ch;
+  margin-bottom: var(--silvershop-space-6);
+}
+
+.silvershop-signin__eyebrow {
+  margin: 0 0 var(--silvershop-space-3);
+  color: var(--silvershop-accent);
+  font-size: calc(var(--silvershop-unit) * 0.75);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.silvershop-signin__title {
+  margin: 0;
+  font-size: calc(var(--silvershop-unit) * 2);
+  line-height: 1.15;
+}
+
+.silvershop-signin__intro {
+  margin: var(--silvershop-space-3) 0 0;
+  color: var(--silvershop-muted);
+  font-size: calc(var(--silvershop-unit) * 1.125);
+  text-wrap: pretty;
+}
+
+.silvershop-signin__link {
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+/* Two tabs on a small screen, one panel at a time: only with the script, which takes the hidden attribute away */
+.silvershop-signin__tabs {
+  display: flex;
+  gap: var(--silvershop-space-5);
+  margin-bottom: var(--silvershop-space-6);
+}
+
+.silvershop-signin__tabs[hidden] {
+  display: none;
+}
+
+.silvershop-signin__tab {
+  flex: 1 1 0;
+  min-height: var(--silvershop-control);
+  margin: 0;
+  padding: var(--silvershop-space-3) 0;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--silvershop-muted);
+  font: inherit;
+  font-size: calc(var(--silvershop-unit) * 0.9375);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.silvershop-signin__tab:hover {
+  color: inherit;
+}
+
+.silvershop-signin__tab[aria-selected="true"] {
+  border-bottom-color: currentColor;
+  color: inherit;
+  font-weight: 600;
+}
+
+/* Panels: beside each other when there is room. The space under them is here: a site's reset often takes it from a list */
+.silvershop-signin__panels:not(:last-child) {
+  margin-bottom: var(--silvershop-space-6);
+}
+
+.silvershop-signin__panels {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--silvershop-space-5);
+  align-items: start;
+}
+
+.silvershop-signin-panel {
+  display: grid;
+  gap: var(--silvershop-space-5);
+  align-content: start;
+  min-width: 0;
+  padding: var(--silvershop-space-5) var(--silvershop-space-4);
+  border: 1px solid var(--silvershop-line);
+  border-radius: var(--silvershop-radius-box);
+}
+
+.silvershop-signin-panel[hidden] {
+  display: none;
+}
+
+.silvershop-signin-panel--tint {
+  border-color: transparent;
+  background: var(--silvershop-tint);
+}
+
+.silvershop-signin-panel--narrow {
+  gap: var(--silvershop-space-4);
+  max-width: calc(var(--silvershop-unit) * 30);
+}
+
+@container silvershop-signin (min-width: 33em) {
+  .silvershop-signin-panel {
+    padding: var(--silvershop-space-6);
+  }
+}
+
+@container silvershop-signin (min-width: 52em) {
+  .silvershop-signin__tabs {
+    display: none;
+  }
+
+  .silvershop-signin__panels {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--silvershop-space-6);
+  }
+
+  /* one panel: without silvershop-suite/auth nobody can create an account here */
+  .silvershop-signin__panels > .silvershop-signin-panel:only-child {
+    max-width: calc(var(--silvershop-unit) * 36);
+  }
+}
+
+@container silvershop-signin (min-width: 70em) {
+  .silvershop-signin__panels {
+    gap: var(--silvershop-space-7);
+  }
+}
+
+.silvershop-signin-panel__title {
+  margin: 0 0 var(--silvershop-space-1);
+  font-size: calc(var(--silvershop-unit) * 1.5);
+  line-height: 1.2;
+}
+
+.silvershop-signin-panel :is(.silvershop-signin-panel__intro, .silvershop-signin-panel__switch) {
+  margin: 0;
+  color: var(--silvershop-muted);
+}
+
+.silvershop-signin-panel__intro {
+  font-size: calc(var(--silvershop-unit) * 0.9375);
+  text-wrap: pretty;
+}
+
+.silvershop-signin-panel__switch {
+  font-size: var(--silvershop-text-small);
+}
+
+.silvershop-signin-panel__text > :last-child {
+  margin-bottom: 0;
+}
+
+/* Forgotten password and the like: one panel in the middle */
+.silvershop-signin--single > * {
+  margin-inline: auto;
+}
+
+.silvershop-signin--single .silvershop-signin__head {
+  max-width: calc(var(--silvershop-unit) * 30);
+}
+
+.silvershop-signin__back {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--silvershop-space-1);
+  color: inherit;
+  text-decoration: none;
+}
+
+.silvershop-signin__back:hover {
+  text-decoration: underline;
+}
+
+.silvershop-signin-panel__form label {
+  font-size: var(--silvershop-text-small);
+}
+
+/* Silverstripe's own form: its button in this part's look. A submit button of the site's form templates can be an input */
+.silvershop-signin-panel__form fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.silvershop-signin-panel__form :is(input, button)[type="submit"] {
+  width: 100%;
+  min-height: calc(var(--silvershop-unit) * 3.25);
+  margin: 0;
+  padding: var(--silvershop-space-2) var(--silvershop-space-5);
+  border: 1px solid var(--silvershop-accent);
+  border-radius: var(--silvershop-radius-button);
+  background: var(--silvershop-accent);
+  color: var(--silvershop-accent-ink);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.silvershop-signin-panel__form :is(input, button)[type="submit"]:hover {
+  border-color: color-mix(in srgb, var(--silvershop-accent) 85%, #000);
+  background: color-mix(in srgb, var(--silvershop-accent) 85%, #000);
+}
+
+/* Message */
+.silvershop-ui .silvershop-signin-message {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--silvershop-space-3);
+  margin: 0;
+  border-inline-start-width: 1px;
+  border-color: color-mix(in srgb, var(--silvershop-ui-message-color) 35%, transparent);
+  /* on the page's colour, as a panel can be tinted */
+  background: color-mix(in srgb, var(--silvershop-ui-message-color) 10%, var(--silvershop-surface));
+  font-size: calc(var(--silvershop-unit) * 0.9375);
+}
+
+.silvershop-signin-message > .silvershop-ui-icon {
+  margin-top: 0.125em;
+  color: var(--silvershop-ui-message-color);
+}
+
+.silvershop-signin-message__text {
+  min-width: 0;
+}
+
+.silvershop-signin-message__text > :is(p, :last-child) {
+  margin: 0;
+}
+
+.silvershop-signin-message:focus-visible {
+  outline: 2px solid var(--silvershop-focus, currentColor);
+  outline-offset: 2px;
+}
+
+/* Forms */
+.silvershop-signin-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--silvershop-space-4);
+}
+
+.silvershop-signin-form--register,
+.silvershop-signin-form__fields {
+  gap: var(--silvershop-space-5) var(--silvershop-space-4);
+}
+
+.silvershop-signin-form__fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+}
+
+.silvershop-signin-form__fields > .silvershop-signin-field {
+  grid-column: 1 / -1;
+}
+
+@container silvershop-signin (min-width: 33em) {
+  .silvershop-signin-form__fields > .silvershop-signin-field--half {
+    grid-column: auto;
+  }
+}
+
+.silvershop-signin-form__required {
+  margin: 0;
+  color: var(--silvershop-muted);
+  font-size: calc(var(--silvershop-unit) * 0.75);
+}
+
+/* The asterisk is drawn: a screen reader gets "required" from the field itself */
+.silvershop-signin-form__required::before {
+  content: "* ";
+  color: var(--silvershop-bad-text);
+  font-weight: 700;
+}
+
+.silvershop-signin-field__label--required::after {
+  content: " *";
+  color: var(--silvershop-bad-text);
+  font-weight: 700;
+}
+
+.silvershop-signin-form__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--silvershop-space-2) var(--silvershop-space-4);
+  font-size: var(--silvershop-text-small);
+}
+
+.silvershop-signin-form__consent {
+  display: grid;
+  gap: calc(var(--silvershop-unit) * 0.65);
+}
+
+/* Holds only what other modules add to the form */
+.silvershop-signin-form__extra {
+  display: contents;
+}
+
+.silvershop-ui .silvershop-signin-form__submit {
+  min-height: calc(var(--silvershop-unit) * 3.25);
+  margin-top: var(--silvershop-space-1);
+}
+
+.silvershop-ui .silvershop-signin-form--register .silvershop-signin-form__submit {
+  margin-top: 0;
+}
+
+/* A field */
+.silvershop-signin-field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: calc(var(--silvershop-unit) * 0.4);
+  min-width: 0;
+}
+
+.silvershop-signin-field__label {
+  margin: 0;
+  font-size: var(--silvershop-text-small);
+  font-weight: 600;
+}
+
+.silvershop-signin-field__control {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+}
+
+.silvershop-signin-field__control > * {
+  grid-area: 1 / 1;
+}
+
+.silvershop-signin-field__control > .silvershop-ui-icon {
+  z-index: 1;
+  width: calc(var(--silvershop-unit) * 1.15);
+  height: calc(var(--silvershop-unit) * 1.15);
+  margin-inline-start: calc(var(--silvershop-unit) * 0.95);
+  color: var(--silvershop-muted);
+  pointer-events: none;
+}
+
+.silvershop-ui .silvershop-signin-field__control--icon > .silvershop-ui-input {
+  padding-inline-start: calc(var(--silvershop-unit) * 2.6);
+}
+
+.silvershop-ui .silvershop-signin-field__control--action > .silvershop-ui-input {
+  padding-inline-end: calc(var(--silvershop-unit) * 3);
+}
+
+.silvershop-signin-field__toggle {
+  display: grid;
+  place-items: center;
+  justify-self: end;
+  width: calc(var(--silvershop-unit) * 2.25);
+  height: calc(var(--silvershop-unit) * 2.25);
+  margin: 0 calc(var(--silvershop-unit) * 0.35) 0 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--silvershop-radius);
+  background: none;
+  color: var(--silvershop-muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+.silvershop-signin-field__toggle:hover {
+  background: var(--silvershop-tint);
+  color: inherit;
+}
+
+.silvershop-signin-field__toggle[hidden],
+.silvershop-signin-field__toggle[aria-pressed="true"] > .silvershop-ui-icon--eye,
+.silvershop-signin-field__toggle[aria-pressed="false"] > .silvershop-ui-icon--eye-off {
+  display: none;
+}
+
+.silvershop-signin-field__toggle > .silvershop-ui-icon {
+  width: calc(var(--silvershop-unit) * 1.15);
+  height: calc(var(--silvershop-unit) * 1.15);
+}
+
+:is(.silvershop-signin__tab, .silvershop-signin__link, .silvershop-signin__back, .silvershop-signin-field__toggle, .silvershop-signin-check__input):focus-visible {
+  outline: 2px solid var(--silvershop-focus, currentColor);
+  outline-offset: 2px;
+}
+
+.silvershop-ui .silvershop-signin-field__error,
+.silvershop-ui .silvershop-signin-field__hint {
+  font-size: calc(var(--silvershop-unit) * 0.75);
+}
+
+.silvershop-ui .silvershop-signin-field__error {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--silvershop-unit) * 0.35);
+}
+
+/* Checkbox with its text */
+.silvershop-signin-check {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--silvershop-unit) * 0.6);
+  margin: 0;
+  font-size: calc(var(--silvershop-unit) * 0.9375);
+  font-weight: 400;
+  cursor: pointer;
+}
+
+.silvershop-signin-form__row .silvershop-signin-check {
+  font-size: inherit;
+}
+
+.silvershop-signin-check__input {
+  flex: none;
+  width: calc(var(--silvershop-unit) * 1.125);
+  height: calc(var(--silvershop-unit) * 1.125);
+  margin: 0;
+  accent-color: var(--silvershop-accent);
+}
+
+.silvershop-signin-check__hint {
+  display: block;
+  color: var(--silvershop-muted);
+  font-size: var(--silvershop-text-small);
+}
+
+/* Strength of a new password */
+.silvershop-signin-strength {
+  display: grid;
+  gap: calc(var(--silvershop-unit) * 0.4);
+}
+
+.silvershop-signin-strength__bar {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: calc(var(--silvershop-unit) * 0.3);
+}
+
+.silvershop-signin-strength__bar > span {
+  height: calc(var(--silvershop-unit) * 0.3);
+  border-radius: 999px;
+  background: var(--silvershop-line);
+}
+
+.silvershop-signin-strength[data-silvershop-signin-score="1"] .silvershop-signin-strength__bar > span:nth-child(-n + 1) {
+  background: var(--silvershop-bad);
+}
+
+.silvershop-signin-strength[data-silvershop-signin-score="2"] .silvershop-signin-strength__bar > span:nth-child(-n + 2) {
+  background: var(--silvershop-warning);
+}
+
+.silvershop-signin-strength[data-silvershop-signin-score="3"] .silvershop-signin-strength__bar > span:nth-child(-n + 3),
+.silvershop-signin-strength[data-silvershop-signin-score="4"] .silvershop-signin-strength__bar > span:nth-child(-n + 4) {
+  background: var(--silvershop-good);
+}
+
+.silvershop-signin-strength > .silvershop-signin-strength__label {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--silvershop-space-3);
+  margin: 0;
+  color: var(--silvershop-muted);
+  font-size: calc(var(--silvershop-unit) * 0.75);
+}
+
+.silvershop-signin-strength__label > strong {
+  color: var(--silvershop-ink);
+}
+
+.silvershop-signin-rules {
+  display: grid;
+  gap: var(--silvershop-space-1);
+  margin: 0;
+  padding: 0;
+  color: var(--silvershop-muted);
+  font-size: calc(var(--silvershop-unit) * 0.75);
+  list-style: none;
+}
+
+.silvershop-signin-rules > li {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--silvershop-unit) * 0.4);
+}
+
+.silvershop-signin-rules .silvershop-ui-icon {
+  width: calc(var(--silvershop-unit) * 0.85);
+  height: calc(var(--silvershop-unit) * 0.85);
+}
+
+.silvershop-signin-rules > [data-silvershop-signin-met] {
+  color: var(--silvershop-good-text);
+}
+
+/* Without script nothing fills these in */
+@media (scripting: none) {
+  .silvershop-signin-strength {
+    display: none;
+  }
+}
+
+/* What an account is good for */
+.silvershop-signin-benefits {
+  display: grid;
+  gap: var(--silvershop-space-2);
+  margin: 0;
+  padding: 0;
+  color: var(--silvershop-muted);
+  font-size: var(--silvershop-text-small);
+  list-style: none;
+}
+
+.silvershop-signin-benefits > li {
+  display: flex;
+  align-items: flex-start;
+  gap: calc(var(--silvershop-unit) * 0.6);
+}
+
+.silvershop-signin-benefits .silvershop-ui-icon {
+  width: calc(var(--silvershop-unit) * 1.1);
+  height: calc(var(--silvershop-unit) * 1.1);
+  margin-top: 0.15em;
+  color: var(--silvershop-good);
+}
+
+.silvershop-signin-benefits strong {
+  color: var(--silvershop-ink);
+}
+
+/* Other ways to sign in */
+.silvershop-signin-alternatives {
+  display: grid;
+  gap: var(--silvershop-space-3);
+  font-size: var(--silvershop-text-small);
+}
+
+.silvershop-signin-alternatives__title {
+  display: flex;
+  align-items: center;
+  gap: var(--silvershop-space-3);
+  margin: 0;
+  color: var(--silvershop-muted);
+}
+
+.silvershop-signin-alternatives__title::before,
+.silvershop-signin-alternatives__title::after {
+  content: "";
+  flex: 1;
+  border-top: 1px solid var(--silvershop-line);
+}
+
+/* Promises under the page */
+.silvershop-signin-promises {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--silvershop-space-3) var(--silvershop-space-6);
+  margin: 0;
+  padding: 0;
+  color: var(--silvershop-muted);
+  font-size: var(--silvershop-text-small);
+  list-style: none;
+}
+
+.silvershop-signin-promises > li {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--silvershop-unit) * 0.45);
+}
+
+.silvershop-signin-promises .silvershop-ui-icon {
+  width: calc(var(--silvershop-unit) * 1.05);
+  height: calc(var(--silvershop-unit) * 1.05);
+  color: var(--silvershop-ink);
+}

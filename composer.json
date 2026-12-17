@@ -46,6 +46,7 @@
         "silvershop-suite/reviews": "Reviews and ratings on the product page and product cards, and sorting by the best rated.",
         "silvershop-suite/product-gallery": "More photos and videos on the product page, also per variation.",
         "silvershop-suite/colors": "Colour swatches for colour variations, and colour dots on product cards.",
+        "silvershop-suite/auth": "Creating an account, and signing in inside the site's own look.",
         "silvershop-suite/brands": "Brand pages and the brand on the product page and product cards.",
         "silvershop-suite/related-products": "Related products and upsells on the product page.",
         "silvershop-suite/product-bundles": "What's in a bundle and its choices, on the product page.",
@@ -82,13 +83,15 @@
             "client/dist",
             "parts/account/client",
             "parts/base/client",
+            "parts/brands/client",
             "parts/card/client",
             "parts/cart/client",
             "parts/category/client",
             "parts/checkout/client",
             "parts/confirmation/client",
             "parts/product/client",
-            "parts/search/client"
+            "parts/search/client",
+            "parts/signin/client"
         ]
     },
     "prefer-stable": true,

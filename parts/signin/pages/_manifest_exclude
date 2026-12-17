@@ -1,0 +1,2 @@
+Silverstripe leaves this folder out of its own template list: these templates would otherwise replace every site's sign-in
+pages, also with the part off. They count only where the folder is listed in SSViewer.themes (SignInPart::THEME).

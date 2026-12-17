@@ -1,0 +1,18 @@
+---
+Name: silvershop-storefront-components-signin
+After:
+  - '#silvershop-extensions'
+---
+SilverStripe\Security\Security:
+  extensions:
+    - SilverShop\StorefrontComponents\SignIn\SignInExtension
+---
+Name: silvershop-storefront-components-signin-register
+After:
+  - '#silvershop-extensions'
+Only:
+  moduleexists: 'silvershop-suite/auth'
+---
+SilverShop\Auth\Control\RegisterController:
+  extensions:
+    - SilverShop\StorefrontComponents\SignIn\SignInExtension

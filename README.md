@@ -431,6 +431,35 @@ the pages in one include, for a site with its own layout for them. `BrandsHeadTo
 lines above the title, such as a breadcrumb: the page with all brands has bands as wide as the window, so don't put it in
 a container.
 
+### Sign in and create an account
+
+Silverstripe's own sign-in pages and, with silvershop-suite/auth, creating an account. Turn them on with a theme entry:
+`'silvershop-suite/storefront-components:/parts/signin/pages'`. Mind the `/pages`: the folder is apart, so that a site without
+this entry keeps its own sign-in pages.
+
+- Sign in, with create an account beside it. On a small screen they are two tabs; a link to `Security/login#register` opens the
+  second, and so does a mistake in that form.
+- A page of its own to create an account (`/register`), a forgotten password, a new password and confirming signing out.
+- A button that shows the password, and how strong a new one is. Without script the forms work the same.
+- What is wrong stands at its field, and the focus goes there.
+
+silverstripe/login-forms, which comes with the CMS, shows these pages in its own look and then this part does nothing.
+silvershop-suite/auth turns that off; without it, remove the extension `SilverStripe\LoginForms\EnablerExtension` from
+`SilverStripe\Security\Security`. Signing in to the CMS goes through the same page.
+
+```yaml
+SilverShop\StorefrontComponents\SignIn\SignInPart:
+  # The promises under the page: only what is true for the shop
+  promises:
+    encrypted: true
+    privacy: true     # We never sell your data
+    returns: false    # 30-day returns on every order
+    help: true
+```
+
+Templates live in `parts/signin/templates/SilverShop/Storefront/SignIn/`. `SignInPageBody.ss`, `RegisterPageBody.ss` and
+`SecurityPageBody.ss` are the whole pages, for a site with a layout of its own.
+
 ### Search and filters
 
 The search page of silvershop-suite/search with this package's cards, and that module's filters on the search page and

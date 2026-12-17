@@ -99,6 +99,22 @@ class PartsContractTest extends SapphireTest
         }
     }
 
+    /**
+     * Composer only makes the folders public that the module lists: without this a part has no styles on a new install.
+     */
+    public function testTheStylesAndScriptsOfEveryPartArePublic(): void
+    {
+        $root = dirname(__DIR__, 2);
+        $composer = json_decode((string) file_get_contents($root . '/composer.json'), true);
+        $folders = array_map(
+            static fn (string $path): string => substr($path, strlen($root) + 1),
+            (array) glob($root . '/parts/*/client', GLOB_ONLYDIR)
+        );
+
+        $this->assertNotEmpty($folders);
+        $this->assertSame([], array_values(array_diff($folders, $composer['extra']['expose'])));
+    }
+
     public function testEveryTextOfOurOwnIsTranslated(): void
     {
         $keys = [];
