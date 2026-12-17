@@ -1,6 +1,6 @@
 {
     "name": "silvershop-suite/storefront-components",
-    "description": "Shell-less storefront component layer for SilverShop (CMS 6): templates for the shop pages (product list and page, product card, cart, side cart, checkout, order confirmation, account, register, brands, search, compare) and one token-driven stylesheet, so any Silverstripe site gets styled shop pages inside its own header and footer. Optional suite modules (reviews, bundles, brands, colours, shippability, personalisation, food information, ...) show up when installed.",
+    "description": "The shop pages of SilverShop (CMS 6) as parts you turn on one by one inside any Silverstripe site: cart and side cart, checkout, order confirmation, account, category and product cards, search, brands, compare, sign in, product page and confirmation email. Optional suite modules (reviews, bundles, colours, shippability, personalisation, food information, ...) show up when installed.",
     "type": "silverstripe-vendormodule",
     "keywords": [
         "silverstripe",
@@ -81,7 +81,6 @@
             "dev-main": "1.x-dev"
         },
         "expose": [
-            "client/dist",
             "parts/account/client",
             "parts/base/client",
             "parts/brands/client",

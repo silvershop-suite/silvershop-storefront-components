@@ -1,6 +1,0 @@
----
-Name: silvershop-storefront-components
----
-SilverStripe\CMS\Controllers\ContentController:
-  extensions:
-    - SilverShop\StorefrontComponents\Extension\ComponentsRequirements

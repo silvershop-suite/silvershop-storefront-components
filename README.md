@@ -1,26 +1,12 @@
 # SilverShop Storefront Components
 
-Shop-page templates and one stylesheet for [SilverShop](https://github.com/silvershop/silvershop-core) on
-Silverstripe CMS 6. Install it on any Silverstripe site and the shop pages (product list, product page, cart, checkout,
-order confirmation, account) are laid out and styled inside the site's own header and footer. There is no site shell
-and no Bootstrap: the templates use plain HTML and the stylesheet reads design tokens (CSS custom properties), so a site
-restyles everything by setting a handful of variables.
+The shop pages of [SilverShop](https://github.com/silvershop/silvershop-core) on Silverstripe CMS 6, as parts you turn on
+one by one: cart, checkout, the page after ordering, account, category pages, search, brands, compare, signing in, the
+product page and the confirmation email. Each part fits inside the site's own header and footer, takes the site's fonts
+and colours. Until you turn a part on, installing this package changes nothing.
 
-The silvershop-suite/storefront theme builds on this package and adds the whole-site shell, skins and scripts.
-
-## What it ships
-
-- **Templates** for the shop pages, replacing core's:
-  - product list (`ProductCategory`) with header, toolbar, facets, active filters and pagination;
-  - product card, price tag, rating, breadcrumb and icon sprite;
-  - checkout (single page) and the order confirmation, failed and order pages (the cart, a stepped checkout and the product
-    page are parts, see [Parts](#parts));
-  - account: dashboard, order history and order, address book, profile, wishlist, alerts;
-  - register, brands, search and product comparison pages.
-- **`client/dist/components.css`**: the compiled stylesheet, loaded on every frontend page. Sources in
-  `client/src/scss/`, with the default token values in `_tokens-default.scss`.
-- **`$ModuleExists('vendor/module')`**: a template global used to show an optional module's part only when that
-  module is installed.
+The silvershop-suite/storefront theme uses the same parts and adds the whole site around them: header, menu, footer, home
+page and five looks.
 
 ## Installation
 
@@ -28,23 +14,11 @@ The silvershop-suite/storefront theme builds on this package and adds the whole-
 composer require silvershop-suite/storefront-components
 ```
 
-Then list the package as a theme set, so its templates replace core's (your own theme first, `$default` last):
-
-```yaml
-SilverStripe\View\SSViewer:
-  themes:
-    - '$public'
-    - 'mytheme'
-    - 'silvershop-suite/storefront-components'
-    - '$default'
-```
-
-Run `dev/build?flush=all`. Without the theme entry, core's templates stay in charge and only the stylesheet loads.
+Run `dev/build?flush=all` and turn on the parts you want, see below. Without them core's own templates stay in charge.
 
 ## Parts
 
-The shop pages move one by one into self-contained parts (`parts/`). A part changes nothing until a site turns it on,
-fits inside any site and can be turned on on its own.
+Each part is a folder in `parts/` with its own templates, stylesheet and script, and can be turned on on its own.
 
 ### Cart
 
@@ -645,8 +619,8 @@ Each shape is a class that sets two variables, which the frame uses:
 | `--silvershop-photo-ratio` | `1` | Width / height of the frame |
 | `--silvershop-photo-fit` | `contain` (page), `cover` (card) | `contain`: the whole photo on the tint; `cover`: fills the frame |
 
-Classes: `silvershop-product-images--portrait` on the photos of the product page, `silvershop-card--portrait` on a card
-(and `silvershop-product-card--portrait` on the storefront theme's own card); the same for `square`, `landscape` and
+Classes: `silvershop-product-images--portrait` on the photos of the product page, `silvershop-card--portrait` on a card;
+the same for `square`, `landscape` and
 `natural`. A product without a shape gets no class, so a theme sets the default for the whole shop in one line:
 
 ```css
@@ -804,40 +778,23 @@ Each part below appears only when its module is installed. Without the module th
 
 ## Customising
 
-- **Colours, fonts, radius, spacing:** override the tokens from `client/src/scss/_tokens-default.scss` on `:root` in
-  your own stylesheet.
-- **Markup:** copy a template into your theme under the same path (e.g.
-  `themes/mytheme/templates/SilverShop/Storefront/Includes/ProductCard.ss`). A theme always wins over this package.
-- **Your own stylesheet only:** turn the built-in one off:
-
-  ```yaml
-  SilverStripe\CMS\Controllers\ContentController:
-    inject_components_css: false
-  ```
-
-  The storefront theme does this, because its `theme.css` already contains these styles.
-
-## Scripts
-
-The interactive parts (sticky buy bar, quick view, price alerts, wishlist buttons on the cards; not what is under
-[Parts](#parts)) are driven by the storefront theme's scripts; this package doesn't ship them yet, so
-without that theme those parts don't respond.
+- **Colours, corners, sizes:** set the variables of `parts/base/client/base.css` (`--silvershop-accent`,
+  `--silvershop-radius`, ...) in your own stylesheet.
+- **Markup:** copy a template to the same path in your own theme or in `app/templates` (e.g.
+  `themes/mytheme/templates/SilverShop/Storefront/Card/ProductCard.ss`), with your theme listed before the parts.
+- **Your own stylesheet or script only:** each part has the settings `css` and `js`.
 
 ## Translations
 
-Every string has an English default. The translations (nl, de, fr, it, es) currently ship with the
-silvershop-suite/storefront theme and move into this package in a coming release.
+Every text has an English default and comes in Dutch, German, French, Italian and Spanish (`lang/`).
 
 ## Development
 
 ```bash
 composer install
-vendor/bin/phpunit      # templates compile, optional-module includes are guarded, stylesheet loads
+vendor/bin/phpunit
 composer run lint
 composer run stan
-
-npm install
-npm run build           # client/src/scss/components-standalone.scss -> client/dist/components.css
 ```
 
 ## Requirements
