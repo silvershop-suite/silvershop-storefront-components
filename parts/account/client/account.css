@@ -409,7 +409,11 @@
 
 @container silvershop-account (max-width: 35em) {
   .silvershop-account-timeline__time { display: none; }
-  .silvershop-account-timeline__step strong { font-size: calc(var(--silvershop-unit) * 0.75); }
+
+  /* Nearly the full width of its box, so the words don't run into each other */
+  .silvershop-account-timeline { margin-inline: calc(var(--silvershop-space-4) * -1); }
+  .silvershop-account-timeline__step { padding-inline: 0; }
+  .silvershop-account-timeline__step strong { font-size: calc(var(--silvershop-unit) * 0.6875); }
 }
 
 .silvershop-account-timeline-cancelled {

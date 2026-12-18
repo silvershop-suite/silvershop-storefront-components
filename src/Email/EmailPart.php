@@ -11,7 +11,8 @@ use SilverStripe\View\SSViewer;
  * The email part: core's confirmation and receipt in the words of the thank-you page, as HTML and as plain text.
  * Settings and the on/off switch.
  *
- * A site turns it on by listing {@see self::THEME} in SSViewer.themes; core's own emails are sent before that. When
+ * A site turns it on by listing {@see self::THEME} in SSViewer.themes; core's own emails are sent before that. A theme
+ * can have the email templates itself instead (one line each, see parts/email/templates) and set {@see $enabled}. When
  * they are sent stays core's choice (`OrderProcessor.send_confirmation`, `Order.send_receipt`), or that of
  * silvershop-suite/order-confirmation: one per order, as soon as the order is certain (`ConfirmationEmails.enabled`).
  */
@@ -23,6 +24,12 @@ class EmailPart
      * Theme set that carries the email templates.
      */
     public const THEME = 'silvershop-suite/storefront-components:/parts/email';
+
+    /**
+     * Null: on when a site lists {@see self::THEME}. True: the site's own theme has the email templates, so other parts
+     * know that customers get this email. It doesn't turn the templates themselves on or off.
+     */
+    private static ?bool $enabled = null;
 
     /**
      * The shop's colour, for the button and the links: "#8a1538". Text on it and the version for dark mode are made
@@ -47,8 +54,13 @@ class EmailPart
      */
     private static bool $returns_for_business = false;
 
-    public static function isEnabled(): bool
+    /**
+     * @param list<string>|null $themes the current ones when null
+     */
+    public static function isEnabled(?array $themes = null): bool
     {
-        return in_array(self::THEME, SSViewer::get_themes(), true);
+        $enabled = static::config()->get('enabled');
+
+        return $enabled === null ? in_array(self::THEME, $themes ?? SSViewer::get_themes(), true) : (bool) $enabled;
     }
 }

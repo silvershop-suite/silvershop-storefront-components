@@ -37,7 +37,7 @@ class OrderEmailExtension extends Extension
         // Not only the current themes: somebody in the CMS can be the cause of the email.
         $themes = [...SSViewer::get_themes(), ...(array) SSViewer::config()->uninherited('themes')];
         if (
-            in_array(EmailPart::THEME, $themes, true)
+            EmailPart::isEnabled($themes)
             && $order->hasMethod('HasConfirmationEmail')
             && $order->HasConfirmationEmail()
         ) {

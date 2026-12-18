@@ -212,6 +212,7 @@ a.silvershop-checkout-progress__link {
    code half width when there is room */
 .silvershop-checkout-form__fields .silvershop-checkout-card-expiry {
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
   column-gap: var(--silvershop-space-4);
 }
 

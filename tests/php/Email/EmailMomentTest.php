@@ -147,6 +147,10 @@ class EmailMomentTest extends EmailTestCase
         SSViewer::set_themes(['$public', '$default']);
         $this->assertFalse($this->isScheduleShown($order), "core's own email doesn't have it");
 
+        Config::modify()->set(EmailPart::class, 'enabled', true);
+        $this->assertTrue($this->isScheduleShown($order), "a theme with the part's email templates of its own");
+        Config::modify()->set(EmailPart::class, 'enabled', null);
+
         Config::modify()->set(SSViewer::class, 'themes', ['$public', EmailPart::THEME, '$default']);
         SSViewer::set_themes(LeftAndMain::config()->uninherited('admin_themes'));
         $this->assertTrue($this->isScheduleShown($order), 'somebody in the CMS is the cause');

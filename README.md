@@ -219,6 +219,7 @@ on with a theme entry, like the cart: `'silvershop-suite/storefront-components:/
 
 | Setting on `SilverShop\StorefrontComponents\Email\EmailPart` | Default | |
 |---|---|---|
+| `enabled` | `null` | `null`: follow the theme entry. `true`: your theme has the email templates itself, copied from `parts/email/templates/SilverShop/Model` and `.../OrderConfirmation/Email` (one line each) |
 | `colour` | `'#222222'` | The shop's colour, for the button and the links. The text on it and the colours for dark mode follow, and can always be read |
 | `embed_logo` | `true` | Send the logo along, so it also shows when the mail program blocks images |
 | `food_information` | `false` | Allergens and storage under each product (silvershop-suite/food-information) |

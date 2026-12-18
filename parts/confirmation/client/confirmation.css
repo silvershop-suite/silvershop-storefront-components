@@ -43,7 +43,8 @@
   }
 }
 
-.silvershop-confirmation__title {
+.silvershop-confirmation__title,
+.silvershop-confirmation .silvershop-order-page__title {
   margin: 0 0 var(--silvershop-space-3);
   font-size: var(--silvershop-text-large);
 }
@@ -266,7 +267,8 @@
   margin: 0;
 }
 
-.silvershop-confirmation-account > p {
+.silvershop-confirmation-account > p,
+.silvershop-confirmation .silvershop-order-withdrawal > p {
   margin: 0 0 var(--silvershop-space-3);
 }
 
