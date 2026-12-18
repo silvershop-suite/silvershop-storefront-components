@@ -52,6 +52,8 @@
   grid-template-columns: minmax(0, 1fr);
   gap: calc(var(--silvershop-unit) * 6);
   min-width: 0;
+  /* The page beside the menu: what the order list measures */
+  container: silvershop-account-main / inline-size;
 }
 
 /* Headings: a small line above the page's heading */
@@ -346,7 +348,8 @@
   position: relative;
   display: grid;
   gap: 0.2em;
-  padding: 1.5em 0.2em 0;
+  /* Room between two steps, so two dates side by side don't run into each other */
+  padding: 1.5em 0.5em 0;
   color: var(--silvershop-muted);
   font-size: calc(var(--silvershop-unit) * 0.75);
   text-align: center;
@@ -499,7 +502,8 @@
   font-weight: 600;
 }
 
-@container silvershop-account (min-width: 40em) {
+/* A table only when every column fits beside the menu: before, the status label ran into "View" (e.g. "Wordt klaargemaakt") */
+@container silvershop-account-main (min-width: 46em) {
   .silvershop-account-orders thead {
     position: static;
     width: auto;
@@ -512,7 +516,7 @@
   .silvershop-account-orders__row {
     display: grid;
     grid-template-areas: "reference date items total status actions";
-    grid-template-columns: 9em 9em 4em 6em minmax(0, 1fr) auto;
+    grid-template-columns: 9em 9em 4em 6em minmax(7.5em, 1fr) auto;
     gap: var(--silvershop-space-4);
     align-items: center;
   }

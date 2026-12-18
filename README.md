@@ -371,7 +371,8 @@ image. The cards also work in your own templates, without the category part:
 
 #### Cached cards (silvershop-suite/card-cache)
 
-The grid keeps its cards with card-cache when that is on and its template is this part's card:
+The grid keeps its cards with card-cache (1.2 or later) when that is on and its template is this part's card, which is
+card-cache's default since 1.2:
 
 ```yaml
 SilverShop\CardCache\ProductCardCacheExtension:

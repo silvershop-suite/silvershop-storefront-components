@@ -27,6 +27,9 @@
         "silverstripe/cms": "^6.0",
         "silvershop/core": "^6.4"
     },
+    "conflict": {
+        "silvershop-suite/card-cache": "<1.2"
+    },
     "require-dev": {
         "cambis/silverstan": "^2.1",
         "omnipay/dummy": "^3.0",
