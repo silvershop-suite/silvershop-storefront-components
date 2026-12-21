@@ -2,6 +2,8 @@
 Name: silvershop-storefront-components-product
 After:
   - '#silvershop-extensions'
+  # The cart part answers its own script first; this one sends the customer back to the form.
+  - '#silvershop-storefront-components-cart'
 ---
 SilverShop\Page\ProductController:
   extensions:
