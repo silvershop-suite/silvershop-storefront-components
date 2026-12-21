@@ -90,6 +90,15 @@ Checkout page with progress, order summary and "Check your order", on core's own
 core's choice (`SilverShop\Page\CheckoutPage.steps`); both use the same pieces. Turn it on with a theme entry, like the
 cart: `'silvershop-suite/storefront-components:/parts/checkout'`.
 
+The checkout needs at least one payment method; without one core shows an error. Paying on invoice, for example, is
+`composer require omnipay/manual` and:
+
+```yaml
+SilverStripe\Omnipay\Model\Payment:
+  allowed_gateways:
+    - Manual
+```
+
 - Steps are grouped in the progress bar (contact, address, delivery, payment). A step only counts as done when core has
   its details; opening a later step directly goes to the first unfinished one.
 - "Check your order" on the last step: contact (and VAT number), addresses in the country's layout with the company
