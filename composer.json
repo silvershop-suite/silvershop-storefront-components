@@ -46,7 +46,6 @@
         "squizlabs/php_codesniffer": "^3.0"
     },
     "suggest": {
-        "silvershop-suite/storefront": "The full theme (site header, footer, skins) built on these components.",
         "silvershop-suite/reviews": "Reviews and ratings on the product page and product cards, and sorting by the best rated.",
         "silvershop-suite/product-gallery": "More photos and videos on the product page, also per variation.",
         "silvershop-suite/colors": "Colour swatches for colour variations, and colour dots on product cards.",
@@ -71,7 +70,7 @@
         "silvershop/comparison": "Products side by side, with a bar of what was chosen and a compare button on the product page.",
         "silvershop/stock": "Sold out and how many are left, on the product page and cards.",
         "silvershop/discounts": "Discount codes on the cart page; with its specific prices, sale badges and old prices.",
-        "silvershop-suite/card-cache": "Product cards kept as HTML: set its card_template to SilverShop/Storefront/Card/ProductCard.",
+        "silvershop-suite/card-cache": "Product cards kept as HTML, for faster lists (1.2 or later).",
         "silvershop/shipping": "Shipping methods as cards with their price, in the stepped and the one-page checkout."
     },
     "autoload": {

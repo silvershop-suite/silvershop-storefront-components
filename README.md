@@ -5,9 +5,6 @@ one by one: cart, checkout, the page after ordering, account, category pages, se
 product page and the confirmation email. Each part fits inside the site's own header and footer, takes the site's fonts
 and colours. Until you turn a part on, installing this package changes nothing.
 
-The silvershop-suite/storefront theme uses the same parts and adds the whole site around them: header, menu, footer, home
-page and five looks.
-
 ## Installation
 
 ```bash
@@ -583,8 +580,7 @@ the address of its own page in `data-silvershop-product-link`. After putting it 
 script there if they aren't yet, and send `document.dispatchEvent(new CustomEvent('silvershop:product:added'))`: the script
 sets up each product once. In a preview the choices aren't filled in again after another form and the reviews link isn't
 followed on the page; saving to the wishlist comes back to the product's own page (`BackURL`). After that the wishlist block
-sends `silvershop:product:wishlist` (bubbles, `detail`: `id`, `isSaved`), for a count in the site's header. The
-silvershop-suite/storefront theme does this for its quick view.
+sends `silvershop:product:wishlist` (bubbles, `detail`: `id`, `isSaved`), for a count in the site's header.
 
 #### Photo shape
 
