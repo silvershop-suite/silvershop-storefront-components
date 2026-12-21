@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SilverShop\StorefrontComponents\Brands;
 
 use SilverShop\Brands\Brand;
+use SilverShop\Brands\BrandsPage;
 use SilverShop\Brands\BrandsPageController;
 use SilverShop\Page\Product;
 use SilverShop\StorefrontComponents\Card\CardList;
@@ -102,6 +103,7 @@ class BrandsControllerExtension extends Extension
 
     private function describe(): ArrayData
     {
+        /** @var BrandsPage $page */
         $page = $this->getOwner()->data();
         $brands = $page->Brands()->sort('Title', 'ASC');
         if ($brands instanceof DataList) {
