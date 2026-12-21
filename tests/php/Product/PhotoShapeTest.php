@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SilverShop\StorefrontComponents\Tests\Product;
 
 use PHPUnit\Framework\Attributes\DataProvider;
+use SilverShop\CardCache\ProductCardCacheExtension;
 use SilverShop\Page\Product;
 use SilverShop\Page\ProductCategory;
 use SilverShop\StorefrontComponents\Category\CategoryPart;
@@ -32,6 +33,8 @@ class PhotoShapeTest extends ProductTestCase
     {
         parent::setUp();
         TestAssetStore::activate('PhotoShapeTest');
+        // Only what the shape adds for card-cache: with this part's card (its default since 1.2) the card adds its own.
+        Config::modify()->set(ProductCardCacheExtension::class, 'card_template', 'Site/Card');
         // A page shown by another test remembers the methods of the product it had, module stubs included (one list
         // per class, kept until an extension of that class changes): forget them, as a new request does.
         \Closure::bind(static function (): void {

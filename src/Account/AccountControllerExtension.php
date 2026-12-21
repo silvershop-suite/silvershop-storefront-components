@@ -9,6 +9,7 @@ use SilverShop\Model\Address;
 use SilverShop\Model\Order;
 use SilverShop\Page\AccountPageController;
 use SilverShop\StorefrontComponents\Checkout\CheckoutPart;
+use SilverShop\StorefrontComponents\Form\Autofill;
 use SilverShop\StorefrontComponents\Form\UnsavedHiddenField;
 use SilverShop\StorefrontComponents\View\Blocks;
 use SilverStripe\Control\HTTPRequest;
@@ -207,9 +208,7 @@ class AccountControllerExtension extends Extension
             }
             $form->Fields()->dataFieldByName(self::REPLACES)?->setValue((int) $editing->ID);
         }
-        foreach (['FirstName' => 'given-name', 'Surname' => 'family-name', 'Phone' => 'tel'] as $name => $token) {
-            $form->Fields()->dataFieldByName($name)?->setAttribute('autocomplete', $token);
-        }
+        Autofill::singleton()->plain($form);
     }
 
     /**

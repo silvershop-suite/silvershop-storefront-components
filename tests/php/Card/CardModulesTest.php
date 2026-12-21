@@ -328,7 +328,8 @@ class CardModulesTest extends SapphireTest
         $this->product(['Title' => 'Mug', 'URLSegment' => 'mug']);
         $this->product(['Title' => 'Bowl', 'URLSegment' => 'bowl']);
         Config::modify()->set(ProductCardCacheExtension::class, 'enabled', true);
-        $this->assertFalse(CardPart::templateSettings()->Cache, 'its template is the old card');
+        Config::modify()->set(ProductCardCacheExtension::class, 'card_template', 'Site/Card');
+        $this->assertFalse(CardPart::templateSettings()->Cache, 'its template is another card');
 
         Config::modify()->set(ProductCardCacheExtension::class, 'card_template', CardPart::TEMPLATE);
         $this->assertTrue(CardPart::templateSettings()->Cache);

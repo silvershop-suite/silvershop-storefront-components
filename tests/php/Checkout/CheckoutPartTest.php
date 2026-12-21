@@ -171,6 +171,8 @@ class CheckoutPartTest extends FunctionalTest
         $body = $this->page('checkout/shippingaddress');
         $this->assertMatchesRegularExpression('/<input[^>]*name="[^"]*_FirstName"[^>]*value="Ada"/', $body);
         $this->assertMatchesRegularExpression('/<input[^>]*name="[^"]*_Surname"[^>]*value="Lovelace"/', $body);
+        $this->assertMatchesRegularExpression('/name="[^"]*_FirstName"[^>]*autocomplete="given-name"/', $body);
+        $this->assertMatchesRegularExpression('/name="[^"]*_Address"[^>]*autocomplete="address-line1"/', $body);
     }
 
     public function testTheReviewUsesTheCountrysAddressLayout(): void

@@ -80,6 +80,40 @@ class CheckoutOnePageTest extends FunctionalTest
         $this->assertMatchesRegularExpression('/<button[^>]*>Order and pay<\/button>/', $body);
     }
 
+    public function testTheBrowserCanFillInTheCustomersDetails(): void
+    {
+        $this->logOut();
+        $body = $this->page();
+
+        $expected = ['CustomerDetails_Email' => 'email'];
+        foreach (['CustomerDetails', 'ShippingAddress', 'BillingAddress'] as $component) {
+            $expected[$component . '_FirstName'] = 'given-name';
+            $expected[$component . '_Surname'] = 'family-name';
+        }
+        foreach (['ShippingAddress', 'BillingAddress'] as $component) {
+            $expected[$component . '_Address'] = 'address-line1';
+            $expected[$component . '_City'] = 'address-level2';
+            $expected[$component . '_State'] = 'address-level1';
+            $expected[$component . '_PostalCode'] = 'postal-code';
+            $expected[$component . '_Country'] = 'country';
+            $expected[$component . '_Phone'] = 'tel';
+        }
+        foreach ($expected as $name => $token) {
+            $this->assertMatchesRegularExpression(
+                '/<(?:input|select)[^>]*name="[^"]*' . $name . '"[^>]*autocomplete="' . $token . '"/',
+                $body
+            );
+        }
+        // a password manager may suggest one for the new account; core itself always says "off"
+        foreach (['_Password', '_ConfirmPassword'] as $name) {
+            $this->assertMatchesRegularExpression(
+                '/<input[^>]*name="[^"]*Membership_Password\[' . $name . '\]"[^>]*autocomplete="new-password"/',
+                $body
+            );
+        }
+        $this->assertDoesNotMatchRegularExpression('/<input[^>]*type="password"[^>]*autocomplete="off"/', $body);
+    }
+
     // Placing the order goes through omnipay, whose money library needs bcmath.
     #[RequiresPhpExtension('bcmath')]
     public function testSameBillingPlacesTheOrderWithTheDeliveryAddress(): void

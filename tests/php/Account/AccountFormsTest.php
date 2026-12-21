@@ -24,6 +24,11 @@ class AccountFormsTest extends AccountTestCase
         $this->assertStringContainsString('<title>Address Book</title>', $body);
         $this->assertStringContainsString('No addresses saved yet.', $body);
         $this->assertStringNotContainsString('<details class="silvershop-account-address-new"', $body, 'open');
+        $tokens = ['FirstName' => 'given-name', 'Address' => 'address-line1', 'City' => 'address-level2'];
+        $tokens += ['PostalCode' => 'postal-code', 'Country' => 'country', 'Phone' => 'tel'];
+        foreach ($tokens as $name => $token) {
+            $this->assertMatchesRegularExpression('/ name="' . $name . '"[^>]*autocomplete="' . $token . '"/', $body);
+        }
 
         $response = $this->post('account/CreateAddressForm', $this->addressData('Dam 1'));
         $this->assertSame(302, $response->getStatusCode());

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SilverShop\StorefrontComponents\Checkout;
 
+use SilverShop\StorefrontComponents\Form\Autofill;
 use SilverShop\StorefrontComponents\Form\FormErrors;
 use SilverStripe\Core\Extension;
 use SilverStripe\Forms\Form;
@@ -11,8 +12,8 @@ use SilverStripe\Model\ArrayData;
 use SilverStripe\Model\List\ArrayList;
 
 /**
- * The checkout form as the part shows it: each error at its own field, and a list of them at the top with a link to
- * each field.
+ * The checkout form as the part shows it: each field says what it is for the browser's autofill, each error stands at
+ * its own field, and a list of them at the top with a link to each field.
  *
  * @extends Extension<Form&static>
  */
@@ -25,6 +26,7 @@ class CheckoutFormExtension extends Extension
      */
     public function SilverShopCheckoutForm(): Form
     {
+        Autofill::singleton()->checkout($this->getOwner());
         FormErrors::showAtFields($this->getOwner());
 
         return $this->getOwner()->setTemplate(self::TEMPLATE);
