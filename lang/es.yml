@@ -123,7 +123,7 @@ es:
     AuthBackToSignIn: 'Volver al inicio de sesión'
     AuthBenefit1: 'direcciones y preferencias guardadas.'
     AuthBenefit1Title: 'Compra más rápida'
-    AuthBenefit2: 'estado, facturas y devoluciones sencillas.'
+    AuthBenefit2: 'el estado y los detalles de cada pedido.'
     AuthBenefit2Title: 'Seguimiento de pedidos'
     AuthBenefit3: 'avisos por correo de reposición y bajadas de precio.'
     AuthBenefit3Title: 'Lista de deseos y alertas'

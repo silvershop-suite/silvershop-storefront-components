@@ -47,15 +47,15 @@ class SignInPart implements TemplateGlobalProvider
     private static bool $js = true;
 
     /**
-     * The promises under the sign-in page. Only what is true for the shop, so the returns are off.
+     * The promises under the sign-in page: only what is true for the shop, so those a shop makes itself are off.
      *
      * @var array<string, bool>
      */
     private static array $promises = [
         'encrypted' => true,
-        'privacy' => true,
+        'privacy' => false,
         'returns' => false,
-        'help' => true,
+        'help' => false,
     ];
 
     public static function get_template_global_variables(): array

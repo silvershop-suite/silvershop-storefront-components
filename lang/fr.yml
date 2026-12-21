@@ -85,7 +85,7 @@ fr:
     AuthBackToSignIn: 'Retour à la connexion'
     AuthBenefit1: 'adresses et préférences enregistrées.'
     AuthBenefit1Title: 'Paiement plus rapide'
-    AuthBenefit2: 'statut, factures et retours simplifiés.'
+    AuthBenefit2: 'le statut et le détail de chaque commande.'
     AuthBenefit2Title: 'Suivi de commande'
     AuthBenefit3: 'e-mails de retour en stock et de baisse de prix.'
     AuthBenefit3Title: 'Liste de souhaits &amp; alertes'

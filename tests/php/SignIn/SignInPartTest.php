@@ -158,7 +158,9 @@ class SignInPartTest extends FunctionalTest
     {
         $body = $this->body('Security/login');
         $this->assertStringContainsString('Encrypted connection', $body);
-        $this->assertStringNotContainsString('30-day returns', $body, 'only when the shop says so');
+        foreach (['30-day returns', 'never sell your data', 'Help when you need it'] as $promise) {
+            $this->assertStringNotContainsString($promise, $body, 'only when the shop says so');
+        }
 
         SignInPart::config()->set('promises', ['returns' => true]);
         $this->assertStringContainsString('30-day returns', $this->body('Security/login'));

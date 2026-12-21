@@ -470,16 +470,24 @@ silvershop-suite/auth turns that off; without it, remove the extension `SilverSt
 
 ```yaml
 SilverShop\StorefrontComponents\SignIn\SignInPart:
-  # The promises under the page: only what is true for the shop
+  # The promises under the page: turn on what is true for the shop
   promises:
-    encrypted: true
-    privacy: true     # We never sell your data
+    encrypted: true   # Encrypted connection
+    privacy: false    # We never sell your data
     returns: false    # 30-day returns on every order
-    help: true
+    help: false       # Help when you need it
 ```
 
 Templates live in `parts/signin/templates/SilverShop/Storefront/SignIn/`. `SignInPageBody.ss`, `RegisterPageBody.ss` and
 `SecurityPageBody.ss` are the whole pages, for a site with a layout of its own.
+
+Two pieces are includes of their own, so a site can say it in its own words without copying the page. Put a file with the same
+path in `app/templates/` (with `/app` first in the list of themes); an empty file leaves the piece out:
+
+| File in `app/templates/` | What it is |
+|---|---|
+| `SilverShop/Storefront/SignIn/SignInTrust.ss` | The promises under the page |
+| `SilverShop/Storefront/SignIn/SignInBenefits.ss` | What an account is good for, beside the form to create one |
 
 ### Search and filters
 
