@@ -1,6 +1,7 @@
 <%-- Forgotten password, new password and confirm signing out: one narrow panel with Silverstripe's own text and form, and
      the way back to signing in. A message comes instead of the text: Silverstripe puts it in both.
      Scope: Silverstripe's sign-in page. --%>
+<% if $ClassName == 'mfa' %><% include SilverShop/Storefront/SignIn/SignInSteps %><% else %>
 <div class="silvershop-ui silvershop-signin silvershop-signin--single $SilverShopContainerClass" data-silvershop-signin>
     <% if $Title %>
     <header class="silvershop-signin__head">
@@ -16,3 +17,4 @@
         <% end_if %>
     </div>
 </div>
+<% end_if %>

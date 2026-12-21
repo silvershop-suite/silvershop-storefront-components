@@ -222,6 +222,246 @@
   background: color-mix(in srgb, var(--silvershop-accent) 85%, #000);
 }
 
+/* A second step (silverstripe/mfa): its script draws the steps, at least 600px wide and in colours of its own. Its elements
+   by attribute, as their classes aren't the part's */
+.silvershop-signin-panel--steps {
+  --color-text: var(--silvershop-ink);
+  --color-dark-text: var(--silvershop-ink);
+  --color-grey-text: var(--silvershop-ink);
+  --color-blue: var(--silvershop-accent);
+  --color-green: var(--silvershop-good);
+  --color-loading-indicator: var(--silvershop-accent);
+  --color-unavailable-icon: var(--silvershop-accent);
+  --color-message-error: var(--silvershop-bad-text);
+  --color-tile-border-hover: var(--silvershop-tint);
+  --tile-box-shadow: 0 0 0 1px var(--silvershop-line) inset;
+  --tile-box-shadow-active: 0 0 0 2px var(--silvershop-accent) inset;
+  max-width: calc(var(--silvershop-unit) * 46);
+  margin-block-start: var(--silvershop-space-4);
+}
+
+.silvershop-signin .silvershop-signin-panel--steps [class~="mfa-app"] {
+  min-width: 0;
+  max-width: none;
+  margin: 0;
+  color: inherit;
+  font-size: inherit;
+}
+
+.silvershop-signin .silvershop-signin-panel--steps [class~="mfa-app-title"] {
+  margin: 0 0 var(--silvershop-space-2);
+  color: var(--silvershop-muted);
+  font-size: calc(var(--silvershop-unit) * 0.9375);
+  font-weight: 600;
+  line-height: 1.3;
+  text-transform: none;
+}
+
+.silvershop-signin .silvershop-signin-panel--steps [class~="mfa-section-title"] {
+  margin: 0 0 var(--silvershop-space-4);
+  color: inherit;
+  font-size: calc(var(--silvershop-unit) * 1.75);
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.silvershop-signin .silvershop-signin-panel--steps [class~="mfa-feature-list-title"] {
+  margin: var(--silvershop-space-5) 0 var(--silvershop-space-4);
+  color: inherit;
+  font-size: calc(var(--silvershop-unit) * 1.125);
+}
+
+.silvershop-signin .silvershop-signin-panel--steps [class~="mfa-feature-list"] {
+  display: grid;
+  gap: var(--silvershop-space-4);
+  margin: 0;
+}
+
+.silvershop-signin .silvershop-signin-panel--steps [class~="mfa-feature-list-item"] {
+  grid-template-columns: 50px var(--silvershop-space-4) minmax(0, 1fr);
+}
+
+.silvershop-signin .silvershop-signin-panel--steps :is([class~="mfa-feature-list-item__title"], [class~="mfa-feature-list-item__description"]) {
+  margin: 0;
+  color: inherit;
+  font-size: inherit;
+  line-height: 1.5;
+}
+
+.silvershop-signin .silvershop-signin-panel--steps a:not([class~="btn"]) {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+/* Buttons, in this part's look; the second one beside the first with its own border */
+.silvershop-signin .silvershop-signin-panel--steps [class~="mfa-action-list"] {
+  flex-wrap: wrap;
+  gap: var(--silvershop-space-3);
+  margin-top: var(--silvershop-space-6);
+}
+
+.silvershop-signin .silvershop-signin-panel--steps [class~="btn"] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--silvershop-control);
+  margin: 0;
+  padding: var(--silvershop-space-2) var(--silvershop-space-5);
+  border: 1px solid var(--silvershop-line-strong);
+  border-radius: var(--silvershop-radius-button);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  line-height: 1.2;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.silvershop-signin .silvershop-signin-panel--steps [class~="btn"]:hover {
+  background: var(--silvershop-tint);
+}
+
+.silvershop-signin .silvershop-signin-panel--steps [class~="btn-primary"],
+.silvershop-signin .silvershop-signin-panel--steps [class~="btn-primary"]:hover {
+  border-color: var(--silvershop-accent);
+  background: var(--silvershop-accent);
+  color: var(--silvershop-accent-ink);
+}
+
+.silvershop-signin .silvershop-signin-panel--steps [class~="btn"]:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.silvershop-signin .silvershop-signin-panel--steps [class~="btn"]:focus-visible {
+  outline: 2px solid var(--silvershop-focus, currentColor);
+  outline-offset: 2px;
+}
+
+.silvershop-signin .silvershop-signin-panel--steps [class~="btn-link"] {
+  min-height: 0;
+  padding: var(--silvershop-space-1) 0;
+  border-color: transparent;
+  background: none;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.silvershop-signin .silvershop-signin-panel--steps [class~="mfa-register-confirmation__continue"] {
+  margin-top: var(--silvershop-space-5);
+}
+
+/* The code from the app: beside a picture when there is room */
+.silvershop-signin .silvershop-signin-panel--steps :is([class~="mfa-totp__validate-code"], [class~="mfa-totp__scan-code"]) {
+  flex-direction: column;
+  gap: var(--silvershop-space-5);
+  margin: 0;
+}
+
+.silvershop-signin .silvershop-signin-panel--steps :is([class~="mfa-totp__scan"] > p, [class~="mfa-totp__validate-left"] > p) {
+  margin: 0 0 var(--silvershop-space-5);
+}
+
+.silvershop-signin .silvershop-signin-panel--steps label {
+  display: block;
+  margin: 0 0 var(--silvershop-space-2);
+  font-weight: 600;
+}
+
+.silvershop-signin .silvershop-signin-panel--steps input[type="text"] {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: calc(var(--silvershop-unit) * 18);
+  min-height: calc(var(--silvershop-unit) * 3.25);
+  padding: var(--silvershop-space-2) var(--silvershop-space-4);
+  border: 1px solid var(--silvershop-line-strong);
+  border-radius: var(--silvershop-radius);
+  background: var(--silvershop-surface);
+  color: var(--silvershop-ink);
+  font: inherit;
+  font-size: calc(var(--silvershop-unit) * 1.25);
+}
+
+.silvershop-signin .silvershop-signin-panel--steps [class~="mfa-totp__code"] {
+  font-size: calc(var(--silvershop-unit) * 1.5);
+  letter-spacing: 0.4em;
+}
+
+/* a phone reads it on white, whatever the page's colour is */
+.silvershop-signin .silvershop-signin-panel--steps [class~="mfa-totp__scan-left"] {
+  flex: none;
+  align-self: flex-start;
+  height: auto;
+  padding: var(--silvershop-space-3);
+  border-radius: var(--silvershop-radius);
+  background: #fff;
+}
+
+.silvershop-signin .silvershop-signin-panel--steps [class~="mfa-totp__scan-middle"] {
+  flex: none;
+  justify-content: flex-start;
+  color: var(--silvershop-muted);
+}
+
+.silvershop-signin .silvershop-signin-panel--steps [class~="mfa-totp__scan-right"] {
+  flex: 1 1 0;
+  border-color: var(--silvershop-line);
+  border-radius: var(--silvershop-radius);
+}
+
+.silvershop-signin .silvershop-signin-panel--steps [class~="mfa-totp__manual-code"] {
+  font-size: calc(var(--silvershop-unit) * 1.125);
+  font-weight: 700;
+}
+
+.silvershop-signin .silvershop-signin-panel--steps :is([class~="mfa-totp__validate-right"], [class~="mfa-verify-select-method__image"], [class~="mfa-verify-backup-codes__image-holder"]) {
+  display: none;
+}
+
+.silvershop-signin .silvershop-signin-panel--steps :is([class~="mfa-verify-select-method__container"], [class~="mfa-verify-backup-codes__container"]) {
+  display: block;
+}
+
+.silvershop-signin .silvershop-signin-panel--steps :is([class~="mfa-verify-select-method__content"], [class~="mfa-verify-backup-codes__content"]) {
+  padding: 0;
+}
+
+.silvershop-signin .silvershop-signin-panel--steps [class~="mfa-register-backup-codes__code-grid"] {
+  max-width: calc(var(--silvershop-unit) * 26);
+  margin: var(--silvershop-space-4) 0;
+  padding: var(--silvershop-space-2);
+  border: 1px dashed var(--silvershop-line-strong);
+  border-radius: var(--silvershop-radius);
+  background: var(--silvershop-surface);
+  color: var(--silvershop-ink);
+}
+
+.silvershop-signin .silvershop-signin-panel--steps [class~="mfa-register-backup-codes__helper-links"] {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--silvershop-space-4);
+  margin: 0 0 var(--silvershop-space-5);
+}
+
+@container silvershop-signin (min-width: 44em) {
+  .silvershop-signin .silvershop-signin-panel--steps [class~="mfa-totp__scan-code"] {
+    flex-direction: row;
+    align-items: center;
+  }
+
+  .silvershop-signin .silvershop-signin-panel--steps [class~="mfa-totp__validate-code"] {
+    flex-direction: row;
+    align-items: center;
+  }
+
+  .silvershop-signin .silvershop-signin-panel--steps [class~="mfa-totp__validate-right"] {
+    display: block;
+    margin: 0;
+  }
+}
+
 /* Message */
 .silvershop-ui .silvershop-signin-message {
   display: flex;

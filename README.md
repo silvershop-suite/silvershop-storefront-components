@@ -461,6 +461,8 @@ this entry keeps its own sign-in pages.
 - A page of its own to create an account (`/register`), a forgotten password, a new password and confirming signing out.
 - A button that shows the password, and how strong a new one is. Without script the forms work the same.
 - What is wrong stands at its field, and the focus goes there.
+- With silverstripe/mfa its second step gets the page to itself, in the same look: setting it up, the code and the recovery
+  codes.
 
 silverstripe/login-forms, which comes with the CMS, shows these pages in its own look and then this part does nothing.
 silvershop-suite/auth turns that off; without it, remove the extension `SilverStripe\LoginForms\EnablerExtension` from

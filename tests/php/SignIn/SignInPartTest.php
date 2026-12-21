@@ -8,6 +8,8 @@ use SilverShop\StorefrontComponents\SignIn\SignInPart;
 use SilverStripe\Control\HTTPResponse;
 use SilverStripe\Core\Config\Config;
 use SilverStripe\Dev\FunctionalTest;
+use SilverStripe\Model\ArrayData;
+use SilverStripe\ORM\FieldType\DBField;
 use SilverStripe\Security\Member;
 use SilverStripe\Security\Security;
 use SilverStripe\Security\SecurityToken;
@@ -136,6 +138,20 @@ class SignInPartTest extends FunctionalTest
             $this->assertStringContainsString('name="Password[' . $name . ']"', $body);
         }
         $this->assertStringNotContainsString('Back to sign in', $body, 'signed in already');
+    }
+
+    /**
+     * A second step (silverstripe/mfa): a page of its own, without the text for signing in and "create an account".
+     */
+    public function testASecondStepHasThePageToItself(): void
+    {
+        $data = ['ClassName' => 'mfa', 'Form' => DBField::create_field('HTMLFragment', '<div class="mfa-app"></div>')];
+        foreach (['SignInPageBody', 'SecurityPageBody'] as $template) {
+            $html = (string) ArrayData::create($data)->renderWith('SilverShop/Storefront/SignIn/' . $template);
+            $this->assertStringContainsString('silvershop-signin-panel--steps"><div class="mfa-app"></div></div>', $html);
+            $this->assertSame(1, substr_count($html, 'silvershop-signin-panel '), $template);
+        }
+        $this->assertStringNotContainsString('silvershop-signin-panel--steps', $this->body('Security/login'));
     }
 
     public function testThePromisesAreASetting(): void

@@ -1,6 +1,7 @@
 <%-- Sign in, with create an account beside it when silvershop-suite/auth offers that. On a small screen the script makes two
      tabs of them (also opened by #register in the address); without script they stand below each other.
      Scope: Silverstripe's sign-in page. --%>
+<% if $ClassName == 'mfa' %><% include SilverShop/Storefront/SignIn/SignInSteps %><% else %>
 <div class="silvershop-ui silvershop-signin $SilverShopContainerClass" data-silvershop-signin>
     <header class="silvershop-signin__head">
         <p class="silvershop-signin__eyebrow"><%t SilverShop\Storefront.AuthEyebrow "Account" %></p>
@@ -40,3 +41,4 @@
 
     <% include SilverShop/Storefront/SignIn/SignInTrust %>
 </div>
+<% end_if %>
