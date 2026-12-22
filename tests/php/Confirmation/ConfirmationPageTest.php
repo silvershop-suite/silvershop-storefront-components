@@ -10,6 +10,7 @@ use SilverShop\Cart\ShoppingCart;
 use SilverShop\Checkout\OrderProcessor;
 use SilverShop\Model\Address;
 use SilverShop\Model\Order;
+use SilverShop\Model\OrderItem;
 use SilverShop\Page\CartPage;
 use SilverShop\Page\CheckoutPage;
 use SilverShop\Page\CheckoutPageController;
@@ -18,6 +19,7 @@ use SilverShop\Shipping\Model\ShippingMethod;
 use SilverShop\OrderConfirmation\Email\PaymentText;
 use SilverShop\StorefrontComponents\Checkout\CheckoutPart;
 use SilverShop\StorefrontComponents\Confirmation\ConfirmationPart;
+use SilverShop\StorefrontComponents\Tests\Checkout\Stub\NothingToDeliverStub;
 use SilverShop\StorefrontComponents\Tests\Checkout\Stub\OrderModulesStub;
 use SilverShop\StorefrontComponents\Order\OrderDetails;
 use SilverShop\StorefrontComponents\Tests\Confirmation\Stub\OrderFulfilmentStub;
@@ -49,6 +51,7 @@ class ConfirmationPageTest extends FunctionalTest
 
     protected static $required_extensions = [
         Order::class => [OrderModulesStub::class, OrderFulfilmentStub::class, OrderParcelPointStub::class],
+        OrderItem::class => [NothingToDeliverStub::class],
         ShippingMethod::class => [ShippingMethodScheduleStub::class],
     ];
 
@@ -60,6 +63,7 @@ class ConfirmationPageTest extends FunctionalTest
         // The day the orders are placed: from the next day the page is the order's own (see AccountGuestTest).
         DBDatetime::set_mock_now(self::PLACED);
         $this->autoFollowRedirection = false;
+        NothingToDeliverStub::$titles = [];
         SecurityToken::disable();
         ShoppingCart::singleton()->clear();
         Config::modify()->set(Payment::class, 'allowed_gateways', ['Manual']);
@@ -125,6 +129,20 @@ class ConfirmationPageTest extends FunctionalTest
         $this->assertStringContainsString('<dt>Delivery address</dt><dd>Damrak 1<br>', $body);
         $this->assertStringContainsString('<dt>Billing address</dt><dd>Same as the delivery address</dd>', $body);
         $this->assertStringNotContainsString('>Unpaid<', $body, 'no bare status label');
+    }
+
+    /**
+     * A course, a download: nothing is prepared or sent, and the one address is the billing address.
+     */
+    public function testNothingToDeliver(): void
+    {
+        NothingToDeliverStub::$titles = ['Mug'];
+        $body = $this->page($this->order('Authorized')->ConfirmationLink());
+
+        $this->assertStringContainsString('<dt>Billing address</dt><dd>Damrak 1<br>', $body);
+        $this->assertStringNotContainsString('Delivery', $body);
+        $this->assertStringNotContainsString('delivery address', $body);
+        $this->assertStringNotContainsString('We prepare your order', $body);
     }
 
     public function testThePageIsNeverCached(): void

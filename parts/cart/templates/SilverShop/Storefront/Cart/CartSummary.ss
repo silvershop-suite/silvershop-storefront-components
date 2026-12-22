@@ -3,13 +3,13 @@
     <h2 class="silvershop-cart-summary__title" id="silvershop-cart-summary-title"><%t SilverShop\Storefront.OrderSummary "Order summary" %></h2>
     <dl class="silvershop-ui-totals">
         <div class="silvershop-ui-totals__row"><dt><%t SilverShop\Model\Order.SubTotal "Sub-total" %></dt><dd>$Cart.SubTotal.Nice</dd></div>
-        <% with $Cart %><% loop $Modifiers %><% if $ShowInTable %>
+        <% with $Cart %><% loop $Modifiers %><% if $ShowInTable %><% if not $IsShippingLeftOut %>
             <div class="silvershop-ui-totals__row $Classes">
                 <dt><% if $Link %><a href="$Link">$TableTitle</a><% else %>$TableTitle<% end_if %><% if $CanRemove %> <a class="silvershop-ui-link" href="$removeLink"><%t SilverShop\Generic.Remove "Remove" %><span class="silvershop-ui-hidden-text"> $TableTitle</span></a><% end_if %></dt>
                 <dd><% if $IsShippingPending %><%t SilverShop\Storefront.CartShippingLater "Calculated later" %><% else %>$TableValue.Nice<% end_if %></dd>
                 <% if $Form %><div class="silvershop-ui-totals__form">$Form</div><% end_if %>
             </div>
-        <% end_if %><% end_loop %><% end_with %>
+        <% end_if %><% end_if %><% end_loop %><% end_with %>
         <div class="silvershop-ui-totals__row silvershop-ui-totals__row--total">
             <dt><%t SilverShop\Model\Order.Total "Total" %></dt>
             <dd>$Cart.GrandTotal.Nice

@@ -12,6 +12,7 @@ use SilverShop\Checkout\Step\Summary;
 use SilverShop\Extension\SteppedCheckoutExtension;
 use SilverShop\Model\Address as AddressModel;
 use SilverShop\Model\Order;
+use SilverShop\Model\OrderItem;
 use SilverShop\Page\CartPage;
 use SilverShop\Page\CheckoutPage;
 use SilverShop\Page\CheckoutPageController;
@@ -20,6 +21,7 @@ use SilverShop\Shipping\Checkout\Step\CheckoutStepShippingMethod;
 use SilverShop\Shipping\ShippingFrameworkModifier;
 use SilverShop\StorefrontComponents\Checkout\CheckoutPart;
 use SilverShop\StorefrontComponents\Tests\Checkout\Stub\CountryShippingMethodStub;
+use SilverShop\StorefrontComponents\Tests\Checkout\Stub\NothingToDeliverStub;
 use SilverShop\StorefrontComponents\Tests\Confirmation\Stub\OrderFulfilmentStub;
 use SilverStripe\Core\Config\Config;
 use SilverStripe\Dev\FunctionalTest;
@@ -41,6 +43,7 @@ class CheckoutSteppedShippingTest extends FunctionalTest
 
     protected static $required_extensions = [
         Order::class => [OrderFulfilmentStub::class],
+        OrderItem::class => [NothingToDeliverStub::class],
     ];
 
     private const STEPS = [
@@ -60,6 +63,7 @@ class CheckoutSteppedShippingTest extends FunctionalTest
     {
         parent::setUp();
         $this->autoFollowRedirection = false;
+        NothingToDeliverStub::$titles = [];
         SecurityToken::disable();
         ShoppingCart::singleton()->clear();
         Config::modify()->set(CheckoutPart::class, 'enabled', true);
@@ -131,6 +135,33 @@ class CheckoutSteppedShippingTest extends FunctionalTest
             'action_setShippingMethod' => 1,
         ]);
         $this->assertSame(200, $this->get('checkout/summary')->getStatusCode());
+    }
+
+    /**
+     * The delivery step is skipped, also in the progress and by a direct link.
+     */
+    public function testNothingToDeliver(): void
+    {
+        $this->post('checkout/silvershopshipping', ['ShippingMethodID' => (string) $this->courier->ID]);
+        $this->assertSame($this->courier->ID, (int) $this->cart()->ShippingMethodID);
+        NothingToDeliverStub::$titles = ['Mug'];
+
+        $response = $this->get('checkout/shippingmethod');
+        $this->assertSame(302, $response->getStatusCode());
+        $this->assertStringEndsWith('checkout/paymentmethod', rtrim((string) $response->getHeader('Location'), '/'));
+        $this->assertSame(0, (int) $this->cart()->ShippingMethodID);
+
+        $body = $this->page('checkout/shippingaddress');
+        $this->assertStringContainsString('The address for the invoice.', $body);
+        $this->assertStringNotContainsString('SeperateBilling', $body);
+        $this->assertStringNotContainsString('checkout/shippingmethod', $body);
+        $this->assertStringNotContainsString('>Delivery<', $body);
+
+        $body = $this->page('checkout/summary');
+        $this->assertStringContainsString('Billing address', $body);
+        $this->assertStringContainsString('checkout/shippingaddress', $body);
+        $this->assertStringNotContainsString('Delivery', $body);
+        $this->assertDoesNotMatchRegularExpression('/<dt>Shipping/', $body);
     }
 
     public function testOnlyAMethodOfferedForTheOrderIsSaved(): void

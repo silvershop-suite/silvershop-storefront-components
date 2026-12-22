@@ -4,8 +4,12 @@ declare(strict_types=1);
 
 namespace SilverShop\StorefrontComponents\Checkout;
 
+use SilverShop\Checkout\Component\CheckoutComponentNamespaced;
+use SilverShop\Forms\CheckoutComponentValidator;
 use SilverShop\Forms\CheckoutForm;
 use SilverShop\Model\Order;
+use SilverShop\StorefrontComponents\Order\OrderDelivery;
+use SilverStripe\Core\ClassInfo;
 use SilverStripe\Core\Injector\Injectable;
 use SilverStripe\Forms\CheckboxField;
 use SilverStripe\Forms\CompositeField;
@@ -55,6 +59,11 @@ class CheckoutSections
     ];
 
     /**
+     * The sections that go with nothing to deliver: the one address asked is then the billing address.
+     */
+    private const DELIVERY_SECTIONS = ['shipping', 'billing'];
+
+    /**
      * Components whose fields come first in their section.
      */
     private const METHOD_FIRST = ['ShippingCheckoutComponent', 'ShippingMethodComponent'];
@@ -64,8 +73,15 @@ class CheckoutSections
      */
     private const AFTER_METHOD = ['MyParcelDeliveryOptions'];
 
+    /**
+     * True for a form whose order has nothing to deliver ({@see OrderDelivery}).
+     */
+    private bool $isWithoutDelivery = false;
+
     public function apply(Form $form): void
     {
+        $this->isWithoutDelivery = $form instanceof CheckoutForm
+            && !OrderDelivery::singleton()->isNeeded($form->getConfig()->getOrder());
         $this->companyOnce($form);
         $fields = $form->Fields();
         $buckets = array_fill_keys(self::ORDER, []);
@@ -134,6 +150,41 @@ class CheckoutSections
         }
     }
 
+    /**
+     * Takes what is about the delivery out of a form whose order has nothing to deliver: the method, a date, the
+     * carrier's options and the second address. Out of core's config as well, so it isn't checked or saved either.
+     * Before anything else looks at the form.
+     */
+    public function leaveOutDelivery(Form $form): void
+    {
+        if (!$form instanceof CheckoutForm) {
+            return;
+        }
+        $config = $form->getConfig();
+        if (OrderDelivery::singleton()->isNeeded($config->getOrder())) {
+            return;
+        }
+        $isAboutDelivery = static fn (?string $component): bool => in_array(
+            self::COMPONENT_SECTION[$component ?? ''] ?? '',
+            self::DELIVERY_SECTIONS,
+            true
+        );
+        $components = $config->getComponents();
+        foreach ($components->toArray() as $component) {
+            $proxied = $component instanceof CheckoutComponentNamespaced ? $component->Proxy() : $component;
+            if ($isAboutDelivery(ClassInfo::shortName($proxied))) {
+                $components->remove($component);
+            }
+        }
+        $fields = $form->Fields();
+        foreach ($fields->toArray() as $field) {
+            if ($isAboutDelivery($this->component($field))) {
+                $fields->remove($field);
+            }
+        }
+        $form->setValidator(CheckoutComponentValidator::create($config));
+    }
+
     private function title(string $section): string
     {
         return match ($section) {
@@ -141,7 +192,9 @@ class CheckoutSections
             'account' => AccountChoice::singleton()->isChoice()
                 ? _t('SilverShop\\Storefront.CheckoutSectionAccountOptional', 'Account (optional)')
                 : _t('SilverShop\\Storefront.CheckoutSectionAccount', 'Create an account'),
-            'delivery' => _t('SilverShop\\Storefront.CheckoutSectionDelivery', 'Delivery address'),
+            'delivery' => $this->isWithoutDelivery
+                ? _t('SilverShop\\Storefront.CheckoutSectionBilling', 'Billing address')
+                : _t('SilverShop\\Storefront.CheckoutSectionDelivery', 'Delivery address'),
             'shipping' => _t('SilverShop\\Storefront.CheckoutGroupDelivery', 'Delivery'),
             'billing' => _t('SilverShop\\Storefront.CheckoutSectionBilling', 'Billing address'),
             'payment' => _t('SilverShop\\Storefront.CheckoutSectionPayment', 'Payment'),

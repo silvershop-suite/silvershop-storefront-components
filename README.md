@@ -129,6 +129,33 @@ SilverStripe\Omnipay\Model\Payment:
 | `option_chips` | `DeliveryScheduleSlot` | Option lists with many short choices shown as chips |
 | `repeat_window` | `1800` | Seconds in which the same order form sent again shows the placed order |
 
+#### Nothing to deliver
+
+With only downloads, gift vouchers or courses in the cart the checkout asks one address, as the billing address, and no
+delivery method, date or step. The totals have no shipping line, and the page after ordering, the account and the
+confirmation email say nothing about delivery or pick-up. One product that does have to be delivered is enough to ask
+everything.
+
+Products of silvershop-suite/downloads that are digital and the gift voucher of silvershop/discounts are known. Add your
+own product classes:
+
+```yaml
+SilverShop\StorefrontComponents\Order\OrderDelivery:
+  without_delivery:
+    - App\Model\MembershipProduct
+```
+
+Or decide per line, with an extension on `SilverShop\Model\OrderItem`:
+
+```php
+public function updateNeedsDelivery(bool &$needed): void
+{
+    if ($this->getOwner()->Product()?->IsService) {
+        $needed = false;
+    }
+}
+```
+
 Templates live in `parts/checkout/templates/SilverShop/Storefront/Checkout/`. `CheckoutSummaryExtra.ss` is empty and
 meant for your own lines under the order summary.
 
@@ -775,7 +802,7 @@ Each part below appears only when its module is installed. Without the module th
 | silvershop-suite/related-products | Related products and upsells |
 | silvershop-suite/product-bundles | What's in a bundle, its choices and the price with them; from 1.2 also what was chosen on cart, checkout and order lines |
 | silvershop-suite/decimal-quantity | Sold by the metre or kilo: price per unit and an amount with decimals, in the notation of the shop's prices (`ShopCurrency.decimal_delimiter`) from the product page to the order. "1,5" and "1.5" are both understood |
-| silvershop-suite/courses | The dates of a course as choices |
+| silvershop-suite/courses | The dates of a course as choices, a full one with the form for its waitlist (silvershop-suite/stock-alerts); nothing to deliver |
 | silvershop-suite/stock-alerts | "Notify me when it's back" for what is sold out |
 | silvershop-suite/food-information | Allergens, ingredients and nutrition on the product page |
 | silvershop-suite/shippability | Pickup-only notices on the product page, cards and in the cart |

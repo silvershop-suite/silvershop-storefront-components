@@ -12,6 +12,7 @@ use SilverShop\ORM\FieldType\ShopCurrency;
 use SilverShop\Page\CartPage;
 use SilverShop\Page\CheckoutPageController;
 use SilverShop\Shipping\Model\ShippingMethod;
+use SilverShop\StorefrontComponents\Order\OrderDelivery;
 use SilverShop\StorefrontComponents\Order\OrderDetails;
 use SilverStripe\Control\HTTPRequest;
 use SilverStripe\Control\HTTPResponse;
@@ -79,6 +80,10 @@ class CheckoutPageControllerExtension extends Extension
         if (!CheckoutPart::isEnabled()) {
             return;
         }
+        $order = ShoppingCart::curr();
+        if ($order instanceof Order) {
+            OrderDelivery::singleton()->clear($order);
+        }
         if (CheckoutPart::config()->get('css')) {
             Requirements::css(self::MODULE . 'parts/base/client/base.css');
             Requirements::css(self::MODULE . 'parts/checkout/client/checkout.css');
@@ -111,6 +116,10 @@ class CheckoutPageControllerExtension extends Extension
             return $unfinished === null
                 ? $this->paymentPage()
                 : $this->getOwner()->redirect($this->getOwner()->Link($unfinished));
+        }
+        $instead = CheckoutSteps::singleton()->insteadOf(strtolower($action));
+        if ($instead !== null) {
+            return $this->getOwner()->redirect($this->getOwner()->Link($instead));
         }
         $steps = CheckoutSteps::singleton()->steps();
         $wanted = array_search(strtolower($action), $steps, true);
@@ -232,7 +241,8 @@ class CheckoutPageControllerExtension extends Extension
 
         // Picked up in the store (silvershop-suite/click-and-collect): the address is not where it goes, so it is shown
         // as the billing address, as on the page after ordering.
-        $isPickup = $details->isPickup($order);
+        // The same with nothing to deliver.
+        $isPickup = $details->isPickup($order) || !$details->hasDelivery($order);
         $shipping = $order->ShippingAddress();
         $isSame = $details->hasSameAddress($order);
         if ($shipping->exists() && !$isPickup) {
@@ -323,7 +333,8 @@ class CheckoutPageControllerExtension extends Extension
         if (!CheckoutPart::isEnabled()) {
             return;
         }
-        // First: it may save the delivery choice on the order, which the order as seen below then includes.
+        CheckoutSections::singleton()->leaveOutDelivery($form);
+        // Then: it may save the delivery choice on the order, which the order as seen below then includes.
         $estimates = OnePageShipping::singleton()->prepare($form, $this->getOwner()->getRequest());
         CheckoutSections::singleton()->apply($form);
         $this->finalButton($form);
@@ -523,6 +534,11 @@ class CheckoutPageControllerExtension extends Extension
         $shipping = array_search('shippingmethod', $names, true);
         $step = (string) $result->getField('Step');
         $current = $step === '' ? false : array_search($step, $names, true);
+        if (!OrderDelivery::singleton()->isNeeded($order)) {
+            $session->clear(self::SHIPPING_SESSION);
+
+            return;
+        }
         if ($shipping !== false && ($current === false || $current > $shipping)) {
             $result->setField('Step', 'shippingmethod');
         }

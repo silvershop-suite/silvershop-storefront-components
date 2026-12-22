@@ -218,6 +218,7 @@ it:
     CheckoutErrorsTitle: 'Controlla quanto segue:'
     CheckoutGroupAddress: 'Indirizzo'
     CheckoutGroupAddressIntro: 'Dove dobbiamo consegnare il tuo ordine?'
+    CheckoutGroupBillingIntro: 'L''indirizzo per la fattura.'
     CheckoutGroupContact: 'Dati di contatto'
     CheckoutGroupContactIntro: 'Il tuo nome e indirizzo e-mail, per la conferma dell''ordine.'
     CheckoutGroupDelivery: 'Consegna'

@@ -120,9 +120,9 @@ class SampleEmail extends OrderEmail
         return $this->sample->payment();
     }
 
-    protected function isDigital(): bool
+    protected function hasDelivery(): bool
     {
-        return $this->sample->is('download');
+        return !$this->sample->is('download');
     }
 
     protected function withdrawal(): ?ModelData

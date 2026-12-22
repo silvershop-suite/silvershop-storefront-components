@@ -257,7 +257,7 @@ class OrderEmail extends OrderView
             ),
         ]);
         foreach ($this->order->Modifiers() as $modifier) {
-            if ($modifier->ShowInTable()) {
+            if ($modifier->ShowInTable() && !$modifier->IsShippingLeftOut()) {
                 $value = $modifier->TableValue();
                 $totals->push($this->amount(
                     OrderRow::text($modifier->obj('TableTitle')),
@@ -420,7 +420,7 @@ class OrderEmail extends OrderView
         $order = $this->order;
         $method = $details->shippingMethod($order);
         $moment = str_replace(' · ', ', ', $details->moment($order));
-        if ($this->isDigital()) {
+        if (!$this->hasDelivery()) {
             return OrderRow::make('delivery', '', 10, []);
         }
         if (!$this->isPickup()) {
@@ -443,33 +443,6 @@ class OrderEmail extends OrderView
         }
 
         return $row;
-    }
-
-    protected function deliveryAddress(): array
-    {
-        return $this->isDigital() ? [] : parent::deliveryAddress();
-    }
-
-    protected function stepTexts(): array
-    {
-        // Nothing to prepare or send: the files are in the email, or come when they are paid.
-        return $this->isDigital() ? [] : parent::stepTexts();
-    }
-
-    /**
-     * Only files to download (silvershop-suite/downloads).
-     */
-    protected function isDigital(): bool
-    {
-        $items = $this->order->Items();
-        foreach ($items as $item) {
-            $product = $item->hasMethod('Product') ? $item->Product() : null;
-            if (!$product || !$product->hasMethod('isDigital') || !$product->isDigital()) {
-                return false;
-            }
-        }
-
-        return $items->exists();
     }
 
     protected function purchaseComplete(): string

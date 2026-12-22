@@ -2,9 +2,9 @@
      placed order). --%>
 <dl class="silvershop-ui-totals silvershop-checkout-totals">
     <div class="silvershop-ui-totals__row"><dt><%t SilverShop\Model\Order.SubTotal "Sub-total" %></dt><dd>$Cart.SubTotal.Nice</dd></div>
-    <% with $Cart %><% loop $Modifiers %><% if $ShowInTable %>
+    <% with $Cart %><% loop $Modifiers %><% if $ShowInTable %><% if not $IsShippingLeftOut %>
         <div class="silvershop-ui-totals__row $Classes"><dt>$TableTitle</dt><dd><% if $IsShippingPending %><%t SilverShop\Storefront.CartShippingLater "Calculated later" %><% else %>$TableValue.Nice<% end_if %></dd></div>
-    <% end_if %><% end_loop %><% end_with %>
+    <% end_if %><% end_if %><% end_loop %><% end_with %>
     <div class="silvershop-ui-totals__row silvershop-ui-totals__row--total">
         <dt><%t SilverShop\Model\Order.Total "Total" %></dt>
         <dd>$Cart.Total.Nice

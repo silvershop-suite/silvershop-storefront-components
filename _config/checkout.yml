@@ -6,6 +6,9 @@ After:
 SilverShop\Page\CheckoutPageController:
   extensions:
     - SilverShop\StorefrontComponents\Checkout\CheckoutPageControllerExtension
+SilverShop\Model\Order:
+  extensions:
+    - SilverShop\StorefrontComponents\Order\OrderDeliveryExtension
 SilverStripe\Forms\Form:
   extensions:
     - SilverShop\StorefrontComponents\Checkout\CheckoutFormExtension

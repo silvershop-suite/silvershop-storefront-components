@@ -175,7 +175,7 @@ abstract class OrderView extends ModelData
      */
     protected function deliveryAddress(): array
     {
-        return OrderDetails::singleton()->deliveryAddress($this->order);
+        return $this->hasDelivery() ? OrderDetails::singleton()->deliveryAddress($this->order) : [];
     }
 
     protected function payment(): OrderPayment
@@ -209,6 +209,14 @@ abstract class OrderView extends ModelData
         };
     }
 
+    /**
+     * False for an order with nothing to deliver, such as only downloads or courses.
+     */
+    protected function hasDelivery(): bool
+    {
+        return OrderDetails::singleton()->hasDelivery($this->order);
+    }
+
     protected function isPickup(): bool
     {
         return OrderDetails::singleton()->isPickup($this->order);
@@ -232,7 +240,7 @@ abstract class OrderView extends ModelData
         $status = (string) $order->Status;
         // silvershop-suite/click-and-collect and silvershop-suite/delivery-scheduling keep when the shop did this.
         $is = static fn (string $method): bool => $order->hasMethod($method) && (bool) $order->$method();
-        if ($status === 'Complete' || $is('IsCollected')) {
+        if ($status === 'Complete' || $is('IsCollected') || !$this->hasDelivery()) {
             return [];
         }
         if ($this->isPickup()) {

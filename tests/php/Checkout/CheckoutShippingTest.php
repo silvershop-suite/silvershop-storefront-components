@@ -8,6 +8,8 @@ use PHPUnit\Framework\Attributes\RequiresPhpExtension;
 use SilverShop\Cart\ShoppingCart;
 use SilverShop\Model\Address;
 use SilverShop\Model\Order;
+use SilverShop\Model\OrderItem;
+use SilverShop\Page\AccountPage;
 use SilverShop\Page\CartPage;
 use SilverShop\Page\CheckoutPage;
 use SilverShop\Page\Product;
@@ -15,10 +17,12 @@ use SilverShop\Shipping\ShippingFrameworkModifier;
 use SilverShop\StorefrontComponents\Checkout\CheckoutPart;
 use SilverShop\StorefrontComponents\Checkout\ShippingMethodComponent;
 use SilverShop\StorefrontComponents\Tests\Checkout\Stub\CountryShippingMethodStub;
+use SilverShop\StorefrontComponents\Tests\Checkout\Stub\NothingToDeliverStub;
 use SilverStripe\Control\HTTPResponse;
 use SilverStripe\Core\Config\Config;
 use SilverStripe\Dev\FunctionalTest;
 use SilverStripe\Omnipay\Model\Payment;
+use SilverStripe\Security\Member;
 use SilverStripe\Security\SecurityToken;
 use SilverStripe\View\SSViewer;
 
@@ -34,6 +38,10 @@ class CheckoutShippingTest extends FunctionalTest
 
     protected static $extra_dataobjects = [CountryShippingMethodStub::class];
 
+    protected static $required_extensions = [
+        OrderItem::class => [NothingToDeliverStub::class],
+    ];
+
     private const CONTACT = ['FirstName' => 'Ada', 'Surname' => 'Lovelace', 'Email' => 'ada@example.com'];
 
     private const FIELD = 'SilverShop-StorefrontComponents-Checkout-ShippingMethodComponent_ShippingMethodID';
@@ -48,6 +56,7 @@ class CheckoutShippingTest extends FunctionalTest
     {
         parent::setUp();
         $this->autoFollowRedirection = false;
+        NothingToDeliverStub::$titles = [];
         SecurityToken::disable();
         ShoppingCart::singleton()->clear();
         Config::modify()->set(CheckoutPart::class, 'enabled', true);
@@ -81,6 +90,100 @@ class CheckoutShippingTest extends FunctionalTest
     {
         SecurityToken::enable();
         parent::tearDown();
+    }
+
+    /**
+     * A course, a download: one address, for the invoice, and nothing about the delivery.
+     */
+    public function testNothingToDeliver(): void
+    {
+        NothingToDeliverStub::$titles = ['Mug'];
+        // Chosen while there was something to deliver.
+        $this->giveAddress('BE');
+        $other = Address::create(['Country' => 'NL', 'Address' => 'Rokin 1', 'City' => 'Amsterdam', 'State' => 'NH']);
+        $other->write();
+        // The cart of the session, as a next request reads it.
+        $order = ShoppingCart::curr();
+        $order->update([
+            'ShippingMethodID' => $this->post->ID,
+            'ShippingTotal' => 4.95,
+            'BillingAddressID' => $other->ID,
+        ]);
+        $order->write();
+
+        $body = $this->page();
+        $this->assertStringNotContainsString('ShippingMethodID', $body);
+        $this->assertStringNotContainsString('silvershop-checkout-section--shipping', $body);
+        $this->assertStringNotContainsString('silvershop-checkout-section--billing', $body);
+        $this->assertStringNotContainsString('BillingSameAsShipping', $body);
+        $this->assertStringNotContainsString('Delivery address', $body);
+        $this->assertMatchesRegularExpression('/section--delivery .*?<legend>Billing address</s', $body);
+        $this->assertStringNotContainsString('Calculated later', $body);
+        $this->assertDoesNotMatchRegularExpression('/<dt>Shipping/', $body);
+        $order = $this->cart();
+        $this->assertSame(0, (int) $order->ShippingMethodID);
+        $this->assertEqualsWithDelta(10, (float) $order->getField('Total'), 0.001);
+        $this->assertSame((int) $order->ShippingAddressID, (int) $order->BillingAddressID);
+
+        // Another address than the one saved before: it is the billing address as well.
+        $response = $this->send(self::CONTACT + $this->address('NL'));
+        $this->assertSame(302, $response->getStatusCode());
+        $order = Order::get()->byID($order->ID);
+        $this->assertNotSame('Cart', $order->Status);
+        $this->assertSame('NL', $order->ShippingAddress()->Country);
+        $this->assertSame((int) $order->ShippingAddressID, (int) $order->BillingAddressID);
+        $this->assertEqualsWithDelta(10, (float) $order->getField('Total'), 0.001);
+    }
+
+    /**
+     * A signed-in customer chooses an address from the address book: core then passes no address to its hook.
+     */
+    public function testAnAddressFromTheAddressBook(): void
+    {
+        $account = AccountPage::create(['Title' => 'Account', 'URLSegment' => 'account']);
+        $account->write();
+        $account->publishSingle();
+        $member = Member::create(['Email' => 'ada@example.com', 'FirstName' => 'Ada', 'Surname' => 'Lovelace']);
+        $member->write();
+        $saved = Address::create(['Country' => 'NL', 'Address' => 'Rokin 1', 'City' => 'Amsterdam', 'State' => 'NH']);
+        $saved->write();
+        $member->AddressBook()->add($saved);
+        $this->logInAs($member);
+        $values = self::CONTACT + ['ShippingAddressID' => (string) $saved->ID];
+
+        // With something to deliver nothing changes: the billing address is chosen as well.
+        $this->send($values + [
+            'BillingAddressID' => (string) $saved->ID,
+            'ShippingMethodID' => (string) $this->pickup->ID,
+        ]);
+        $this->assertSame($saved->ID, (int) Order::get()->last()->ShippingAddressID);
+
+        ShoppingCart::singleton()->clear();
+        NothingToDeliverStub::$titles = ['Mug'];
+        $this->get('cart/add/SilverShop-Page-Product/' . Product::get()->first()->ID);
+        $this->assertStringNotContainsString('_BillingAddressID"', $this->page());
+        $this->assertSame(302, $this->send($values)->getStatusCode());
+        $order = Order::get()->sort('ID')->last();
+        $this->assertNotSame('Cart', $order->Status);
+        $this->assertSame($saved->ID, (int) $order->ShippingAddressID);
+        $this->assertSame($saved->ID, (int) $order->BillingAddressID);
+    }
+
+    /**
+     * One thing to deliver is enough.
+     */
+    public function testSomethingToDeliverAsWell(): void
+    {
+        NothingToDeliverStub::$titles = ['Mug'];
+        $product = Product::create(['Title' => 'Bowl', 'URLSegment' => 'bowl', 'BasePrice' => 5]);
+        $product->write();
+        $product->publishSingle();
+        $this->get('cart/add/SilverShop-Page-Product/' . $product->ID);
+
+        $body = $this->page();
+        $this->assertStringContainsString('name="' . self::FIELD . '"', $body);
+        $this->assertStringContainsString('Delivery address', $body);
+        $this->assertStringContainsString('Calculated later', $body);
     }
 
     public function testTheOnePageFormHasTheMethodsAsCardsBeforeBilling(): void

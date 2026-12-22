@@ -77,7 +77,15 @@ class OrderDetails
     }
 
     /**
-     * Where the order goes. Empty for one that is picked up.
+     * There is something to deliver or pick up ({@see OrderDelivery}).
+     */
+    public function hasDelivery(Order $order): bool
+    {
+        return OrderDelivery::singleton()->isNeeded($order);
+    }
+
+    /**
+     * Where the order goes. Empty for one that is picked up, or with nothing to deliver.
      *
      * @return array<int, string>
      */
@@ -85,7 +93,9 @@ class OrderDetails
     {
         $address = $order->ShippingAddress();
 
-        return $address->exists() && !$this->isPickup($order) ? $this->address($address) : [];
+        return $address->exists() && !$this->isPickup($order) && $this->hasDelivery($order)
+            ? $this->address($address)
+            : [];
     }
 
     /**
@@ -133,14 +143,15 @@ class OrderDetails
 
     /**
      * Whether the chosen shipping method lets the customer choose a moment: delivery-scheduling's per-method
-     * `ScheduleChoice` "none" (a carrier that plans its own delivery) leaves a moment saved for another method out.
+     * `ScheduleChoice` "none" (a carrier that plans its own delivery) leaves a moment saved for another method out. So
+     * does an order with nothing to deliver.
      */
     private function asksMoment(Order $order): bool
     {
         $method = $this->shippingMethod($order);
 
-        return !$method instanceof DataObject || !$method->hasField('ScheduleChoice')
-            || (string) $method->getField('ScheduleChoice') !== 'none';
+        return $this->hasDelivery($order) && (!$method instanceof DataObject || !$method->hasField('ScheduleChoice')
+            || (string) $method->getField('ScheduleChoice') !== 'none');
     }
 
     /**

@@ -166,6 +166,7 @@ nl:
     CheckoutErrorsTitle: 'Controleer het volgende:'
     CheckoutGroupAddress: 'Adres'
     CheckoutGroupAddressIntro: 'Waar mogen we de bestelling bezorgen?'
+    CheckoutGroupBillingIntro: 'Het adres voor de factuur.'
     CheckoutGroupContact: 'Contactgegevens'
     CheckoutGroupContactIntro: 'Naam en e-mailadres, voor de bevestiging van de bestelling.'
     CheckoutGroupDelivery: 'Levering'

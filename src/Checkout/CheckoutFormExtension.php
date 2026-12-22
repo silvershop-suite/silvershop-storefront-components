@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace SilverShop\StorefrontComponents\Checkout;
 
+use SilverShop\Forms\CheckoutForm;
 use SilverShop\StorefrontComponents\Form\Autofill;
 use SilverShop\StorefrontComponents\Form\FormErrors;
+use SilverShop\StorefrontComponents\Order\OrderDelivery;
 use SilverStripe\Core\Extension;
 use SilverStripe\Forms\Form;
 use SilverStripe\Model\ArrayData;
@@ -26,10 +28,23 @@ class CheckoutFormExtension extends Extension
      */
     public function SilverShopCheckoutForm(): Form
     {
+        $this->oneAddress();
         Autofill::singleton()->checkout($this->getOwner());
         FormErrors::showAtFields($this->getOwner());
 
         return $this->getOwner()->setTemplate(self::TEMPLATE);
+    }
+
+    /**
+     * With nothing to deliver the address step asks the billing address, so not whether that is another one. Here,
+     * because core adds that box after its hooks for the form.
+     */
+    private function oneAddress(): void
+    {
+        $form = $this->getOwner();
+        if ($form instanceof CheckoutForm && !OrderDelivery::singleton()->isNeeded($form->getConfig()->getOrder())) {
+            $form->Fields()->removeByName('SeperateBilling');
+        }
     }
 
     public function SilverShopCheckoutErrors(): ?ArrayList

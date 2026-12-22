@@ -22,6 +22,36 @@ class ProductCourseTest extends ProductTestCase
         Variation::class => [StockStub::class, CourseDateStub::class],
     ];
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+        CourseDateStub::$seats = [];
+    }
+
+    /**
+     * Seats of its own, without a stock record: a full date stays on the page as sold out, so the customer can ask for
+     * an email when there is a seat again.
+     */
+    public function testSeatsWithoutStock(): void
+    {
+        CourseDateStub::$seats = ['1' => 8, '2' => 0, '3' => 2];
+        Config::modify()->set(CardPart::class, 'low_stock_threshold', 3);
+        $ids = $this->course(['1' => 65, '2' => 65, '3' => 45]);
+
+        $body = $this->body();
+        $this->assertSame(
+            ['Day 1 · Delft 65.00', 'Day 2 · Delft Sold out', 'Day 3 · Delft 45.00'],
+            $this->dates($body)
+        );
+        $this->assertStringContainsString('Only 2 places left', $body);
+        $this->send(['SessionID' => $ids['2']]);
+        $this->assertNull($this->cart());
+        $this->assertStringContainsString('This choice is sold out', $this->body());
+
+        CourseDateStub::$seats = ['1' => 0, '2' => 0, '3' => 0];
+        $this->assertStringContainsString('-availability">Sold out</p>', $this->body());
+    }
+
     public function testDates(): void
     {
         StockStub::$stock = ['1' => 8, '2' => 0, '3' => 2, 'past' => 5];

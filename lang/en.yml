@@ -166,6 +166,7 @@ en:
     CheckoutErrorsTitle: 'Please check the following:'
     CheckoutGroupAddress: 'Address'
     CheckoutGroupAddressIntro: 'Where should we deliver your order?'
+    CheckoutGroupBillingIntro: 'The address for the invoice.'
     CheckoutGroupContact: 'Contact details'
     CheckoutGroupContactIntro: 'Your name and email address, for the order confirmation.'
     CheckoutGroupDelivery: 'Delivery'

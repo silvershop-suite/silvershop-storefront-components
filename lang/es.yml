@@ -212,6 +212,7 @@ es:
     CheckoutErrorsTitle: 'Revisa lo siguiente:'
     CheckoutGroupAddress: 'Dirección'
     CheckoutGroupAddressIntro: '¿Dónde entregamos tu pedido?'
+    CheckoutGroupBillingIntro: 'La dirección para la factura.'
     CheckoutGroupContact: 'Datos de contacto'
     CheckoutGroupContactIntro: 'Tu nombre y correo electrónico, para la confirmación del pedido.'
     CheckoutGroupDelivery: 'Entrega'

@@ -9,7 +9,8 @@ use SilverStripe\ORM\DataObject;
 
 /**
  * What silvershop/stock knows about a product or variation. Without that module, or without a stock record, the stock
- * isn't kept: then it is neither sold out nor in stock.
+ * isn't kept: then it is neither sold out nor in stock. A date of a course (silvershop-suite/courses) can have its own
+ * number of seats: then those count, also without that module.
  */
 final class Stock
 {
@@ -31,6 +32,10 @@ final class Stock
      */
     public static function left(DataObject $buyable): ?int
     {
+        $seats = self::seats($buyable);
+        if ($seats !== null) {
+            return $seats;
+        }
         if (
             !$buyable->hasMethod('getWarehouseStock')
             || !$buyable->hasMethod('getWarehouseStockQuantity')
@@ -51,11 +56,25 @@ final class Stock
 
     private static function isAvailable(DataObject $buyable): ?bool
     {
+        $seats = self::seats($buyable);
+        if ($seats !== null) {
+            return $seats > 0;
+        }
         if (!$buyable->hasMethod('getWarehouseStock') || !$buyable->hasMethod('hasAvailableStock')) {
             return null;
         }
 
         return self::hasRecord($buyable) ? (bool) $buyable->hasAvailableStock() : null;
+    }
+
+    /**
+     * The seats left on a date with seats of its own, otherwise null.
+     */
+    private static function seats(DataObject $buyable): ?int
+    {
+        $seats = $buyable->hasMethod('seatsLeft') ? $buyable->seatsLeft() : null;
+
+        return $seats === null ? null : max(0, (int) $seats);
     }
 
     /**
