@@ -373,11 +373,12 @@ class CheckoutPageControllerExtension extends Extension
             'field' => (string) $field->FieldHolder(),
             'summary' => (string) $owner->renderWith('SilverShop/Storefront/Checkout/CheckoutSummary'),
             'seen' => $this->fingerprint($order),
-            'message' => _t(
+            // Read out by a screen reader, with what is said above the options.
+            'message' => trim(Convert::xml2raw((string) $field->getDescription()) . ' ' . _t(
                 'SilverShop\\Storefront.CheckoutDeliveryUpdated',
                 'Delivery options updated. Total: {total}',
                 ['total' => $total->Nice()]
-            ),
+            )),
         ], JSON_THROW_ON_ERROR));
     }
 

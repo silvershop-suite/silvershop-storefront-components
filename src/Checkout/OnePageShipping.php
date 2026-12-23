@@ -8,9 +8,11 @@ use SilverShop\Checkout\Component\AddressBookShipping;
 use SilverShop\Checkout\Component\CheckoutComponentNamespaced;
 use SilverShop\Checkout\Component\ShippingAddress;
 use SilverShop\Forms\CheckoutForm;
+use SilverShop\Model\Address;
 use SilverShop\Model\Order;
 use SilverShop\Shipping\Checkout\Component\ShippingCheckoutComponent;
 use SilverStripe\Control\HTTPRequest;
+use SilverStripe\Core\Convert;
 use SilverStripe\Core\Injector\Injectable;
 use SilverStripe\Forms\Form;
 use SilverStripe\Forms\FormAction;
@@ -124,7 +126,8 @@ class OnePageShipping
         [$component, , $addressProxy] = $parts;
         $order = $form->getConfig()->getOrder();
         $data = $addressProxy ? $addressProxy->unnamespaceData($form->getData()) : [];
-        $options = $component->options($order, $component->addressFrom($order, $data));
+        $address = $component->addressFrom($order, $data);
+        $options = $component->options($order, $address);
 
         $value = $field->dataValue();
         $chosen = is_numeric($value) && $options->find('ID', (int) $value) ? (int) $value : null;
@@ -139,10 +142,8 @@ class OnePageShipping
         }
         $field->setSource($options->map('ID', 'Name')->toArray());
         $field->setValue($chosen);
-        $field->setDescription($options->count() ? null : _t(
-            'SilverShop\\Storefront.CheckoutShippingNone',
-            'There is no delivery method for this address. Please check the address.'
-        ));
+        $notice = $this->notice($form, $address, $options);
+        $field->setDescription($notice === '' ? null : Convert::raw2xml($notice));
         // The order doesn't have the method shown yet: the script saves it, so the summary includes its cost.
         $form->setAttribute(
             'data-silvershop-checkout-delivery-pending',
@@ -150,6 +151,22 @@ class OnePageShipping
         );
 
         return $options;
+    }
+
+    /**
+     * What to say above the options, as plain text. Another module can add to it on the checkout controller, for
+     * example why a method isn't offered for this address (which may not be complete yet):
+     * updateSilverShopShippingNotice(string &$notice, Address $address, ArrayList $options).
+     */
+    private function notice(CheckoutForm $form, Address $address, ArrayList $options): string
+    {
+        $notice = $options->count() ? '' : _t(
+            'SilverShop\\Storefront.CheckoutShippingNone',
+            'There is no delivery method for this address. Please check the address.'
+        );
+        $form->getController()?->extend('updateSilverShopShippingNotice', $notice, $address, $options);
+
+        return trim($notice);
     }
 
     /**

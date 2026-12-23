@@ -322,6 +322,10 @@ a.silvershop-checkout-progress__link {
   line-height: inherit;
 }
 
+.silvershop-checkout-options__description {
+  margin: 0;
+}
+
 .silvershop-checkout-options__list {
   display: grid;
   gap: var(--silvershop-space-2);

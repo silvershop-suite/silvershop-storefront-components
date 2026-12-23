@@ -116,6 +116,10 @@ SilverStripe\Omnipay\Model\Payment:
   the options for that address. The address and method are saved on the order before it is placed, so the summary
   shows the shipping line; when that changes the total the customer saw, the order is refused once so they can check
   the new total. A single method is chosen right away.
+- Another module can add to the delivery choice with an extension on `CheckoutPageController`:
+  `updateSilverShopShippingCard(string &$html, $method)` for the card of a method, and on one page
+  `updateSilverShopShippingNotice(string &$notice, Address $address, ArrayList $options)` for a text above the options,
+  such as "We don't deliver to this address". The address may not be complete yet.
 - Everything works without JavaScript; the script hides the billing address when it's the same, prevents a double
   submit and moves the focus to the first error. On one page it updates the delivery options and the order summary
   as soon as the delivery address or the method changes.

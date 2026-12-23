@@ -12,12 +12,14 @@ use SilverShop\Model\OrderItem;
 use SilverShop\Page\AccountPage;
 use SilverShop\Page\CartPage;
 use SilverShop\Page\CheckoutPage;
+use SilverShop\Page\CheckoutPageController;
 use SilverShop\Page\Product;
 use SilverShop\Shipping\ShippingFrameworkModifier;
 use SilverShop\StorefrontComponents\Checkout\CheckoutPart;
 use SilverShop\StorefrontComponents\Checkout\ShippingMethodComponent;
 use SilverShop\StorefrontComponents\Tests\Checkout\Stub\CountryShippingMethodStub;
 use SilverShop\StorefrontComponents\Tests\Checkout\Stub\NothingToDeliverStub;
+use SilverShop\StorefrontComponents\Tests\Checkout\Stub\ShippingNoticeStub;
 use SilverStripe\Control\HTTPResponse;
 use SilverStripe\Core\Config\Config;
 use SilverStripe\Dev\FunctionalTest;
@@ -39,6 +41,7 @@ class CheckoutShippingTest extends FunctionalTest
     protected static $extra_dataobjects = [CountryShippingMethodStub::class];
 
     protected static $required_extensions = [
+        CheckoutPageController::class => [ShippingNoticeStub::class],
         OrderItem::class => [NothingToDeliverStub::class],
     ];
 
@@ -57,6 +60,7 @@ class CheckoutShippingTest extends FunctionalTest
         parent::setUp();
         $this->autoFollowRedirection = false;
         NothingToDeliverStub::$titles = [];
+        ShippingNoticeStub::$country = '';
         SecurityToken::disable();
         ShoppingCart::singleton()->clear();
         Config::modify()->set(CheckoutPart::class, 'enabled', true);
@@ -326,6 +330,45 @@ class CheckoutShippingTest extends FunctionalTest
         $this->assertStringContainsString($answer['seen'], $this->page());
     }
 
+    /**
+     * Another module says why a method isn't there: above the options, and read out when the address changes.
+     */
+    public function testATextAboveTheOptions(): void
+    {
+        $description = '/aria-describedby="([^"]+_description)".*?<p[^>]* id="\\1">([^\\n]*)<\\/p>\\s*<div[^>]*options__list/s';
+        $this->giveAddress('BE');
+        $this->assertDoesNotMatchRegularExpression($description, $this->page());
+
+        ShippingNoticeStub::$country = 'BE';
+        $this->assertSame(1, preg_match($description, $this->page(), $found));
+        $this->assertSame(
+            "We don't <b>deliver</b> there, choose from 2.",
+            html_entity_decode($found[2], ENT_QUOTES),
+            'plain text, escaped'
+        );
+        $this->assertStringNotContainsString('<b>', $found[2]);
+
+        $answer = $this->update($this->address('BE'));
+        $this->assertSame(1, preg_match($description, $answer['field']));
+        $this->assertStringStartsWith(
+            "We don't <b>deliver</b> there, choose from 2. Delivery options updated.",
+            $answer['message']
+        );
+        $answer = $this->update($this->address('NL'));
+        $this->assertSame(0, preg_match($description, $answer['field']));
+        $this->assertStringStartsWith('Delivery options updated.', $answer['message']);
+    }
+
+    public function testNoMethodForTheAddress(): void
+    {
+        $this->pickup->Enabled = false;
+        $this->pickup->write();
+
+        $answer = $this->update($this->address('DE'));
+        $this->assertStringContainsString('There is no delivery method for this address.', $answer['field']);
+        $this->assertStringStartsWith('There is no delivery method for this address.', $answer['message']);
+    }
+
     public function testNothingWhileThePartIsOff(): void
     {
         Config::modify()->set(CheckoutPart::class, 'enabled', false);
@@ -419,5 +462,18 @@ class CheckoutShippingTest extends FunctionalTest
         preg_match('/<button[^>]*name="(action_[^"]+)"/', $body, $button);
 
         return $this->post(html_entity_decode($form[1]), [$button[1] => 1] + $this->formData($body, $values));
+    }
+
+    /**
+     * What the script gets for these fields.
+     *
+     * @param array<string, string> $values
+     * @return array<string, string>
+     */
+    private function update(array $values): array
+    {
+        $response = $this->post('checkout/silvershopdelivery', $this->formData($this->page(), $values));
+
+        return json_decode((string) $response->getBody(), true, 512, JSON_THROW_ON_ERROR);
     }
 }
